@@ -7,11 +7,12 @@ import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +33,13 @@ public class ChannelController {
     ) {
         ChannelDto result = channelService.createPublic(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ChannelResponse(result));
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/channels/{id}")
+                .buildAndExpand(result.id())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(new ChannelResponse(result));
     }
 
     @RequestMapping(
@@ -45,7 +52,13 @@ public class ChannelController {
     ) {
         ChannelDto result = channelService.createPrivate(new PrivateChannelCreateRequest(request.participantIds()));
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ChannelResponse(result));
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/channels/{id}")
+                .buildAndExpand(result.id())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(new ChannelResponse(result));
     }
 
     @RequestMapping(

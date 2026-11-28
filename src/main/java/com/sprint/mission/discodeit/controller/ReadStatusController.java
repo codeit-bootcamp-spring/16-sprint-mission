@@ -6,12 +6,13 @@ import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,7 +32,13 @@ public class ReadStatusController {
     ) {
         ReadStatus readStatus = readStatusService.create(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(ReadStatusResponse.from(readStatus));
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(readStatus.getId())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(ReadStatusResponse.from(readStatus));
     }
 
     @RequestMapping(
