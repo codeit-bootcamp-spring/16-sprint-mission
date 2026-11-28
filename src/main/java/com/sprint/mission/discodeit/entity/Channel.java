@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.entity;
 
 import lombok.AccessLevel;
 import lombok.Getter;
+import java.time.Instant;
 
 @Getter
 public class Channel extends BaseEntity{
@@ -11,6 +12,7 @@ public class Channel extends BaseEntity{
     private final ChannelType type;
     private String name;
     private String description;
+    private Instant lastMessageAt;
 
     /** 기존 코드와의 호환을 위해 타입을 생략하면 공개 채널로 만듭니다. */
     public Channel(String name, String description) {
@@ -31,6 +33,10 @@ public class Channel extends BaseEntity{
         this.name = name;
         this.description = description;
         updateUpdatedAt();
+    }
+
+    public void updateLastMessageAt(Instant lastMessageAt) {
+        this.lastMessageAt = lastMessageAt;
     }
 
     public ChannelType getType() {
