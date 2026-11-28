@@ -3,7 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
-import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import lombok.RequiredArgsConstructor;
@@ -156,11 +156,11 @@ public class UserController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<UserStatus> updateStatus(
+    public ResponseEntity<UserStatusResponse> updateStatus(
             @PathVariable("userId") UUID userId,
             @RequestBody StatusUpdateBody request
     ) {
-        return ResponseEntity.ok(userStatusService.updateByUserId(userId, request.newLastActiveAt()));
+        return ResponseEntity.ok(UserStatusResponse.from(userStatusService.updateByUserId(userId, request.newLastActiveAt())));
     }
 
     public record UpdatePart(String newUsername, String newEmail, String newPassword) {

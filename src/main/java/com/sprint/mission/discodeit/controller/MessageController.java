@@ -93,7 +93,7 @@ public class MessageController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<Message> update(
+    public ResponseEntity<MessageDto> update(
             @PathVariable("messageId") UUID messageId,
             @RequestBody MessageUpdateBody request
     ) {
@@ -106,7 +106,7 @@ public class MessageController {
 
         Message message = messageService.findById(messageId);
 
-        return ResponseEntity.ok(message);
+        return ResponseEntity.ok(MessageDto.from(message));
     }
 
     @RequestMapping(
@@ -122,12 +122,12 @@ public class MessageController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<Message>> findAllByChannelId(
+    public ResponseEntity<List<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId
     ) {
         List<Message> messages = messageService.findAllByChannelId(channelId);
 
-        return ResponseEntity.ok(messages);
+        return ResponseEntity.ok(messages.stream().map(MessageDto::from).toList());
     }
 
     public record MessageUpdateBody(String newContent) {

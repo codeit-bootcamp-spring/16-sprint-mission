@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.response.BinaryContentLegacyResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import lombok.RequiredArgsConstructor;
@@ -22,12 +23,12 @@ public class BinaryContentQueryController {
     private final BinaryContentService binaryContentService;
 
     @RequestMapping(value = "/api/binaryContent/find", method = RequestMethod.GET)
-    public ResponseEntity<BinaryContent> find(
+    public ResponseEntity<BinaryContentLegacyResponse> find(
             @RequestParam("binaryContentId") UUID binaryContentId
     ) {
         BinaryContent content = binaryContentService.findById(binaryContentId);
 
-        return ResponseEntity.ok(content);
+        return ResponseEntity.ok(BinaryContentLegacyResponse.from(content));
     }
 
     @GetMapping("/api/binaryContents/{binaryContentId}")

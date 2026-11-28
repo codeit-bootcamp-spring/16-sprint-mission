@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.response.ReadStatusResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -25,12 +26,12 @@ public class ReadStatusController {
             method = RequestMethod.POST,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<ReadStatus> create(
+    public ResponseEntity<ReadStatusResponse> create(
             @RequestBody ReadStatusCreateRequest request
     ) {
         ReadStatus readStatus = readStatusService.create(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(readStatus);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ReadStatusResponse.from(readStatus));
     }
 
     @RequestMapping(
@@ -38,7 +39,7 @@ public class ReadStatusController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<ReadStatus> update(
+    public ResponseEntity<ReadStatusResponse> update(
             @PathVariable("readStatusId") UUID readStatusId,
             @RequestBody ReadStatusUpdateBody request
     ) {
@@ -51,16 +52,16 @@ public class ReadStatusController {
 
         ReadStatus readStatus = readStatusService.findById(readStatusId);
 
-        return ResponseEntity.ok(readStatus);
+        return ResponseEntity.ok(ReadStatusResponse.from(readStatus));
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<ReadStatus>> findAllByUserId(
+    public ResponseEntity<List<ReadStatusResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId
     ) {
         List<ReadStatus> readStatuses = readStatusService.findAllByUserId(userId);
 
-        return ResponseEntity.ok(readStatuses);
+        return ResponseEntity.ok(readStatuses.stream().map(ReadStatusResponse::from).toList());
     }
 
     public record ReadStatusUpdateBody(Instant newLastReadAt) {

@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.response.BinaryContentLegacyResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import lombok.RequiredArgsConstructor;
@@ -49,12 +50,12 @@ public class BinaryContentController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<BinaryContent>> findAllByIdIn(
+    public ResponseEntity<List<BinaryContentLegacyResponse>> findAllByIdIn(
             @RequestParam("ids") List<UUID> ids
     ) {
         // 기존 서비스는 요청한 ID 중 저장된 파일만 반환합니다.
         List<BinaryContent> contents = binaryContentService.findAllByIdIn(ids);
 
-        return ResponseEntity.ok(contents);
+        return ResponseEntity.ok(contents.stream().map(BinaryContentLegacyResponse::from).toList());
     }
 }
