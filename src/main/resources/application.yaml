@@ -10,3 +10,7 @@ discodeit:
 springdoc:
   swagger-ui:
     url: /v3/api-docs
+
+logging:
+  pattern:
+    level: '%5p [traceId=%X{traceId:-SYSTEM}]'
