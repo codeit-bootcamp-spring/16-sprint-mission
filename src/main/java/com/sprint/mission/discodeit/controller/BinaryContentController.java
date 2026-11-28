@@ -3,6 +3,8 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.response.BinaryContentLegacyResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.dto.BinaryContentDownload;
+import org.springframework.core.io.Resource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -26,28 +28,29 @@ public class BinaryContentController {
             value = "/{binaryContentId}",
             method = RequestMethod.GET
     )
-    public ResponseEntity<byte[]> download(
+    public ResponseEntity<Resource> download(
             @PathVariable("binaryContentId") UUID binaryContentId
     ) {
-        BinaryContent content = binaryContentService.findById(binaryContentId);
+        BinaryContentDownload download = binaryContentService.download(binaryContentId);
+        var content = download.metadata();
 
         // UTF-8로 지정해 한글 파일 이름도 처리합니다.
         ContentDisposition disposition = ContentDisposition
                 .attachment()
-                .filename(content.getFileName(), StandardCharsets.UTF_8)
+                .filename(content.fileName(), StandardCharsets.UTF_8)
                 .build();
 
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(content.getContentType()))
+                .contentType(MediaType.parseMediaType(content.contentType()))
 
-                .contentLength(content.getSize())
+                .contentLength(content.size())
 
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         disposition.toString()
                 )
 
-                .body(content.getData());
+                .body(download.resource());
     }
 
     @RequestMapping(method = RequestMethod.GET)

@@ -5,10 +5,16 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
+import com.sprint.mission.discodeit.dto.BinaryContentDownload;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -54,16 +60,49 @@ public class BasicBinaryContentService implements BinaryContentService {
         Set<UUID> requestedIds = ids.stream()
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
-        return binaryContentRepository.findAll().stream()
-                .filter(binaryContent -> requestedIds.contains(binaryContent.getId()))
+        return requestedIds.stream()
+                .map(binaryContentRepository::findById)
+                .flatMap(Optional::stream)
                 .toList();
     }
 
     @Override
     public void delete(UUID id) {
-        findById(id);
+        findMetadataById(id);
         if (!binaryContentRepository.deleteById(id)) {
             throw new IllegalArgumentException("바이너리 콘텐츠를 찾을 수 없습니다: " + id);
         }
+    }
+
+    @Override
+    public BinaryContentMetadata findMetadataById(UUID id) {
+        return binaryContentRepository.findMetadataById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "BinaryContent with id " + id + " not found"));
+    }
+
+    @Override
+    public List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids) {
+        if (ids == null) {
+            throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
+        }
+        return ids.stream()
+                .filter(id -> id != null)
+                .distinct()
+                .map(binaryContentRepository::findMetadataById)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    @Override
+    public BinaryContentDownload download(UUID id) {
+        BinaryContentMetadata metadata = findMetadataById(id);
+        Resource resource = binaryContentRepository.findFilePathById(id)
+                .<Resource>map(FileSystemResource::new)
+                .orElseGet(() -> new ByteArrayResource(findById(id).getData()));
+        if (!resource.isReadable()) {
+            throw new IllegalStateException("첨부 파일을 읽을 수 없습니다.");
+        }
+        return new BinaryContentDownload(metadata, resource);
     }
 }

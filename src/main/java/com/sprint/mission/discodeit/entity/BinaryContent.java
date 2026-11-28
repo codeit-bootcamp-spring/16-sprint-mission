@@ -29,6 +29,22 @@ public class BinaryContent implements Serializable {
         this.size = data.length;
     }
 
+    public static BinaryContent restore(BinaryContentMetadata metadata, byte[] data) {
+        return new BinaryContent(metadata, data);
+    }
+
+    private BinaryContent(BinaryContentMetadata metadata, byte[] data) {
+        if (metadata.size() != data.length) {
+            throw new IllegalStateException("저장된 파일 크기가 메타데이터와 다릅니다.");
+        }
+        this.id = metadata.id();
+        this.createdAt = metadata.createdAt();
+        this.fileName = metadata.fileName();
+        this.contentType = metadata.contentType();
+        this.size = metadata.size();
+        this.data = data.clone();
+    }
+
     public byte[] getData() {
         return data.clone();
     }
