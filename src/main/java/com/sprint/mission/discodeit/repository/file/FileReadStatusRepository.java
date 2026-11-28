@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
@@ -100,7 +101,6 @@ public class FileReadStatusRepository implements ReadStatusRepository {
             throw new RuntimeException(
                     "읽음 상태 데이터를 저장할 수 없습니다.", exception);
         } finally {
-            //
             if (tempFile != null) {
                 try {
                     Files.deleteIfExists(tempFile);

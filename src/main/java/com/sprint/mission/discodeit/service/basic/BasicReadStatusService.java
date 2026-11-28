@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -26,7 +27,7 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ChannelRepository channelRepository;
 
     @Override
-    public ReadStatus create(ReadStatusCreateRequest request) {
+    public ReadStatusDto create(ReadStatusCreateRequest request) {
 
         // 유저 존재 여부 확인
         userRepository.findByUserId(request.userId())
@@ -51,7 +52,7 @@ public class BasicReadStatusService implements ReadStatusService {
                 Instant.now()
         );
 
-        return readStatusRepository.save(readStatus);
+        return toDto(readStatusRepository.save(readStatus));
     }
 
     @Override
@@ -62,29 +63,44 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
-    public List<ReadStatus> findAllByUserId(UUID userId) {
+    public List<ReadStatusDto> findAllByUserId(UUID userId) {
 
         // 유저 존재 여부 확인
         userRepository.findByUserId(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
-        return readStatusRepository.findAllByUserId(userId);
+        return readStatusRepository.findAllByUserId(userId)
+                .stream()
+                .map(this::toDto)
+                .toList();
     }
 
     @Override
-    public ReadStatus update(UUID readStatusId, ReadStatusUpdateRequest request) {
+    public ReadStatusDto update(UUID readStatusId, ReadStatusUpdateRequest request) {
 
         ReadStatus readStatus = find(readStatusId);
 
         readStatus.updateLastReadAt(request.newLastReadAt());
 
-        return readStatusRepository.save(readStatus);
+        return toDto(readStatusRepository.save(readStatus));
     }
 
     @Override
     public void delete(UUID id) {
         find(id);
         readStatusRepository.deleteById(id);
+    }
+
+    // ReadStatus Entity를 ReadStatusDto로 변환
+    private ReadStatusDto toDto(ReadStatus readStatus) {
+        return new ReadStatusDto(
+                readStatus.getId(),
+                readStatus.getCreatedAt(),
+                readStatus.getUpdatedAt(),
+                readStatus.getUserId(),
+                readStatus.getChannelId(),
+                readStatus.getLastReadAt()
+        );
     }
 }

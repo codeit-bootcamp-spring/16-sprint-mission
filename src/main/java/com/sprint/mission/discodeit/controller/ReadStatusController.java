@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusCreateDocs;
 import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusFindByUserIdDocs;
 import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusUpdateDocs;
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -30,16 +31,16 @@ public class ReadStatusController {
 
     @ReadStatusCreateDocs
     @RequestMapping(method = RequestMethod.POST)
-    public ResponseEntity<ReadStatus> postReadStatus(
+    public ResponseEntity<ReadStatusDto> postReadStatus(
             @Valid @RequestBody ReadStatusCreateRequest request) {
 
-        ReadStatus readStatus = readStatusService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(readStatus);
+        ReadStatusDto readStatusDto = readStatusService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(readStatusDto);
     }
 
     @ReadStatusFindByUserIdDocs
     @RequestMapping(method = RequestMethod.GET)
-    public List<ReadStatus> getAllByUserId(
+    public List<ReadStatusDto> getAllByUserId(
             @Parameter(description = "조회할 User ID", required = true)
             @RequestParam UUID userId) {
         return readStatusService.findAllByUserId(userId);
@@ -47,7 +48,7 @@ public class ReadStatusController {
 
     @ReadStatusUpdateDocs
     @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
-    public ReadStatus putReadStatus(
+    public ReadStatusDto putReadStatus(
             @Parameter(description = "수정할 읽음 상태 ID", required = true)
             @PathVariable UUID readStatusId,
             @Valid @RequestBody ReadStatusUpdateRequest request) {
