@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
+@io.swagger.v3.oas.annotations.Hidden
 @RestController
 @RequestMapping("/api/binary-contents")
 @RequiredArgsConstructor

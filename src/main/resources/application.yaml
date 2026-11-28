@@ -9,4 +9,4 @@ discodeit:
 
 springdoc:
   swagger-ui:
-    url: /api-docs.json
+    url: /v3/api-docs

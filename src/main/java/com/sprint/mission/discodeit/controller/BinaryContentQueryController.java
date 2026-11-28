@@ -3,6 +3,8 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.response.BinaryContentLegacyResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.controller.api.BinaryContentApi;
+import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,11 +20,12 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-public class BinaryContentQueryController {
+public class BinaryContentQueryController implements BinaryContentApi {
 
     private final BinaryContentService binaryContentService;
 
     @RequestMapping(value = "/api/binaryContent/find", method = RequestMethod.GET)
+    @Hidden
     public ResponseEntity<BinaryContentLegacyResponse> find(
             @RequestParam("binaryContentId") UUID binaryContentId
     ) {
@@ -32,11 +35,13 @@ public class BinaryContentQueryController {
     }
 
     @GetMapping("/api/binaryContents/{binaryContentId}")
+    @Override
     public BinaryContentResponse findById(@PathVariable("binaryContentId") UUID binaryContentId) {
         return new BinaryContentResponse(binaryContentService.findById(binaryContentId));
     }
 
     @GetMapping("/api/binaryContents")
+    @Override
     public List<BinaryContentResponse> findAllByIdIn(
             @RequestParam("binaryContentIds") List<UUID> binaryContentIds
     ) {

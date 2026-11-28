@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@io.swagger.v3.oas.annotations.Hidden
 @RestController
 @RequiredArgsConstructor
 public class UserQueryController {

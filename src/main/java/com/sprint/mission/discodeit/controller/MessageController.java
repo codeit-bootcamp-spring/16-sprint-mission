@@ -6,10 +6,8 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.sprint.mission.discodeit.controller.api.MessageApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +26,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/messages")
 @RequiredArgsConstructor
-public class MessageController {
+public class MessageController implements MessageApi {
 
     private final MessageService messageService;
     private final ObjectMapper objectMapper;
@@ -37,20 +35,7 @@ public class MessageController {
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    @Operation(
-            summary = "메시지 생성",
-            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    required = true,
-                    content = @Content(
-                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(implementation = MessageCreateMultipartBody.class),
-                            encoding = @Encoding(
-                                    name = "messageCreateRequest",
-                                    contentType = MediaType.APPLICATION_JSON_VALUE
-                            )
-                    )
-            )
-    )
+    @Override
     public ResponseEntity<MessageDto> create(
             @RequestPart("messageCreateRequest") String requestJson,
             @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
@@ -100,6 +85,7 @@ public class MessageController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<MessageDto> update(
             @PathVariable("messageId") UUID messageId,
             @RequestBody MessageUpdateBody request
@@ -120,6 +106,7 @@ public class MessageController {
             value = "/{messageId}",
             method = RequestMethod.DELETE
     )
+    @Override
     public ResponseEntity<Void> delete(
             @PathVariable("messageId") UUID messageId
     ) {
@@ -129,6 +116,7 @@ public class MessageController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
+    @Override
     public ResponseEntity<List<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId
     ) {

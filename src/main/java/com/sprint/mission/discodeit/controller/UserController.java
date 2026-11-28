@@ -6,11 +6,9 @@ import com.sprint.mission.discodeit.dto.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
-import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.sprint.mission.discodeit.controller.api.UserApi;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +28,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-public class UserController {
+public class UserController implements UserApi {
 
     private final UserService userService;
 
@@ -40,6 +38,7 @@ public class UserController {
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
+    @Override
     public ResponseEntity<UserResponse> create(
             @RequestPart("userCreateRequest") RegistrationPart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
@@ -77,6 +76,7 @@ public class UserController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<UserDto> update(
             @PathVariable("userId") UUID userId,
             @RequestBody UserUpdateRequest request
@@ -99,19 +99,7 @@ public class UserController {
             method = RequestMethod.PATCH,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    @Operation(
-            summary = "사용자 정보 수정",
-            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    content = @Content(
-                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(implementation = UserUpdateMultipartRequest.class),
-                            encoding = @Encoding(
-                                    name = "userUpdateRequest",
-                                    contentType = MediaType.APPLICATION_JSON_VALUE
-                            )
-                    )
-            )
-    )
+    @Override
     public ResponseEntity<UserResponse> updateWithProfile(
             @PathVariable("userId") UUID userId,
             @RequestPart("userUpdateRequest") UpdatePart request,
@@ -143,6 +131,7 @@ public class UserController {
             value = "/{userId}",
             method = RequestMethod.DELETE
     )
+    @Override
     public ResponseEntity<Void> delete(
             @PathVariable("userId") UUID userId
     ) {
@@ -152,6 +141,7 @@ public class UserController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
+    @Override
     public ResponseEntity<List<UserDto>> findAll() {
 
         List<UserDto> users = userService.findAll();
@@ -164,6 +154,7 @@ public class UserController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<UserStatusResponse> updateStatus(
             @PathVariable("userId") UUID userId,
             @RequestBody StatusUpdateBody request

@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.controller.api.ChannelApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +21,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/channels")
 @RequiredArgsConstructor
-public class ChannelController {
+public class ChannelController implements ChannelApi {
     private final ChannelService channelService;
 
     @RequestMapping(
@@ -28,6 +29,7 @@ public class ChannelController {
             method = RequestMethod.POST,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<ChannelResponse> createChannel(
             @RequestBody PublicChannelCreateRequest request
     ) {
@@ -47,6 +49,7 @@ public class ChannelController {
             method = RequestMethod.POST,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<ChannelResponse> createPrivate(
             @RequestBody PrivateChannelBody request
     ) {
@@ -66,6 +69,7 @@ public class ChannelController {
             method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
+    @Override
     public ResponseEntity<ChannelResponse> update(
             @PathVariable("channelId") UUID channelId,
             @RequestBody PublicChannelUpdateBody request
@@ -86,6 +90,7 @@ public class ChannelController {
             value = "/{channelId}",
             method = RequestMethod.DELETE
     )
+    @Override
     public ResponseEntity<Void> delete(
             @PathVariable("channelId") UUID channelId
     ) {
@@ -95,6 +100,7 @@ public class ChannelController {
     }
 
     @RequestMapping(method = RequestMethod.GET)
+    @Override
     public ResponseEntity<List<ChannelListResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId
     ) {
