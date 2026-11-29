@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.BinaryContentApi;
-import com.sprint.mission.discodeit.dto.response.BinaryContentResponse;
+import com.sprint.mission.discodeit.dto.response.BinaryContentMetadataResponse;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,17 +22,17 @@ public class BinaryContentController implements BinaryContentApi {
 
     @Override
     @GetMapping("/{binaryContentId}")
-    public BinaryContentResponse findById(@PathVariable("binaryContentId") UUID binaryContentId) {
-        return new BinaryContentResponse(binaryContentService.findById(binaryContentId));
+    public BinaryContentMetadataResponse findById(@PathVariable("binaryContentId") UUID binaryContentId) {
+        return BinaryContentMetadataResponse.from(binaryContentService.findMetadataById(binaryContentId));
     }
 
     @Override
     @GetMapping
-    public List<BinaryContentResponse> findAllByIdIn(
+    public List<BinaryContentMetadataResponse> findAllByIdIn(
             @RequestParam("binaryContentIds") List<UUID> binaryContentIds
     ) {
-        return binaryContentService.findAllByIdIn(binaryContentIds).stream()
-                .map(BinaryContentResponse::new)
+        return binaryContentService.findAllMetadataByIdIn(binaryContentIds).stream()
+                .map(BinaryContentMetadataResponse::from)
                 .toList();
     }
 }

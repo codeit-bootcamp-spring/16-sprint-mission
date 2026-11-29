@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.controller.BinaryContentDownloadController;
 import com.sprint.mission.discodeit.controller.UserController;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.UserService;
@@ -38,20 +39,25 @@ class RestApiRoutesTest {
     }
 
     @Test
-    void fileJsonEndpointsKeepAssignmentSchema() throws Exception {
+    void fileJsonEndpointsReturnMetadataWithoutBase64() throws Exception {
         BinaryContent file = new BinaryContent("one.png", "image/png", new byte[]{1, 2});
-        when(files.findById(file.getId())).thenReturn(file);
-        when(files.findAllByIdIn(List.of(file.getId()))).thenReturn(List.of(file));
+        when(files.findMetadataById(file.getId())).thenReturn(BinaryContentMetadata.from(file));
+        when(files.findAllMetadataByIdIn(List.of(file.getId()))).thenReturn(List.of(BinaryContentMetadata.from(file)));
 
         mvc.perform(get("/api/binaryContents/" + file.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fileName").value("one.png"))
-                .andExpect(jsonPath("$.bytes").value("AQI="))
+                .andExpect(jsonPath("$.bytes").doesNotExist())
+                .andExpect(jsonPath("$.downloadUrl").value("/api/binaryContents/" + file.getId() + "/download"))
                 .andExpect(jsonPath("$.data").doesNotExist());
         mvc.perform(get("/api/binaryContents")
                         .param("binaryContentIds", file.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(file.getId().toString()));
+                .andExpect(jsonPath("$[0].id").value(file.getId().toString()))
+                .andExpect(jsonPath("$[0].bytes").doesNotExist())
+                .andExpect(jsonPath("$[0].downloadUrl").value("/api/binaryContents/" + file.getId() + "/download"));
+        verify(files, never()).findById(any());
+        verify(files, never()).findAllByIdIn(any());
     }
 
     @Test

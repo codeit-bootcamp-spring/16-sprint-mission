@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.BinaryContentDownloadController;
+import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
@@ -39,10 +40,22 @@ class BinaryContentStreamingTest {
 
         var service = new BasicBinaryContentService(repository);
         assertInstanceOf(FileSystemResource.class, service.download(content.getId()).resource());
-        MockMvc mvc = standaloneSetup(new BinaryContentDownloadController(service))
+        MockMvc mvc = standaloneSetup(new BinaryContentDownloadController(service), new BinaryContentController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         String base = "/api/binaryContents/" + content.getId();
 
+        mvc.perform(get(base))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileName").value("테스트.png"))
+                .andExpect(jsonPath("$.bytes").doesNotExist())
+                .andExpect(jsonPath("$.downloadUrl").value(base + "/download"));
+        mvc.perform(get("/api/binaryContents")
+                        .param("binaryContentIds", content.getId().toString(),
+                                content.getId().toString(), UUID.randomUUID().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bytes").doesNotExist())
+                .andExpect(jsonPath("$[0].downloadUrl").value(base + "/download"));
         mvc.perform(get(base + "/metadata"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(content.getId().toString()))
