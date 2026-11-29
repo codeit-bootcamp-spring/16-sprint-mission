@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.service.file;
 
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.request.messages.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.request.messages.MessageUpdateRequest;
@@ -15,6 +17,7 @@ import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -34,16 +37,20 @@ public class FileMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
 
+    private final UserService userService;
+
     // 생성자 의존성 주입
     public FileMessageService(BinaryContentRepository binaryContentRepository,
                               MessageRepository messageRepository,
                               UserRepository userRepository,
-                              ChannelRepository channelRepository) {
+                              ChannelRepository channelRepository,
+                              UserService userService) {
 
         this.binaryContentRepository = binaryContentRepository;
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.channelRepository = channelRepository;
+        this.userService = userService;
     }
 
     @Override
@@ -51,7 +58,7 @@ public class FileMessageService implements MessageService {
                                     List<MultipartFile> attachments) {
 
         // 작성자와 채널이 실제로 존재하는지 확인한다.
-        User user = userRepository.findByUserId(request.authorId())
+        userRepository.findByUserId(request.authorId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
@@ -97,7 +104,7 @@ public class FileMessageService implements MessageService {
         // 메시지 생성 및 저장
         Message message = new Message(
                 request.content() == null ? "" : request.content(),
-                user.getId(),
+                request.authorId(),
                 channel.getId(),
                 attachmentIds
         );
@@ -200,12 +207,27 @@ public class FileMessageService implements MessageService {
 
     // Message를 MessageDto로 변환한다.
     private MessageDto toDto(Message message) {
+        // 작성자 정보를 UserDto로 변환한다.
+        UserDto author = userService.readUser(message.getUserId());
+
+        // 첨부파일 ID 목록을 BinaryContentDto 목록으로 변환한다.
+        List<BinaryContentDto> attachments =
+                binaryContentRepository.findAllByIdIn(message.getAttachmentIds())
+                        .stream()
+                        .map(binaryContent -> new BinaryContentDto(
+                                binaryContent.getId(),
+                                binaryContent.getFileName(),
+                                binaryContent.getSize(),
+                                binaryContent.getContentType()
+                        ))
+                        .toList();
+
         return new MessageDto(
                 message.getId(),
                 message.getContent(),
-                message.getUserId(),
+                author,
                 message.getChannelId(),
-                message.getAttachmentIds(),
+                attachments,
                 message.getCreatedAt(),
                 message.getUpdatedAt()
         );

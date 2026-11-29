@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.request.messages.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.request.messages.MessageUpdateRequest;
@@ -15,6 +17,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import lombok.RequiredArgsConstructor;
@@ -42,12 +45,14 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
 
+    private final UserService userService;
+
     @Override
     public MessageDto createMessage(MessageCreateRequest request,
                                     List<MultipartFile> attachments) {
 
-        // 작성자가 실제로 존재하는지 확인한다.
-        User user = userRepository.findByUserId(request.authorId())
+        // 작성자와 채널이 실제로 존재하는지 확인한다.
+        userRepository.findByUserId(request.authorId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
@@ -94,7 +99,7 @@ public class BasicMessageService implements MessageService {
         // 메시지 생성 및 저장
         Message message = new Message(
                 request.content() == null ? "" : request.content(),
-                user.getId(),
+                request.authorId(),
                 channel.getId(),
                 attachmentIds
         );
@@ -195,12 +200,29 @@ public class BasicMessageService implements MessageService {
 
     // Message를 MessageDto로 변환한다.
     private MessageDto toDto(Message message) {
+        // 작성자 정보를 UserDto로 변환한다.
+        UserDto author = userService.readUser(message.getUserId());
+
+        // 첨부파일 ID 목록을 BinaryContentDto 목록으로 변환한다.
+        List<BinaryContentDto> attachments = message.getAttachmentIds() == null
+                || message.getAttachmentIds().isEmpty()
+                ? List.of()
+                : binaryContentRepository.findAllByIdIn(message.getAttachmentIds())
+                .stream()
+                .map(binaryContent -> new BinaryContentDto(
+                        binaryContent.getId(),
+                        binaryContent.getFileName(),
+                        binaryContent.getSize(),
+                        binaryContent.getContentType()
+                ))
+                .toList();
+
         return new MessageDto(
                 message.getId(),
                 message.getContent(),
-                message.getUserId(), // DTO의 authorId에 전달
+                author,
                 message.getChannelId(),
-                message.getAttachmentIds(),
+                attachments,
                 message.getCreatedAt(),
                 message.getUpdatedAt()
         );

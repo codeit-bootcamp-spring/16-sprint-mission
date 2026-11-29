@@ -61,7 +61,6 @@ public class BasicBinaryContentService implements BinaryContentService {
         }
 
         return binaryContents;
-        // return binaryContentRepository.findAllByIdIn(ids);
     }
 
     @Override

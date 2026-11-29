@@ -4,11 +4,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-public record MessageDto(UUID id,
-                         String content,
-                         UUID authorId,
-                         UUID channelId,
-                         List<UUID> attachmentIds,
-                         Instant createdAt,
-                         Instant updatedAt) {
+public record MessageDto(
+        UUID id,
+        String content,
+        UserDto author,
+        UUID channelId,
+        List<BinaryContentDto> attachments,
+        Instant createdAt,
+        Instant updatedAt
+) {
 }
