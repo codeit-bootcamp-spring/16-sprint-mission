@@ -50,6 +50,10 @@ public class BasicReadStatusService implements ReadStatusService {
 
         ReadStatus readStatus = new ReadStatus(user, channel);
 
+        if (request.lastReadAt() != null) {
+            readStatus.setLastReadAt(request.lastReadAt());
+        }
+
         readStatus = readStatusRepository.save(readStatus);
 
         return this.readStatusMapper.toDto(readStatus);
