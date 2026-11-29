@@ -2,7 +2,6 @@ package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.user.*;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -14,11 +13,9 @@ public interface UserService {
 
     UserResponse find(UUID userId);
 
-    UserListResponse findAll();
+    UserDtos findAll();
 
     User findUserEntity(UUID userId);
-
-    UserStatus findUserStatus(UUID userId);
 
     UserDto update(UUID userId, UserUpdateRequest request, MultipartFile profile)
             throws IOException;

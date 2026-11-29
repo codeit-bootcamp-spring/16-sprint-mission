@@ -1,22 +1,24 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.message.MessageListResponse;
-import com.sprint.mission.discodeit.dto.message.MessageResponse;
-import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
-import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
+import com.sprint.mission.discodeit.dto.message.*;
+import com.sprint.mission.discodeit.entity.*;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -25,45 +27,45 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class BasicMessageService implements MessageService {
-
     private final MessageRepository messageRepository;
-
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
-
+    private final BinaryContentStorage binaryContentStorage;
     private final MessageMapper messageMapper;
+    private final PageResponseMapper pageResponseMapper;
 
     @Override
-    public MessageResponse create(
+    @Transactional
+    public MessageDto create(
             MessageCreateRequest request,
             List<MultipartFile> attachments) {
-        if (!channelRepository.existsById(request.channelId())) {
-            throw new ChannelNotFoundException(
-                    "ID가 " + request.channelId() + "인 채널을 찾을 수 없습니다."
-            );
-        }
-        if (!userRepository.existsById(request.authorId())) {
-            throw new UserNotFoundException(
-                    "ID가 " + request.authorId() + "인 사용자를 찾을 수 없습니다."
-            );
-        }
 
-        List<BinaryContent> binaryContents = createBinaryContents(attachments);
+        Channel channel = this.channelRepository.findById(request.channelId())
+                .orElseThrow(() ->
+                        new ChannelNotFoundException(
+                                "ID가 " + request.channelId() + "인 채널을 찾을 수 없습니다."));
 
-        List<UUID> newAttachmentIds = binaryContents.stream()
-                .map(BinaryContent::getId)
-                .toList();
+        User author = this.userRepository.findById(request.authorId())
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "ID가 " + request.authorId() + "인 사용자를 찾을 수 없습니다."
+                        ));
+
+        List<BinaryContent> newAttachments = null;
+
+        newAttachments = createBinaryContents(attachments);
 
         Message message = new Message(
                 request.content(),
-                request.channelId(),
-                request.authorId(),
-                newAttachmentIds);
+                channel,
+                author,
+                newAttachments
+        );
 
-        messageRepository.save(message);
+        message = messageRepository.save(message);
 
-        return this.messageMapper.toMessageResponse(message);
+        return this.messageMapper.toDto(message);
     }
 
     private List<BinaryContent> createBinaryContents (
@@ -73,30 +75,41 @@ public class BasicMessageService implements MessageService {
             return List.of();
         }
 
-        List<BinaryContent> binaryContents = attachments.stream()
+        List<byte[]> bytesList = attachments.stream()
                 .map(a -> {
                     try {
-                        return new BinaryContent(
-                                a.getOriginalFilename(),
-                                a.getSize(),
-                                a.getContentType(),
-                                a.getBytes()
-                        );
+                        return a.getBytes();
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
+                })
+                .toList();
+
+        List<BinaryContent> binaryContents = attachments.stream()
+                .map(a -> {
+                    return new BinaryContent(
+                            a.getOriginalFilename(),
+                            a.getSize(),
+                            a.getContentType()
+                    );
                 }).toList();
 
-        binaryContents.forEach(this.binaryContentRepository::save);
+        binaryContents = this.binaryContentRepository.saveAll(binaryContents);
+
+        for (int i = 0; i < binaryContents.size(); i++) {
+            BinaryContent savedContent = binaryContents.get(i);
+            this.binaryContentStorage.put(savedContent.getId(), bytesList.get(i));
+        }
 
         return binaryContents;
     }
 
     @Override
-    public MessageResponse find(UUID messageId) {
+    @Transactional(readOnly = true)
+    public MessageDto find(UUID messageId) {
         Message message = this.findMessageEntity(messageId);
 
-        return this.messageMapper.toMessageResponse(message);
+        return this.messageMapper.toDto(message);
     }
 
     private Message findMessageEntity(UUID messageId) {
@@ -106,7 +119,9 @@ public class BasicMessageService implements MessageService {
                 ));
     }
 
+    /*
     @Override
+    @Transactional(readOnly = true)
     public MessageListResponse findAllByChannelId(UUID channelId) {
 
         if (!this.channelRepository.existsById(channelId)) {
@@ -115,16 +130,43 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        List<MessageResponse> messageResponses = messageRepository.findAll().stream()
-                .filter(m -> m.getChannelId().equals(channelId))
-                .map(this.messageMapper::toMessageResponse)
+        List<MessageDto> messageDtos =
+                messageRepository.findAllByChannelId(channelId).stream()
+                .map(this.messageMapper::toDto)
                 .toList();
 
-        return new MessageListResponse(messageResponses);
+        return new MessageListResponse(messageDtos);
+    }
+     */
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable) {
+        /*
+        // Slice의 구현 클래스
+        public class SliceImpl<T> implements Slice<T> {
+            private List<T> content;
+            private Pageable pageable;
+            private boolean hasNext;
+
+            // 생성자 및 메서드 생략
+        }
+         */
+        Slice<Message> messages =
+                this.messageRepository.findAllByChannelId(channelId, pageable);
+
+        Slice<MessageDto> messageDtos =
+                // map()은 slice 인터페이스에서 제공하는 메서드
+                // Slice 내부의 List<Message>content에 있는
+                // 각각의 Message 객체를 MessageDto 객체로 변환
+                messages.map(this.messageMapper::toDto); // List<MessageDto> content; 로 변환됨
+
+        return this.pageResponseMapper.fromSlice(messageDtos);
     }
 
     @Override
-    public MessageResponse update(
+    @Transactional
+    public MessageDto update(
             UUID messageId,
             MessageUpdateRequest request,
             List<MultipartFile> attachments) {
@@ -138,23 +180,20 @@ public class BasicMessageService implements MessageService {
             newContent = message.getContent();
         }
 
-        List<BinaryContent> binaryContents = createBinaryContents(attachments);
-        List<UUID> newAttachmentIds = binaryContents.stream()
-                .map(BinaryContent::getId)
-                .toList();
+        List<BinaryContent> newAttachments= createBinaryContents(attachments);
 
-        message.update(newContent, newAttachmentIds);
-        this.messageRepository.save(message);
+        message.update(newContent, newAttachments);
 
-        return this.messageMapper.toMessageResponse(message);
+        this.messageRepository.flush();
+
+        return this.messageMapper.toDto(message);
     }
 
     @Override
+    @Transactional
     public void delete(UUID messageId) {
         Message message = this.findMessageEntity(messageId);
-        List<UUID> attachmentIds = message.getAttachmentIds();
 
-        attachmentIds.forEach(this.binaryContentRepository::deleteById);
         messageRepository.deleteById(messageId);
     }
 }

@@ -2,7 +2,7 @@ package com.sprint.mission.discodeit.dto.channel;
 
 import java.util.List;
 
-public record ChannelListResponse(
-        List<ChannelResponse> channels
+public record ChannelDtos(
+        List<ChannelDto> channels
 ) {
 }

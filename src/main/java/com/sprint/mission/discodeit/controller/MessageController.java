@@ -1,11 +1,10 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
-import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.service.MessageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,6 +13,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -101,7 +103,7 @@ public class MessageController {
                     description = "첨부파일 또는 전체 multipart 요청의 크기가 서버 제한을 초과했습니다."
             )
     })
-    public ResponseEntity<MessageResponse> createMessage(
+    public ResponseEntity<MessageDto> createMessage(
             @Parameter(
                     description = "메시지 내용, 채널 UUID, 작성자 UUID를 포함하는 필수 JSON 파트",
                     required = true
@@ -113,10 +115,10 @@ public class MessageController {
             @RequestPart(value = "attachments", required = false)
             List<MultipartFile> attachments
     ) {
-        MessageResponse messageResponse =
+        MessageDto messageDto =
                 this.messageService.create(request, attachments);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(messageResponse);
+        return ResponseEntity.status(HttpStatus.CREATED).body(messageDto);
     }
 
     @PatchMapping("/{messageId}")
@@ -166,14 +168,14 @@ public class MessageController {
                     )
             )
     })
-    public ResponseEntity<MessageResponse> updateMessage(
+    public ResponseEntity<MessageDto> updateMessage(
             @PathVariable("messageId") UUID messageId,
             @RequestBody MessageUpdateRequest request
     ) {
-        MessageResponse messageResponse = this.messageService.update(
+        MessageDto messageDto = this.messageService.update(
                 messageId, request, null);
 
-        return ResponseEntity.ok(messageResponse);
+        return ResponseEntity.ok(messageDto);
     }
 
     @GetMapping("/{messageId}")
@@ -223,14 +225,15 @@ public class MessageController {
                     )
             )
     })
-    public ResponseEntity<MessageResponse> findMessage(
+    public ResponseEntity<MessageDto> findMessage(
             @PathVariable("messageId") UUID messageId
     ) {
-        MessageResponse messageResponse = this.messageService.find(messageId);
+        MessageDto messageDto = this.messageService.find(messageId);
 
-        return ResponseEntity.ok(messageResponse);
+        return ResponseEntity.ok(messageDto);
     }
 
+    /*
     @GetMapping
     @Operation(
             summary = "Channel별 Message 목록 조회",
@@ -282,7 +285,7 @@ public class MessageController {
                     )
             )
     })
-    public ResponseEntity<List<MessageResponse>> findAllMessage(
+    public ResponseEntity<List<MessageDto>> findAllMessage(
             @RequestParam("channelId") UUID channelId
     ) {
         MessageListResponse messageResponseList =
@@ -290,6 +293,20 @@ public class MessageController {
 
         return ResponseEntity.ok(messageResponseList.messages());
     }
+     */
+
+    @GetMapping
+    public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
+            @RequestParam("channelId") UUID channelId,
+            @PageableDefault(
+                    size = 50,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
+    ) {
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, pageable));
+    }
+
 
     @DeleteMapping("/{messageId}")
     @Operation(
