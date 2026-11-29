@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
 import com.sprint.mission.discodeit.entity.*;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
@@ -13,6 +14,8 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -114,6 +117,7 @@ public class BasicMessageService implements MessageService {
                 ));
     }
 
+    /*
     @Override
     @Transactional(readOnly = true)
     public MessageListResponse findAllByChannelId(UUID channelId) {
@@ -130,6 +134,16 @@ public class BasicMessageService implements MessageService {
                 .toList();
 
         return new MessageListResponse(messageDtos);
+    }
+     */
+
+    // @Override
+    @Transactional(readOnly = true)
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable) {
+        Page<Message> messages =
+                this.messageRepository.findAllByChannelId(channelId, pageable);
+
+        return this.messageMapper.toDto(messages);
     }
 
     @Override

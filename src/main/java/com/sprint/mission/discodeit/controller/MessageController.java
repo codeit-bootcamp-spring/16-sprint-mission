@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
 import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.service.MessageService;
@@ -14,6 +15,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -231,6 +236,7 @@ public class MessageController {
         return ResponseEntity.ok(messageDto);
     }
 
+    /*
     @GetMapping
     @Operation(
             summary = "Channel별 Message 목록 조회",
@@ -290,6 +296,20 @@ public class MessageController {
 
         return ResponseEntity.ok(messageResponseList.messages());
     }
+     */
+
+    @GetMapping
+    public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
+            @RequestParam("channelId") UUID channelId,
+            @PageableDefault(
+                    size = 50,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
+    ) {
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, pageable));
+    }
+
 
     @DeleteMapping("/{messageId}")
     @Operation(
