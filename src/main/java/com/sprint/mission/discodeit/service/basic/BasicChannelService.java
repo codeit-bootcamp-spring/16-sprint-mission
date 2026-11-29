@@ -166,11 +166,7 @@ public class BasicChannelService implements ChannelService {
         synchronized (channelRepository) {
             Channel channel = findChannelOrThrow(id);
 
-            for (Message message : messageRepository.findAll()) {
-                if (message.getChannelId().equals(channel.getId())) {
-                    messageService.delete(message.getId());
-                }
-            }
+            messageService.deleteAllByChannelId(channel.getId());
 
             for (ReadStatus readStatus : readStatusRepository.findAll()) {
                 if (readStatus.getChannelId().equals(channel.getId())) {

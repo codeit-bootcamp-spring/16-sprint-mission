@@ -24,6 +24,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @Slf4j
@@ -182,46 +184,77 @@ public class BasicMessageService implements MessageService {
             Message message = messageRepository.findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException("Message with id " + id + " not found"));
             Channel channel = channelRepository.findById(message.getChannelId()).orElse(null);
-            Instant previousLastMessageAt = channel == null ? null : channel.getLastMessageAt();
-            boolean channelChanged = channel != null
-                    && (previousLastMessageAt == null || previousLastMessageAt.equals(message.getCreatedAt()));
-            if (channelChanged) {
-                Instant latest = messageRepository.findAll().stream()
+            Instant latest = channel == null ? null : channel.getLastMessageAt();
+            if (channel != null && (latest == null || latest.equals(message.getCreatedAt()))) {
+                latest = messageRepository.findAll().stream()
                         .filter(candidate -> !candidate.getId().equals(id) && !candidate.isDeletionPending())
                         .filter(candidate -> candidate.getChannelId().equals(message.getChannelId()))
                         .map(Message::getCreatedAt)
                         .max(Instant::compareTo)
                         .orElse(null);
-                channel.updateLastMessageAt(latest);
-                try {
-                    channelRepository.save(channel);
-                } catch (RuntimeException exception) {
-                    channel.updateLastMessageAt(previousLastMessageAt);
-                    throw exception;
+            }
+            deleteMessage(message, channel, latest);
+        }
+    }
+
+    @Override
+    public void deleteAllByChannelId(UUID channelId) {
+        synchronized (channelRepository) {
+            Channel channel = channelRepository.findById(channelId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Channel with id " + channelId + " not found"));
+            List<Message> messages = messageRepository.findAll().stream()
+                    .filter(message -> message.getChannelId().equals(channelId))
+                    .toList();
+            // One repository scan; counts also handle messages with identical timestamps.
+            TreeMap<Instant, Integer> remainingTimes = new TreeMap<>();
+            for (Message message : messages) {
+                if (!message.isDeletionPending()) {
+                    remainingTimes.merge(message.getCreatedAt(), 1, Integer::sum);
                 }
             }
-            boolean wasPending = message.isDeletionPending();
+            for (Message message : messages) {
+                if (!message.isDeletionPending()) {
+                    remainingTimes.computeIfPresent(message.getCreatedAt(),
+                            (time, count) -> count == 1 ? null : count - 1);
+                }
+                Instant latest = remainingTimes.isEmpty() ? null : remainingTimes.lastKey();
+                deleteMessage(message, channel, latest);
+            }
+        }
+    }
+
+    private void deleteMessage(Message message, Channel channel, Instant latest) {
+        Instant previousLastMessageAt = channel == null ? null : channel.getLastMessageAt();
+        boolean channelChanged = channel != null && !Objects.equals(previousLastMessageAt, latest);
+        if (channelChanged) {
+            channel.updateLastMessageAt(latest);
             try {
-                if (!wasPending) {
-                    message.markDeletionPending();
-                    messageRepository.save(message);
-                }
+                channelRepository.save(channel);
             } catch (RuntimeException exception) {
-                message.cancelDeletionPending();
-                if (channelChanged) {
-                    channel.updateLastMessageAt(previousLastMessageAt);
-                    try {
-                        channelRepository.save(channel);
-                    } catch (RuntimeException rollbackFailure) {
-                        exception.addSuppressed(rollbackFailure);
-                    }
-                }
+                channel.updateLastMessageAt(previousLastMessageAt);
                 throw exception;
             }
-            // Preserve the IDs until all attachments are removed; retries are idempotent.
-            message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
-            messageRepository.deleteById(id);
         }
+        try {
+            if (!message.isDeletionPending()) {
+                message.markDeletionPending();
+                messageRepository.save(message);
+            }
+        } catch (RuntimeException exception) {
+            message.cancelDeletionPending();
+            if (channelChanged) {
+                channel.updateLastMessageAt(previousLastMessageAt);
+                try {
+                    channelRepository.save(channel);
+                } catch (RuntimeException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+            }
+            throw exception;
+        }
+        // Preserve the IDs until all attachments are removed; retries are idempotent.
+        message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
+        messageRepository.deleteById(message.getId());
     }
 
     @PostConstruct

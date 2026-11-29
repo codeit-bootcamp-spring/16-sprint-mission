@@ -21,4 +21,6 @@ public interface MessageService {
 
     void delete(UUID id);
 
+    void deleteAllByChannelId(UUID channelId);
+
 }
