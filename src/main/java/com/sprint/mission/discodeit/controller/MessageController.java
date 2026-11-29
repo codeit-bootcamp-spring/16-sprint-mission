@@ -39,6 +39,11 @@ public class MessageController implements MessageApi {
         List<BinaryContentCreateRequest> files = new ArrayList<>();
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {
+                // Browsers can submit an empty placeholder when no file was selected.
+                if (attachment.isEmpty() && (attachment.getOriginalFilename() == null
+                        || attachment.getOriginalFilename().isBlank())) {
+                    continue;
+                }
                 files.add(new BinaryContentCreateRequest(
                         attachment.getOriginalFilename(),
                         attachment.getContentType(),

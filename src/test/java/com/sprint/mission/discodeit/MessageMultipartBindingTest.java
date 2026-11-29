@@ -117,4 +117,61 @@ class MessageMultipartBindingTest {
                 .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
         verifyNoInteractions(service);
     }
+
+    @Test
+    void emptyOrBlankContentWithoutAttachmentsReturns400() throws Exception {
+        for (String content : List.of("", "   ")) {
+            mvc.perform(multipart("/api/messages").file(jsonPart(content)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                    .andExpect(jsonPath("$.message").value("메시지 내용 또는 첨부 파일은 필수입니다."));
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void omittedContentAndEmptyFilePlaceholderReturn400() throws Exception {
+        String json = "{\"channelId\":\"%s\",\"authorId\":\"%s\"}".formatted(channelId, authorId);
+        mvc.perform(multipart("/api/messages")
+                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
+                                json.getBytes(StandardCharsets.UTF_8)))
+                        .file(new MockMultipartFile("attachments", "", "application/octet-stream", new byte[0])))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void emptyPlaceholderDoesNotCreateAnAttachmentForTextMessage() throws Exception {
+        mockCreate();
+        mvc.perform(multipart("/api/messages").file(jsonPart("hello"))
+                        .file(new MockMultipartFile("attachments", "", "application/octet-stream", new byte[0])))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);
+        verify(service).create(captor.capture());
+        assertTrue(captor.getValue().attachments().isEmpty());
+    }
+
+    @Test
+    void omittedContentWithRealAttachmentIsAccepted() throws Exception {
+        mockCreate();
+        String json = "{\"channelId\":\"%s\",\"authorId\":\"%s\"}".formatted(channelId, authorId);
+        mvc.perform(multipart("/api/messages")
+                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
+                                json.getBytes(StandardCharsets.UTF_8)))
+                        .file(new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1})))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);
+        verify(service).create(captor.capture());
+        assertNull(captor.getValue().content());
+        assertEquals(1, captor.getValue().attachments().size());
+    }
+
+    @Test
+    void serviceRequestAlsoRejectsEmptyMessages() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new MessageCreateRequest(null, channelId, authorId, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new MessageCreateRequest("  ", channelId, authorId, List.of()));
+    }
 }
