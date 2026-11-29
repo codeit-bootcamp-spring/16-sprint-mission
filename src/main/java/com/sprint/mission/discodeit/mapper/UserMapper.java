@@ -18,9 +18,15 @@ public class UserMapper {
 
     public UserDto toDto(User user) {
         BinaryContentDto profile = null;
+        Boolean online = null;
 
         if (user.getProfile() != null) {
             profile = this.binaryContentMapper.toDto(user.getProfile());
+        }
+
+        if (user.getUserStatus() != null) {
+            user.getUserStatus().updateOnlineStatus();
+            online = user.getUserStatus().isOnline();
         }
 
         return new UserDto(
@@ -28,7 +34,7 @@ public class UserMapper {
                 user.getUsername(),
                 user.getEmail(),
                 profile,
-                user.getUserStatus().isOnline()
+                online
         );
     }
 

@@ -251,7 +251,7 @@ public class UserController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             array = @ArraySchema(
-                                    schema = @Schema(implementation = UserResponse.class)
+                                    schema = @Schema(implementation = UserDto.class)
                             ),
                             examples = @ExampleObject(
                                     value = """
