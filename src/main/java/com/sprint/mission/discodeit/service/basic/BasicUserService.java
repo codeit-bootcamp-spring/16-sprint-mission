@@ -175,25 +175,13 @@ public class BasicUserService implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserListResponse findAll() {
+    public UserDtos findAll() {
         List<User> users = userRepository.findAll();
-        List<UserResponse> userResponses = new ArrayList<>();
+        List<UserDto> userDtos = users.stream()
+                .map(this.userMapper::toDto)
+                .toList();
 
-        for (User user : users) {
-            UserStatus userStatus = user.getUserStatus();
-
-            if (userStatus == null) {
-                throw new UserStatusNotFoundException(
-                        "사용자 ID " + user.getId() + "에 해당하는 UserStatus를 찾을 수 없습니다."
-                );
-            }
-
-            userStatus.updateOnlineStatus();
-
-            userResponses.add(this.userMapper.toUserResponse(user, userStatus));
-        }
-
-        return new UserListResponse(userResponses);
+        return new UserDtos(userDtos);
     }
 
     @Override

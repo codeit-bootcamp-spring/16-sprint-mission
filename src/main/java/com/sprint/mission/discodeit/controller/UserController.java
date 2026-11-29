@@ -282,11 +282,10 @@ public class UserController {
                     )
             )
     })
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        UserListResponse userListResponse = this.userService.findAll();
+    public ResponseEntity<List<UserDto>> getAllUsers() {
+        UserDtos userDtos = this.userService.findAll();
 
-
-        return ResponseEntity.ok(userListResponse.users());
+        return ResponseEntity.ok(userDtos.users());
     }
 
     @PatchMapping("/{userId}/userStatus")
