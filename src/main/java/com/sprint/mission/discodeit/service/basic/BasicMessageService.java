@@ -40,6 +40,13 @@ public class BasicMessageService implements MessageService {
     public MessageDto create(
             MessageCreateRequest request,
             List<MultipartFile> attachments) {
+        String content = request.content();
+        boolean hasContent = content != null && !content.isBlank();
+        boolean hasAttachments = attachments != null && !attachments.isEmpty();
+
+        if (!hasContent && !hasAttachments) {
+            throw new IllegalArgumentException("메시지 내용이나 첨부파일을 입력해주세요.");
+        }
 
         Channel channel = this.channelRepository.findById(request.channelId())
                 .orElseThrow(() ->
@@ -57,7 +64,7 @@ public class BasicMessageService implements MessageService {
         newAttachments = createBinaryContents(attachments);
 
         Message message = new Message(
-                request.content(),
+                hasContent ? content : "",
                 channel,
                 author,
                 newAttachments

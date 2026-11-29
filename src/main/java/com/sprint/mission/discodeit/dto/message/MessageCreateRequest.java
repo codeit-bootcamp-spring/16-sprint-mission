@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
 public record MessageCreateRequest(
-        @NotBlank
         @Schema(description = "메시지 내용", example = "안녕하세요!")
         String content,
 
