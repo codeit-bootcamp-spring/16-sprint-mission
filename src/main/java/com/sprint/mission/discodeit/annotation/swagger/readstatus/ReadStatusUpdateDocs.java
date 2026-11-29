@@ -16,7 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(summary = "ReadStatus 수정")
+@Operation(summary = "Message 읽음 상태 수정")
 @ApiResponses({
         @ApiResponse(
                 responseCode = "200",

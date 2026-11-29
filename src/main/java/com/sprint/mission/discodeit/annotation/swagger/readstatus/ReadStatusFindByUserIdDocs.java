@@ -16,11 +16,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@Operation(summary = "User별 ReadStatus 목록 조회")
+@Operation(summary = "User의 Message 읽음 상태 목록 조회")
 @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
-                description = "ReadStatus 목록 조회 성공",
+                description = "Message 읽음 상태 목록 조회 성공",
                 content = @Content(
                         array = @ArraySchema(
                                 schema = @Schema(implementation = ReadStatusDto.class)

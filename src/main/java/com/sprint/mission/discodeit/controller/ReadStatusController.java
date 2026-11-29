@@ -40,7 +40,7 @@ public class ReadStatusController {
 
     @ReadStatusFindByUserIdDocs
     @RequestMapping(method = RequestMethod.GET)
-    public List<ReadStatusDto> getAllByUserId(
+    public List<ReadStatusDto> findAllByUserId(
             @Parameter(description = "조회할 User ID", required = true)
             @RequestParam UUID userId) {
         return readStatusService.findAllByUserId(userId);
