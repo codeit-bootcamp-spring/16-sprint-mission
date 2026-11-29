@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.authentication.LoginRequest;
 import com.sprint.mission.discodeit.dto.authentication.LoginResponse;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -94,11 +95,11 @@ public class AuthController {
                     )
             )
     })
-    public ResponseEntity<LoginResponse> login(
+    public ResponseEntity<UserDto> login(
             @Valid @RequestBody LoginRequest request
     ) {
-        LoginResponse loginResponse = this.authService.login(request);
+        UserDto userDto = this.authService.login(request);
 
-        return ResponseEntity.ok(loginResponse);
+        return ResponseEntity.ok(userDto);
     }
 }

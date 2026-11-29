@@ -18,7 +18,7 @@ public class UserMapper {
 
     public UserDto toDto(User user) {
         BinaryContentDto profile = null;
-        Boolean online = null;
+        Boolean online = false;
 
         if (user.getProfile() != null) {
             profile = this.binaryContentMapper.toDto(user.getProfile());
