@@ -1,10 +1,10 @@
 package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.AuthUserDto;
-import com.sprint.mission.discodeit.request.auth.AuthLoginRequest;
+import com.sprint.mission.discodeit.request.auth.LoginRequest;
 
 public interface AuthService {
 
     // 로그인 기능
-    AuthUserDto login(AuthLoginRequest request);
+    AuthUserDto login(LoginRequest request);
 }

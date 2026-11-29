@@ -6,7 +6,7 @@ import com.sprint.mission.discodeit.exceptions.AuthenticationFailedException;
 import com.sprint.mission.discodeit.exceptions.AuthenticationUserNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.AuthService;
-import com.sprint.mission.discodeit.request.auth.AuthLoginRequest;
+import com.sprint.mission.discodeit.request.auth.LoginRequest;
 import com.sprint.mission.discodeit.entity.User;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ public class BasicAuthService implements AuthService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public AuthUserDto login(AuthLoginRequest request) {
+    public AuthUserDto login(LoginRequest request) {
 
         // 전달받은 username과 일치하는 유저를 조회한다.
         User user = userRepository.findByUsername(request.username())

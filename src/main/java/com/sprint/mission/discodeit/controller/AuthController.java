@@ -2,7 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.annotation.swagger.auth.AuthLoginDocs;
 import com.sprint.mission.discodeit.dto.AuthUserDto;
-import com.sprint.mission.discodeit.request.auth.AuthLoginRequest;
+import com.sprint.mission.discodeit.request.auth.LoginRequest;
 import com.sprint.mission.discodeit.service.AuthService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +24,7 @@ public class AuthController {
 
     @AuthLoginDocs
     @RequestMapping(value = "/login", method = RequestMethod.POST)
-    public AuthUserDto postLogin(@Valid @RequestBody AuthLoginRequest request) {
+    public AuthUserDto postLogin(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 }

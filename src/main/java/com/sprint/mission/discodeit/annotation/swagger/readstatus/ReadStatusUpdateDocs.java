@@ -9,6 +9,7 @@ import java.lang.annotation.Target;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -19,25 +20,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
-                description = "ReadStatus가 성공적으로 수정됨",
+                description = "Message 읽음 상태가 성공적으로 수정됨",
                 content = @Content(
                         schema = @Schema(implementation = ReadStatusDto.class)
                 )
         ),
         @ApiResponse(
-                responseCode = "400",
-                description = "잘못된 ReadStatus 수정 요청",
-                content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class)
-                )
-        ),
-        @ApiResponse(
                 responseCode = "404",
-                description = "ReadStatus를 찾을 수 없음",
+                description = "Message 읽음 상태를 찾을 수 없음",
                 content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class)
+                        mediaType = "*/*",
+                        examples = @ExampleObject(
+                                value = "ReadStatus with id {readStatusId} not found"
+                        )
                 )
         )
 })
