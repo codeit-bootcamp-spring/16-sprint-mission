@@ -1,0 +1,65 @@
+package com.sprint.mission.discodeit;
+
+import com.sprint.mission.discodeit.controller.BinaryContentController;
+import com.sprint.mission.discodeit.controller.BinaryContentDownloadController;
+import com.sprint.mission.discodeit.controller.UserController;
+import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.service.UserStatusService;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
+
+class RestApiRoutesTest {
+
+    private final UserService users = mock(UserService.class);
+    private final BinaryContentService files = mock(BinaryContentService.class);
+    private final MockMvc mvc = standaloneSetup(
+            new UserController(users, mock(UserStatusService.class)),
+            new BinaryContentController(files),
+            new BinaryContentDownloadController(files))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+
+    @Test
+    void userListUsesRestPath() throws Exception {
+        when(users.findAll()).thenReturn(List.of());
+        mvc.perform(get("/api/users"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+        verify(users).findAll();
+    }
+
+    @Test
+    void fileJsonEndpointsKeepAssignmentSchema() throws Exception {
+        BinaryContent file = new BinaryContent("one.png", "image/png", new byte[]{1, 2});
+        when(files.findById(file.getId())).thenReturn(file);
+        when(files.findAllByIdIn(List.of(file.getId()))).thenReturn(List.of(file));
+
+        mvc.perform(get("/api/binaryContents/" + file.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileName").value("one.png"))
+                .andExpect(jsonPath("$.bytes").value("AQI="))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        mvc.perform(get("/api/binaryContents")
+                        .param("binaryContentIds", file.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(file.getId().toString()));
+    }
+
+    @Test
+    void removedRoutesReturn404WithoutCallingServices() throws Exception {
+        for (String path : List.of("/api/user/findAll", "/api/binaryContent/find",
+                "/api/binary-contents", "/api/binary-contents/11111111-1111-4111-8111-111111111111")) {
+            mvc.perform(get(path)).andExpect(status().isNotFound());
+        }
+        verifyNoInteractions(users, files);
+    }
+}

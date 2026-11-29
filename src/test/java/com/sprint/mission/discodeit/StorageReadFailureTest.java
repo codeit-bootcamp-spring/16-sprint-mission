@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.controller.BinaryContentQueryController;
+import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
@@ -27,13 +27,12 @@ class StorageReadFailureTest {
 
         var repository = new FileBinaryContentRepository(directory);
         var service = new BasicBinaryContentService(repository);
-        var mvc = standaloneSetup(new BinaryContentQueryController(service))
+        var mvc = standaloneSetup(new BinaryContentController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
-        // Postman에서 쓰던 조회 주소로 요청하고 오류 응답을 확인합니다.
-        mvc.perform(get("/api/binaryContent/find")
-                        .param("binaryContentId", fileId.toString()))
+        // 과제 명세의 단건 조회 경로로 저장소 읽기 실패를 확인합니다.
+        mvc.perform(get("/api/binaryContents/" + fileId))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message")
                         .value("저장소에서 데이터를 처리하지 못했습니다."));

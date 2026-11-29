@@ -1,7 +1,7 @@
 const API_BASE_URL = '/api';
 const DEFAULT_AVATAR_URL = '/images/default-avatar.png';
 const ENDPOINTS = {
-    USERS: `${API_BASE_URL}/user/findAll`,
+    USERS: `${API_BASE_URL}/users`,
     BINARY_CONTENT: `${API_BASE_URL}/binaryContents`
 };
 
