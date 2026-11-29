@@ -270,7 +270,7 @@ public class ChannelController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             array = @ArraySchema(
-                                    schema = @Schema(implementation = ChannelResponse.class)
+                                    schema = @Schema(implementation = ChannelDto.class)
                             ),
                             examples = @ExampleObject(
                                     value = """
