@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit;
 import com.sprint.mission.discodeit.entity.*;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.basic.BasicChannelService;
+import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.basic.BasicMessageService;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class ChannelListQueryTest {
         var statuses = mock(ReadStatusRepository.class);
         var binaries = mock(BinaryContentRepository.class);
         var users = mock(UserRepository.class);
-        var service = new BasicChannelService(channels, statuses, messages, users, binaries);
+        var service = new BasicChannelService(channels, statuses, messages, users, mock(MessageService.class));
         UUID userId = UUID.randomUUID();
         List<Channel> allChannels = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
@@ -67,7 +68,7 @@ class ChannelListQueryTest {
         when(channels.findAll()).thenReturn(List.of());
         when(statuses.findAll()).thenReturn(List.of());
         var service = new BasicChannelService(channels, statuses, messages,
-                mock(UserRepository.class), mock(BinaryContentRepository.class));
+                mock(UserRepository.class), mock(MessageService.class));
 
         assertTrue(service.findAllByUserId(UUID.randomUUID()).isEmpty());
         verifyNoInteractions(messages);

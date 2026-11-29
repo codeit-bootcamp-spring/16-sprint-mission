@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
+import lombok.extern.slf4j.Slf4j;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Repository
 @ConditionalOnProperty(
         prefix = "discodeit.repository",
@@ -101,13 +105,27 @@ public class FileMessageRepository implements MessageRepository {
     }
 
     private void write(Path file, Message message) {
-        try (ObjectOutputStream out =
-                     new ObjectOutputStream(Files.newOutputStream(file))) {
-            out.writeObject(message);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "메시지 파일을 저장할 수 없습니다: " + file, e
-            );
+        Path temporary = null;
+        try {
+            temporary = Files.createTempFile(directory, "message-", ".tmp");
+            try (ObjectOutputStream output = new ObjectOutputStream(Files.newOutputStream(temporary))) {
+                output.writeObject(message);
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException exception) {
+            throw new IllegalStateException("메시지 파일을 저장할 수 없습니다: " + file, exception);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException exception) {
+                    log.warn("메시지 임시 파일을 정리하지 못했습니다: {}", temporary, exception);
+                }
+            }
         }
     }
 

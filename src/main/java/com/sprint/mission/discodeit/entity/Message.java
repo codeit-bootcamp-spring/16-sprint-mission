@@ -10,6 +10,7 @@ public class Message extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     private String content;
+    private boolean deletionPending;
     private final UUID authorId;
     private final UUID channelId;
 
@@ -25,6 +26,14 @@ public class Message extends BaseEntity {
         this.authorId = authorId;
         this.channelId = channelId;
         this.attachmentIds = List.copyOf(attachmentIds);
+    }
+
+    public void markDeletionPending() {
+        deletionPending = true;
+    }
+
+    public void cancelDeletionPending() {
+        deletionPending = false;
     }
 
     public void update(String content) {

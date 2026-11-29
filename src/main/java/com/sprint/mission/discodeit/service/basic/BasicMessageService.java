@@ -15,6 +15,8 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.service.MessageService;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicMessageService implements MessageService {
@@ -139,6 +142,7 @@ public class BasicMessageService implements MessageService {
     public Message findById(UUID id) {
         synchronized (channelRepository) {
             return messageRepository.findById(id)
+                    .filter(message -> !message.isDeletionPending())
                     .orElseThrow(() -> new ResourceNotFoundException("Message with id " + id + " not found"));
         }
     }
@@ -150,6 +154,7 @@ public class BasicMessageService implements MessageService {
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Not Found channel id: " + channelId));
             return messageRepository.findAll().stream()
+                    .filter(message -> !message.isDeletionPending())
                     .filter(message -> message.getChannelId().equals(channelId))
                     .sorted(Comparator.comparing(Message::getCreatedAt))
                     .toList();
@@ -174,14 +179,15 @@ public class BasicMessageService implements MessageService {
     @Override
     public void delete(UUID id) {
         synchronized (channelRepository) {
-            Message message = findById(id);
+            Message message = messageRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Message with id " + id + " not found"));
             Channel channel = channelRepository.findById(message.getChannelId()).orElse(null);
             Instant previousLastMessageAt = channel == null ? null : channel.getLastMessageAt();
             boolean channelChanged = channel != null
                     && (previousLastMessageAt == null || previousLastMessageAt.equals(message.getCreatedAt()));
             if (channelChanged) {
                 Instant latest = messageRepository.findAll().stream()
-                        .filter(candidate -> !candidate.getId().equals(id))
+                        .filter(candidate -> !candidate.getId().equals(id) && !candidate.isDeletionPending())
                         .filter(candidate -> candidate.getChannelId().equals(message.getChannelId()))
                         .map(Message::getCreatedAt)
                         .max(Instant::compareTo)
@@ -194,11 +200,14 @@ public class BasicMessageService implements MessageService {
                     throw exception;
                 }
             }
+            boolean wasPending = message.isDeletionPending();
             try {
-                if (!messageRepository.deleteById(id)) {
-                    throw new ResourceNotFoundException("Message with id " + id + " not found");
+                if (!wasPending) {
+                    message.markDeletionPending();
+                    messageRepository.save(message);
                 }
             } catch (RuntimeException exception) {
+                message.cancelDeletionPending();
                 if (channelChanged) {
                     channel.updateLastMessageAt(previousLastMessageAt);
                     try {
@@ -209,7 +218,25 @@ public class BasicMessageService implements MessageService {
                 }
                 throw exception;
             }
+            // Preserve the IDs until all attachments are removed; retries are idempotent.
             message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
+            messageRepository.deleteById(id);
+        }
+    }
+
+    @PostConstruct
+    public void retryPendingDeletions() {
+        synchronized (channelRepository) {
+            for (Message message : messageRepository.findAll()) {
+                if (message.isDeletionPending()) {
+                    try {
+                        delete(message.getId());
+                    } catch (RuntimeException exception) {
+                        log.error("보류 중인 메시지 삭제를 완료하지 못했습니다. messageId={}",
+                                message.getId(), exception);
+                    }
+                }
+            }
         }
     }
 }

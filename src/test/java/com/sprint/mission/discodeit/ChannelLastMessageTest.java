@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.repository.file.*;
 import com.sprint.mission.discodeit.repository.jcf.*;
 import com.sprint.mission.discodeit.service.basic.BasicChannelService;
+import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.basic.BasicMessageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,7 +39,7 @@ class ChannelLastMessageTest {
 
     private BasicChannelService channelService(ChannelRepository channels, MessageRepository messages) {
         return new BasicChannelService(channels, mock(ReadStatusRepository.class), messages,
-                mock(UserRepository.class), mock(BinaryContentRepository.class));
+                mock(UserRepository.class), mock(MessageService.class));
     }
 
     @Test
@@ -111,7 +112,7 @@ class ChannelLastMessageTest {
     }
 
     @Test
-    void failedMessageDeletionRestoresPreviousChannelTime() {
+    void failedMessageDeletionPreservesPendingCleanup() {
         var channels = new JCFChannelRepository();
         var messages = spy(new JCFMessageRepository());
         Channel channel = new Channel("test", "test");
@@ -122,7 +123,8 @@ class ChannelLastMessageTest {
 
         assertThrows(IllegalStateException.class, () -> service.delete(created.id()));
         assertTrue(messages.existsById(created.id()));
-        assertEquals(created.createdAt(), channel.getLastMessageAt());
+        assertTrue(messages.findById(created.id()).orElseThrow().isDeletionPending());
+        assertNull(channel.getLastMessageAt());
     }
 
     @Test

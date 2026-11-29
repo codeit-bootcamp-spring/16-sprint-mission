@@ -85,7 +85,9 @@ public class JavaApplication {
                 ),
                 new BasicChannelService(
                         jcfChannelRepository, jcfReadStatusRepository, jcfMessageRepository,
-                        jcfUserRepository, jcfBinaryContentRepository
+                        jcfUserRepository, new BasicMessageService(
+                                jcfMessageRepository, jcfUserRepository, jcfChannelRepository,
+                                jcfBinaryContentRepository, jcfReadStatusRepository)
                 ),
                 new BasicMessageService(
                         jcfMessageRepository, jcfUserRepository, jcfChannelRepository,
@@ -121,7 +123,9 @@ public class JavaApplication {
                 ),
                 new BasicChannelService(
                         fileChannelRepository, fileReadStatusRepository, fileMessageRepository,
-                        fileUserRepository, fileBinaryContentRepository
+                        fileUserRepository, new BasicMessageService(
+                                fileMessageRepository, fileUserRepository, fileChannelRepository,
+                                fileBinaryContentRepository, fileReadStatusRepository)
                 ),
                 new BasicMessageService(
                         fileMessageRepository, fileUserRepository, fileChannelRepository,
