@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,7 +55,7 @@ public class BasicUserStatusService implements UserStatusService {
                                 "ID가 " + userStatusId + "인 사용자 상태 정보를 찾을 수 없습니다."
                         ));
 
-        userStatus.update();
+        userStatus.update(request.newLastActiveAt());
 
         this.userStatusRepository.save(userStatus);
 
@@ -63,7 +64,7 @@ public class BasicUserStatusService implements UserStatusService {
 
     @Override
     @Transactional
-    public UserStatusDto updateByUserId(UUID userId) {
+    public UserStatusDto updateByUserId(UUID userId, UserStatusUpdateRequest request) {
 
         User user = this.userRepository.findById(userId)
                 .orElseThrow(() ->
@@ -77,7 +78,8 @@ public class BasicUserStatusService implements UserStatusService {
             );
         }
 
-        userStatus.update();
+        Instant lastActiveAt = request.newLastActiveAt();
+        userStatus.update(lastActiveAt != null ? lastActiveAt : Instant.now());
 
         userStatus.updateOnlineStatus();
 

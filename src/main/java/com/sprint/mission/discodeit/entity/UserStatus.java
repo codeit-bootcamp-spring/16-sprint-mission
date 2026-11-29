@@ -47,8 +47,8 @@ public class UserStatus extends BaseUpdatableEntity {
         }
     }
 
-    public void update() {
-        this.lastActiveAt = Instant.now();
+    public void update(Instant lastActiveAt) {
+        this.lastActiveAt = lastActiveAt;
     }
 
     public void updateOnlineStatus() {

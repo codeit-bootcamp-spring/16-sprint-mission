@@ -344,7 +344,7 @@ public class UserController {
             @Valid @RequestBody UserStatusUpdateRequest request
     ) {
         UserStatusDto userStatusDto =
-                this.userStatusService.updateByUserId(userId);
+                this.userStatusService.updateByUserId(userId, request);
 
         return ResponseEntity.ok(userStatusDto);
     }
