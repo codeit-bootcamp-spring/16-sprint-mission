@@ -27,7 +27,7 @@ public class ChannelMapper {
                 channel.getType(),
                 channel.getName(),
                 channel.getDescription(),
-                this.readStatusRepository.findAll().stream()
+                this.readStatusRepository.findAllByChannelId(channel.getId()).stream()
                         .map(r -> this.userMapper.toDto(r.getUser()))
                         .toList(),
                 this.messageRepository.findFirstByChannelOrderByCreatedAtDesc(channel)
