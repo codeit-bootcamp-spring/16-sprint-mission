@@ -161,9 +161,9 @@ public class FileBinaryContentRepository implements BinaryContentRepository {
             }
             StoredFile stored = readMetadata(metadataFile(id));
             archiveLegacyFile(id);
-            // Hide metadata first. A partially completed deletion cannot expose a missing raw file.
-            Files.delete(metadataFile(id));
+            // Keep the stored filename until raw deletion succeeds so failed cleanup can be retried.
             Files.deleteIfExists(bytesPath(stored));
+            Files.delete(metadataFile(id));
             return true;
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 콘텐츠를 삭제할 수 없습니다.", exception);
