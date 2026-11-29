@@ -1,6 +1,5 @@
 package com.sprint.mission.discodeit.mapper;
 
-import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.message.MessageDto;
 import com.sprint.mission.discodeit.dto.message.MessageResponse;
@@ -8,7 +7,6 @@ import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.BaseEntity;
 import com.sprint.mission.discodeit.entity.Message;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -49,6 +47,7 @@ public class MessageMapper {
         );
     }
 
+    /*
     public PageResponse<MessageDto> toDto(Page<Message> messages) {
         Page<MessageDto> page = messages.map(this::toDto);
 
@@ -60,6 +59,7 @@ public class MessageMapper {
                 page.getTotalElements()
         );
     }
+     */
 
     public MessageResponse toMessageResponse(Message message) {
         UUID channelId = null;

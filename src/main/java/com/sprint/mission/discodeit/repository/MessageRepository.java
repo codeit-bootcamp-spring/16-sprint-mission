@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Arrays;
@@ -18,7 +19,14 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     Optional<Message> findFirstByChannelOrderByCreatedAtDesc(Channel channel);
 
+    /*
     Page<Message> findAllByChannelId(
+            UUID channelId,
+            Pageable pageable
+    );
+     */
+
+    Slice<Message> findAllByChannelId(
             UUID channelId,
             Pageable pageable
     );

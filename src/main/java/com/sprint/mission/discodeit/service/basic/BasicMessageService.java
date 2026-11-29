@@ -1,12 +1,13 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.PageResponse;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
 import com.sprint.mission.discodeit.entity.*;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -14,8 +15,8 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -32,6 +33,7 @@ public class BasicMessageService implements MessageService {
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentStorage binaryContentStorage;
     private final MessageMapper messageMapper;
+    private final PageResponseMapper pageResponseMapper;
 
     @Override
     @Transactional
@@ -137,13 +139,29 @@ public class BasicMessageService implements MessageService {
     }
      */
 
-    // @Override
+    @Override
     @Transactional(readOnly = true)
     public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable) {
-        Page<Message> messages =
+        /*
+        // Slice의 구현 클래스
+        public class SliceImpl<T> implements Slice<T> {
+            private List<T> content;
+            private Pageable pageable;
+            private boolean hasNext;
+
+            // 생성자 및 메서드 생략
+        }
+         */
+        Slice<Message> messages =
                 this.messageRepository.findAllByChannelId(channelId, pageable);
 
-        return this.messageMapper.toDto(messages);
+        Slice<MessageDto> messageDtos =
+                // map()은 slice 인터페이스에서 제공하는 메서드
+                // Slice 내부의 List<Message>content에 있는
+                // 각각의 Message 객체를 MessageDto 객체로 변환
+                messages.map(this.messageMapper::toDto); // List<MessageDto> content; 로 변환됨
+
+        return this.pageResponseMapper.fromSlice(messageDtos);
     }
 
     @Override
