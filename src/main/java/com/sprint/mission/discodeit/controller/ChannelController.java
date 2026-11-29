@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.controller.api.ChannelApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ public class ChannelController implements ChannelApi {
     )
     @Override
     public ResponseEntity<ChannelResponse> createChannel(
-            @RequestBody PublicChannelCreateRequest request
+            @Valid @RequestBody PublicChannelCreateRequest request
     ) {
         ChannelDto result = channelService.createPublic(request);
 
@@ -53,7 +54,7 @@ public class ChannelController implements ChannelApi {
     )
     @Override
     public ResponseEntity<ChannelResponse> createPrivate(
-            @RequestBody PrivateChannelBody request
+            @Valid @RequestBody PrivateChannelBody request
     ) {
         ChannelDto result = channelService.createPrivate(new PrivateChannelCreateRequest(request.participantIds()));
 
@@ -74,7 +75,7 @@ public class ChannelController implements ChannelApi {
     @Override
     public ResponseEntity<ChannelResponse> update(
             @PathVariable("channelId") UUID channelId,
-            @RequestBody PublicChannelUpdateBody request
+            @Valid @RequestBody PublicChannelUpdateBody request
     ) {
         ChannelUpdateRequest serviceRequest = new ChannelUpdateRequest(
                 channelId,

@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +36,7 @@ public class MessageController implements MessageApi {
     )
     @Override
     public ResponseEntity<MessageDto> create(
-            @RequestPart("messageCreateRequest") MessagePart request,
+            @RequestPart("messageCreateRequest") @Valid MessagePart request,
             @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
     ) {
         List<BinaryContentCreateRequest> files = new ArrayList<>();
@@ -74,7 +75,7 @@ public class MessageController implements MessageApi {
     @Override
     public ResponseEntity<MessageDto> update(
             @PathVariable("messageId") UUID messageId,
-            @RequestBody MessageUpdateBody request
+            @Valid @RequestBody MessageUpdateBody request
     ) {
         MessageUpdateRequest serviceRequest = new MessageUpdateRequest(
                 messageId,

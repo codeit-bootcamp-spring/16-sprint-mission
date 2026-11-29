@@ -11,6 +11,7 @@ import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.controller.api.UserApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.MediaType;
@@ -42,7 +43,7 @@ public class UserController implements UserApi {
     )
     @Override
     public ResponseEntity<UserResponse> create(
-            @RequestPart("userCreateRequest") RegistrationPart request,
+            @RequestPart("userCreateRequest") @Valid RegistrationPart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
@@ -81,7 +82,7 @@ public class UserController implements UserApi {
     @Override
     public ResponseEntity<UserDto> update(
             @PathVariable("userId") UUID userId,
-            @RequestBody UserUpdateRequest request
+            @Valid @RequestBody UserUpdateRequest request
     ) {
         UserUpdateRequest serviceRequest = new UserUpdateRequest(
                 userId,
@@ -104,7 +105,7 @@ public class UserController implements UserApi {
     @Override
     public ResponseEntity<UserResponse> updateWithProfile(
             @PathVariable("userId") UUID userId,
-            @RequestPart("userUpdateRequest") UpdatePart request,
+            @RequestPart("userUpdateRequest") @Valid UpdatePart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
@@ -159,7 +160,7 @@ public class UserController implements UserApi {
     @Override
     public ResponseEntity<UserStatusResponse> updateStatus(
             @PathVariable("userId") UUID userId,
-            @RequestBody StatusUpdateBody request
+            @Valid @RequestBody StatusUpdateBody request
     ) {
         return ResponseEntity.ok(UserStatusResponse.from(userStatusService.updateByUserId(userId, request.newLastActiveAt())));
     }

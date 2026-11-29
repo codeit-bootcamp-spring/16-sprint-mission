@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import com.sprint.mission.discodeit.controller.api.ReadStatusApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,7 @@ public class ReadStatusController implements ReadStatusApi {
     )
     @Override
     public ResponseEntity<ReadStatusResponse> create(
-            @RequestBody ReadStatusCreateRequest request
+            @Valid @RequestBody ReadStatusCreateRequest request
     ) {
         ReadStatus readStatus = readStatusService.create(request);
 
@@ -51,7 +52,7 @@ public class ReadStatusController implements ReadStatusApi {
     @Override
     public ResponseEntity<ReadStatusResponse> update(
             @PathVariable("readStatusId") UUID readStatusId,
-            @RequestBody ReadStatusUpdateBody request
+            @Valid @RequestBody ReadStatusUpdateBody request
     ) {
         ReadStatusUpdateRequest serviceRequest = new ReadStatusUpdateRequest(
                 readStatusId,

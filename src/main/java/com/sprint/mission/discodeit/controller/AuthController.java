@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.AuthLoginRequest;
 import com.sprint.mission.discodeit.dto.AuthUserDto;
 import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.controller.api.AuthApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ public class AuthController implements AuthApi {
     )
     @Override
     public ResponseEntity<AuthUserDto> login(
-            @RequestBody AuthLoginRequest request
+            @Valid @RequestBody AuthLoginRequest request
     ) {
         AuthUserDto user = authService.login(request);
 
