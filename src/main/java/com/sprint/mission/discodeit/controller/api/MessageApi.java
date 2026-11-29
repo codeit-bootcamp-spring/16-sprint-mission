@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.request.MessageCreateMultipartBody;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
+import com.sprint.mission.discodeit.dto.request.MessagePart;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
@@ -66,7 +67,7 @@ public interface MessageApi {
     @ApiResponse(responseCode = "413", description = "업로드 용량 초과",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<MessageDto> create(
-            String requestJson,
+            MessagePart request,
             List<MultipartFile> attachments
     ) ;
 }

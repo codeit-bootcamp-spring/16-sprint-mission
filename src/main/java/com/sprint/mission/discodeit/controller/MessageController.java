@@ -15,8 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -30,7 +28,6 @@ import java.util.UUID;
 public class MessageController implements MessageApi {
 
     private final MessageService messageService;
-    private final ObjectMapper objectMapper;
 
     @RequestMapping(
             method = RequestMethod.POST,
@@ -38,21 +35,9 @@ public class MessageController implements MessageApi {
     )
     @Override
     public ResponseEntity<MessageDto> create(
-            @RequestPart("messageCreateRequest") String requestJson,
+            @RequestPart("messageCreateRequest") MessagePart request,
             @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
     ) {
-        MessagePart request;
-        try {
-            request = objectMapper.readValue(requestJson, MessagePart.class);
-        } catch (JacksonException exception) {
-            throw new IllegalArgumentException(
-                    "messageCreateRequest의 JSON 형식이 올바르지 않습니다.", exception
-            );
-        }
-        if (request == null) {
-            throw new IllegalArgumentException("messageCreateRequest는 JSON 객체여야 합니다.");
-        }
-
         List<BinaryContentCreateRequest> files = new ArrayList<>();
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {

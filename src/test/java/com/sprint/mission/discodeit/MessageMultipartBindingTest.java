@@ -1,0 +1,105 @@
+package com.sprint.mission.discodeit;
+
+import com.sprint.mission.discodeit.controller.MessageController;
+import com.sprint.mission.discodeit.dto.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.service.MessageService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
+
+class MessageMultipartBindingTest {
+
+    private final MessageService service = mock(MessageService.class);
+    private final MockMvc mvc = standaloneSetup(new MessageController(service))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+    private final UUID channelId = UUID.randomUUID();
+    private final UUID authorId = UUID.randomUUID();
+    private final UUID messageId = UUID.randomUUID();
+
+    private MockMultipartFile jsonPart(String content) {
+        String json = """
+                {"content":"%s","channelId":"%s","authorId":"%s"}
+                """.formatted(content, channelId, authorId);
+        return new MockMultipartFile("messageCreateRequest", "", "application/json",
+                json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void mockCreate() {
+        when(service.create(any())).thenReturn(new MessageDto(messageId, "hello", authorId,
+                channelId, List.of(), Instant.now(), Instant.now()));
+    }
+
+    @Test
+    void bindsJsonPartWithoutAttachments() throws Exception {
+        mockCreate();
+        mvc.perform(multipart("/api/messages").file(jsonPart("hello")))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "http://localhost/api/messages/" + messageId))
+                .andExpect(jsonPath("$.id").value(messageId.toString()));
+        ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);
+        verify(service).create(captor.capture());
+        assertEquals(channelId, captor.getValue().channelId());
+        assertEquals(authorId, captor.getValue().authorId());
+        assertEquals("hello", captor.getValue().content());
+        assertTrue(captor.getValue().attachments().isEmpty());
+    }
+
+    @Test
+    void keepsFileOnlyMessageAndMultipleAttachments() throws Exception {
+        mockCreate();
+        mvc.perform(multipart("/api/messages").file(jsonPart(""))
+                        .file(new MockMultipartFile("attachments", "one.png", "image/png", new byte[]{1, 2}))
+                        .file(new MockMultipartFile("attachments", "two.txt", "text/plain", new byte[]{3})))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);
+        verify(service).create(captor.capture());
+        var files = captor.getValue().attachments();
+        assertEquals(2, files.size());
+        assertEquals("one.png", files.get(0).fileName());
+        assertArrayEquals(new byte[]{1, 2}, files.get(0).data());
+        assertArrayEquals(new byte[]{3}, files.get(1).data());
+    }
+
+    @Test
+    void invalidJsonReturns400BeforeServiceRuns() throws Exception {
+        mvc.perform(multipart("/api/messages")
+                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
+                                "{broken".getBytes(StandardCharsets.UTF_8))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_JSON"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void wrongPartTypeReturns415BeforeServiceRuns() throws Exception {
+        mvc.perform(multipart("/api/messages")
+                        .file(new MockMultipartFile("messageCreateRequest", "", MediaType.TEXT_PLAIN_VALUE,
+                                "{}".getBytes(StandardCharsets.UTF_8))))
+                .andExpect(status().isUnsupportedMediaType());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void nullJsonReturns400BeforeServiceRuns() throws Exception {
+        mvc.perform(multipart("/api/messages")
+                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
+                                "null".getBytes(StandardCharsets.UTF_8))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+}
