@@ -1,12 +1,15 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.RegistrationPart;
+import com.sprint.mission.discodeit.dto.request.StatusUpdateBody;
+import com.sprint.mission.discodeit.dto.request.UpdatePart;
+import com.sprint.mission.discodeit.dto.response.UserResponse;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.sprint.mission.discodeit.controller.api.UserApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
 import java.net.URI;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -160,36 +162,6 @@ public class UserController implements UserApi {
             @RequestBody StatusUpdateBody request
     ) {
         return ResponseEntity.ok(UserStatusResponse.from(userStatusService.updateByUserId(userId, request.newLastActiveAt())));
-    }
-
-    public record UpdatePart(String newUsername, String newEmail, String newPassword) {
-    }
-
-    public record UserUpdateMultipartRequest(
-            @Schema(implementation = UpdatePart.class)
-            UpdatePart userUpdateRequest,
-            @Schema(type = "string", format = "binary")
-            MultipartFile profile
-    ) {
-    }
-
-    public record StatusUpdateBody(Instant newLastActiveAt) {
-    }
-
-    public record UserResponse(
-            UUID id,
-            Instant createdAt,
-            Instant updatedAt,
-            String username,
-            String email,
-            UUID profileId
-    ) {
-        public UserResponse(UserDto user) {
-            this(user.id(), user.createdAt(), user.updatedAt(), user.username(), user.email(), user.profileId());
-        }
-    }
-
-    public record RegistrationPart(String username, String email, String password) {
     }
 
 }

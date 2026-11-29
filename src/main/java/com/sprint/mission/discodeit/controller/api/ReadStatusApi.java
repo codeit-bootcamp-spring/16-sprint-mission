@@ -1,20 +1,16 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.controller.ReadStatusController.*;
+import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateBody;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
-import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 

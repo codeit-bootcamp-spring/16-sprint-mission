@@ -1,12 +1,13 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.MessagePart;
+import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -123,18 +124,6 @@ public class MessageController implements MessageApi {
         List<Message> messages = messageService.findAllByChannelId(channelId);
 
         return ResponseEntity.ok(messages.stream().map(MessageDto::from).toList());
-    }
-
-    public record MessageUpdateBody(String newContent) {
-    }
-
-    public record MessageCreateMultipartBody(
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) MessagePart messageCreateRequest,
-            List<MultipartFile> attachments
-    ) {
-    }
-
-    public record MessagePart(String content, UUID channelId, UUID authorId) {
     }
 
 }

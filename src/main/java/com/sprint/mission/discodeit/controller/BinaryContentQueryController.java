@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.response.BinaryContentResponse;
 import com.sprint.mission.discodeit.dto.response.BinaryContentLegacyResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,17 +50,4 @@ public class BinaryContentQueryController implements BinaryContentApi {
                 .toList();
     }
 
-    public record BinaryContentResponse(
-            UUID id,
-            Instant createdAt,
-            String fileName,
-            long size,
-            String contentType,
-            byte[] bytes
-    ) {
-        public BinaryContentResponse(BinaryContent content) {
-            this(content.getId(), content.getCreatedAt(), content.getFileName(),
-                    content.getSize(), content.getContentType(), content.getData());
-        }
-    }
 }

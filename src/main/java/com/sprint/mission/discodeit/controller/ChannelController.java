@@ -1,10 +1,13 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.PrivateChannelBody;
+import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateBody;
+import com.sprint.mission.discodeit.dto.response.ChannelListResponse;
+import com.sprint.mission.discodeit.dto.response.ChannelResponse;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
-import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.controller.api.ChannelApi;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +17,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -111,38 +113,4 @@ public class ChannelController implements ChannelApi {
         return ResponseEntity.ok(channels);
     }
 
-    public record PrivateChannelBody(List<UUID> participantIds) {
-    }
-
-    public record PublicChannelUpdateBody(String newName, String newDescription) {
-    }
-
-    public record ChannelResponse(
-            UUID id,
-            Instant createdAt,
-            Instant updatedAt,
-            ChannelType type,
-            String name,
-            String description
-    ) {
-        public ChannelResponse(ChannelDto channel) {
-            this(channel.id(), channel.createdAt(), channel.updatedAt(),
-                    channel.type(), channel.name(), channel.description());
-        }
-    }
-
-    public record ChannelListResponse(
-            UUID id,
-            ChannelType type,
-            String name,
-            String description,
-            List<UUID> participantIds,
-            Instant lastMessageAt
-    ) {
-        public ChannelListResponse(ChannelDto channel) {
-            this(channel.id(), channel.type(), channel.name(), channel.description(),
-                    channel.participantUserIds(), channel.lastMessageAt());
-        }
-    }
 }
-

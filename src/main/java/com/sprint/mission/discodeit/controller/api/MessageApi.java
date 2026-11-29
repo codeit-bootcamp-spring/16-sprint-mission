@@ -1,10 +1,10 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.controller.MessageController.*;
+import com.sprint.mission.discodeit.dto.request.MessageCreateMultipartBody;
+import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
-import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -47,7 +46,6 @@ public interface MessageApi {
     ResponseEntity<List<MessageDto>> findAllByChannelId(
             UUID channelId
     );
-
 
     @Operation(
             summary = "메시지 생성",

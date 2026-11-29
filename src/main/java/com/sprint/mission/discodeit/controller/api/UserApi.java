@@ -1,6 +1,11 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.controller.UserController.*;
+import com.sprint.mission.discodeit.dto.request.RegistrationPart;
+import com.sprint.mission.discodeit.dto.request.StatusUpdateBody;
+import com.sprint.mission.discodeit.dto.request.UpdatePart;
+import com.sprint.mission.discodeit.dto.request.UserCreateMultipartBody;
+import com.sprint.mission.discodeit.dto.request.UserUpdateMultipartRequest;
+import com.sprint.mission.discodeit.dto.response.UserResponse;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
@@ -70,12 +75,6 @@ public interface UserApi {
             UUID userId,
             StatusUpdateBody request
     );
-
-    record UserCreateMultipartBody(
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) RegistrationPart userCreateRequest,
-            @Schema(type = "string", format = "binary") MultipartFile profile
-    ) {
-    }
 
     @Operation(
             summary = "사용자 정보 및 프로필 수정",

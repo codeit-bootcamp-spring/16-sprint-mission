@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateBody;
 import com.sprint.mission.discodeit.dto.response.ReadStatusResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
@@ -12,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -75,6 +75,4 @@ public class ReadStatusController implements ReadStatusApi {
         return ResponseEntity.ok(readStatuses.stream().map(ReadStatusResponse::from).toList());
     }
 
-    public record ReadStatusUpdateBody(Instant newLastReadAt) {
-    }
 }
