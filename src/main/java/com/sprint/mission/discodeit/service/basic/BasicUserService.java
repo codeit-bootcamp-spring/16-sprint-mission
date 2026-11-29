@@ -12,6 +12,8 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -206,7 +208,7 @@ public class BasicUserService implements UserService {
 
         BinaryContent profileImage = user.getProfile();
 
-        // 업데이트시 프로필 이미지를 업로드 하지 않았을 때
+        // 업데이트시 프로필 이미지를 업로드 했을 때
         if (profile != null) {
             // 현재 프로필 이미지가 있다면, 기존의 프로필 이미지에 덮어씌웁니다.
             if (profileImage != null) {
@@ -214,7 +216,26 @@ public class BasicUserService implements UserService {
                 profileImage.setFileName(profile.getOriginalFilename());
                 profileImage.setSize(profile.getSize());
                 profileImage.setContentType(profile.getContentType());
-                this.binaryContentStorage.put(profileImage.getId(), bytes);
+                // this.binaryContentStorage.put(profileImage.getId(), bytes);
+                UUID profileImageId = profileImage.getId();
+
+                /*
+                파일 시스템에서 읽고 쓰는건 기본적으로 DB 트랜잭션에서 제외됩니다.
+                따라서 DB 커밋에 실패한다고 해도 파일 시스템의 작업은 롤백되지 않습니다.
+                때문에 DB 커밋에 성공한 후에만 기존 프로필 파일을 덮어써야합니다.
+                 */
+                // registerSynchronization()은 인자로 전달된 객체를 트랜잭션에 등록합니다.
+                TransactionSynchronizationManager.registerSynchronization(
+                        // 트랜잭션 진행중에 특정 시점에 호출될 메서드를 정의하는
+                        // TransactionSynchronization 인터페이스를 구현하여 객체를 생성합니다.
+                        new TransactionSynchronization() {
+                            @Override
+                            // 커밋에 성공하면 해당 메서드를 호출합니다.
+                            public void afterCommit() {
+                                binaryContentStorage.put(profileImageId, bytes);
+                            }
+                        }
+                );
             // 현재 프로필 이미지가 없다면, 새로운 프로필 이미지를 생성합니다.
             } else {
                 profileImage = this.createProfileImage(profile);
@@ -230,7 +251,8 @@ public class BasicUserService implements UserService {
 
         // user.update()는 user의 필드값을 변경(영속성 컨텍스트에 변경사항이 생김)하지만
         // DB에는 반영하지 않습니다
-        // flush()를 호출하여 DB에 엔티티의 변경사항을 저정합니다.
+        // flush()를 호출하여 SQL 쿼리로 DB에 엔티티의 변경사항을 반영합니다.
+        // 트랜잭션이 커밋되기 전까지 이 변경을 롤백할 수 있습니다.
         this.userRepository.flush();
 
         return this.userMapper.toDto(user);
