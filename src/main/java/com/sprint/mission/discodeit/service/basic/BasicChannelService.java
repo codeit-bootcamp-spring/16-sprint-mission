@@ -98,25 +98,14 @@ public class BasicChannelService implements ChannelService {
                 this.channelRepository.findAll().stream()
                         .filter(c -> c.getType() == ChannelType.PRIVATE
                         && channelIdsByUserId.contains(c.getId()))
-                        .map(c -> {
-                            Channel channel = c;
-                            List<UUID> participantIds = this.findParticipantIds(c.getId());
-                            Instant lastMessageAt = this.findLastMessageAt(c.getId());
-
-                            return this.channelMapper.toDto(channel);
-                        })
+                        .map(this.channelMapper::toDto)
                         .distinct()
                         .collect(Collectors.toCollection(ArrayList::new));
 
         List<ChannelDto> publicChannelResponses = this.channelRepository.findAll().stream()
                 .filter(c -> c.getType() == ChannelType.PUBLIC)
                 .distinct()
-                .map((c) -> {
-                    Channel channel = c;
-                    Instant lastMessageAt = this.findLastMessageAt(c.getId());
-
-                    return this.channelMapper.toDto(channel);
-                })
+                .map(this.channelMapper::toDto)
                 .distinct()
                 .toList();
 
