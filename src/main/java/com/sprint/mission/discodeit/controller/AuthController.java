@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
    description = "사용자 로그인 및 인증 API"
 )
 public class AuthController {
-
     private final AuthService authService;
 
     @PostMapping("/login")
@@ -43,17 +42,16 @@ public class AuthController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(
-                                    implementation = LoginResponse.class
+                                    implementation = UserDto.class
                             ),
                             examples = @ExampleObject(
                                     value = """
                                 {
                                   "id": "550e8400-e29b-41d4-a716-446655440000",
-                                  "createdAt": "2026-11-17T06:00:00Z",
-                                  "updatedAt": "2026-11-17T06:00:00Z",
                                   "username": "student01",
                                   "email": "student01@example.com",
-                                  "profileId": null
+                                  "profile": null,
+                                  "online" : true
                                 }
                                 """
                             )
