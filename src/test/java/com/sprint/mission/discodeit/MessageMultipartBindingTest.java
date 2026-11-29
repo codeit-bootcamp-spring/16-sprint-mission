@@ -102,4 +102,19 @@ class MessageMultipartBindingTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }
+
+    @Test
+    void attachmentReadFailureReturns500BeforeServiceRuns() throws Exception {
+        var unreadable = new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1}) {
+            @Override
+            public byte[] getBytes() throws java.io.IOException {
+                throw new java.io.IOException("private disk details");
+            }
+        };
+        mvc.perform(multipart("/api/messages").file(jsonPart("hello")).file(unreadable))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
+                .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
+        verifyNoInteractions(service);
+    }
 }

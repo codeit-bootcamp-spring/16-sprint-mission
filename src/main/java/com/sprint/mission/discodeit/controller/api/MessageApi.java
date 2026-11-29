@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,8 +67,10 @@ public interface MessageApi {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "413", description = "업로드 용량 초과",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "500", description = "파일 읽기 또는 저장소 처리 실패",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<MessageDto> create(
             MessagePart request,
             List<MultipartFile> attachments
-    ) ;
+    ) throws IOException;
 }

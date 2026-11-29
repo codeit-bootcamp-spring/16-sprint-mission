@@ -35,19 +35,15 @@ public class MessageController implements MessageApi {
     public ResponseEntity<MessageDto> create(
             @RequestPart("messageCreateRequest") @Valid MessagePart request,
             @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
-    ) {
+    ) throws IOException {
         List<BinaryContentCreateRequest> files = new ArrayList<>();
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {
-                try {
-                    files.add(new BinaryContentCreateRequest(
-                            attachment.getOriginalFilename(),
-                            attachment.getContentType(),
-                            attachment.getBytes()
-                    ));
-                } catch (IOException exception) {
-                    throw new IllegalArgumentException("첨부 파일 처리에 실패했습니다.", exception);
-                }
+                files.add(new BinaryContentCreateRequest(
+                        attachment.getOriginalFilename(),
+                        attachment.getContentType(),
+                        attachment.getBytes()
+                ));
             }
         }
 
