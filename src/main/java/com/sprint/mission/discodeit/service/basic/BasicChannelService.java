@@ -64,10 +64,10 @@ public class BasicChannelService implements ChannelService {
                 .orElse(null);
     }
 
-    private Set<UUID> findParticipantIds(UUID channelId) {
+    private List<UUID> findParticipantIds(UUID channelId) {
         return this.readStatusRepository.findAllByChannelId(channelId).stream()
                 .map(r -> r.getUser().getId())
-                .collect(Collectors.toSet());
+                .toList();
     }
 
     private Channel findChannelEntity(UUID channelId) {
@@ -80,7 +80,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
-    public ChannelListResponse findAllByUserId(UUID userId) {
+    public ChannelDtos findAllByUserId(UUID userId) {
         if (!this.userRepository.existsById(userId)) {
             throw new UserNotFoundException(
                     "ID가 " + userId + "인 사용자를 찾을 수 없습니다."
@@ -94,40 +94,35 @@ public class BasicChannelService implements ChannelService {
                 .map(r -> r.getChannel().getId())
                 .collect(Collectors.toSet());
 
-        List<ChannelResponse> privateChannelResponses =
+        List<ChannelDto> privateChannelResponses =
                 this.channelRepository.findAll().stream()
                         .filter(c -> c.getType() == ChannelType.PRIVATE
                         && channelIdsByUserId.contains(c.getId()))
                         .map(c -> {
                             Channel channel = c;
-                            Set<UUID> participantIds = this.findParticipantIds(c.getId());
+                            List<UUID> participantIds = this.findParticipantIds(c.getId());
                             Instant lastMessageAt = this.findLastMessageAt(c.getId());
 
-                            return this.channelMapper.toChannelResponse(
-                                    channel,
-                                    participantIds,
-                                    lastMessageAt);
+                            return this.channelMapper.toDto(channel);
                         })
                         .distinct()
                         .collect(Collectors.toCollection(ArrayList::new));
 
-        List<ChannelResponse> publicChannelResponses = this.channelRepository.findAll().stream()
+        List<ChannelDto> publicChannelResponses = this.channelRepository.findAll().stream()
                 .filter(c -> c.getType() == ChannelType.PUBLIC)
                 .distinct()
                 .map((c) -> {
                     Channel channel = c;
                     Instant lastMessageAt = this.findLastMessageAt(c.getId());
 
-                    return this.channelMapper.toChannelResponse(channel,
-                            null,
-                            lastMessageAt);
+                    return this.channelMapper.toDto(channel);
                 })
                 .distinct()
                 .toList();
 
         privateChannelResponses.addAll(publicChannelResponses);
 
-        return new ChannelListResponse(privateChannelResponses);
+        return new ChannelDtos(privateChannelResponses);
     }
 
     @Override

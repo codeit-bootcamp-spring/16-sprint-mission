@@ -308,12 +308,12 @@ public class ChannelController {
                     )
             )
     })
-    public ResponseEntity<List<ChannelResponse>> getVisibleChannels(
+    public ResponseEntity<List<ChannelDto>> getVisibleChannels(
             @RequestParam("userId") UUID userId
     ) {
-        ChannelListResponse channelListResponse =
+        ChannelDtos channelDtos =
                 this.channelService.findAllByUserId(userId);
 
-        return ResponseEntity.ok(channelListResponse.channels());
+        return ResponseEntity.ok(channelDtos.channels());
     }
 }
