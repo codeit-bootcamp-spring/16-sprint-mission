@@ -1,31 +1,33 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.request.channels.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.ChannelDto;
-import com.sprint.mission.discodeit.request.channels.PublicChannelCreateRequest;
-import com.sprint.mission.discodeit.request.channels.PublicChannelUpdateRequest;
-
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
-
-import com.sprint.mission.discodeit.repository.ChannelRepository;
-import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.repository.ReadStatusRepository;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
-
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
+import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.request.channels.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.request.channels.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.request.channels.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
-
 import java.time.Instant;
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
 
 @Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
 @RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
@@ -37,6 +39,9 @@ public class BasicChannelService implements ChannelService {
     private final MessageRepository messageRepository;
     private final ReadStatusRepository readStatusRepository;
     private final BinaryContentRepository binaryContentRepository;
+
+    // 이 위치에 추가하면 돼!
+    private final UserService userService;
 
     @Override
     public ChannelDto createPublicChannel(PublicChannelCreateRequest request) {
@@ -253,17 +258,21 @@ public class BasicChannelService implements ChannelService {
 
     // Channel 객체를 ChannelDto로 변환한다.
     private ChannelDto toDto(Channel channel) {
-        Set<UUID> participantIds = channel.getType() == ChannelType.PRIVATE
-                ? channel.getMemberIds() : Set.of();
+
+        // PRIVATE 채널의 참여자 정보를 UserDto 목록으로 변환한다.
+        List<UserDto> participants = channel.getType() == ChannelType.PRIVATE
+                ? channel.getMemberIds().stream()
+                .map(userService::readUser)
+                .toList()
+                : List.of();
+
 
         return new ChannelDto(
                 channel.getId(),
                 channel.getType(),
                 channel.getName(),
                 channel.getDescription(),
-                participantIds,
-                channel.getCreatedAt(),
-                channel.getUpdatedAt(),
+                participants,
                 findLastMessageAt(channel.getId())
         );
     }

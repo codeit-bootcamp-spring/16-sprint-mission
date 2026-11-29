@@ -29,30 +29,18 @@ import java.lang.annotation.Target;
                 responseCode = "404",
                 description = "Channel을 찾을 수 없음",
                 content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class)
+                        examples = @ExampleObject(
+                                value = "Channel with id {channelId} not found"
+                        )
                 )
         ),
         @ApiResponse(
                 responseCode = "400",
-                description = "Private Channel은 수정할 수 없거나, Public Channel 이름이 중복되거나 변경 사항이 없음",
+                description = "Private Channel은 수정할 수 없음",
                 content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class),
-                        examples = {
-                                @ExampleObject(
-                                        name = "Private Channel 수정 시도",
-                                        value = "PRIVATE 채널은 수정할 수 없습니다."
-                                ),
-                                @ExampleObject(
-                                        name = "중복된 채널 이름",
-                                        value = "중복된 채널 이름입니다."
-                                ),
-                                @ExampleObject(
-                                        name = "변경 사항 없음",
-                                        value = "변경 사항이 없습니다."
-                                )
-                        }
+                        examples = @ExampleObject(
+                                value = "Private channel cannot be updated"
+                        )
                 )
         )
 })

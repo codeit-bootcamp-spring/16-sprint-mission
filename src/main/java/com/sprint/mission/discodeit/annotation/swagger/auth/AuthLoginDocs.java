@@ -26,7 +26,14 @@ import java.lang.annotation.Target;
         ),
         @ApiResponse(
                 responseCode = "400",
-                description = "잘못된 로그인 요청"
+                description = "잘못된 로그인 요청",
+                content = @Content(
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = String.class),
+                        examples = @ExampleObject(
+                                value = "아이디 또는 비밀번호가 일치하지 않습니다."
+                        )
+                )
         ),
         @ApiResponse(
                 responseCode = "404",

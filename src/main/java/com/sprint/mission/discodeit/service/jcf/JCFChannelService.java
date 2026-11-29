@@ -1,27 +1,30 @@
 package com.sprint.mission.discodeit.service.jcf;
 
-import com.sprint.mission.discodeit.request.channels.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.ChannelDto;
-import com.sprint.mission.discodeit.request.channels.PublicChannelCreateRequest;
-import com.sprint.mission.discodeit.request.channels.PublicChannelUpdateRequest;
-
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
-
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-
+import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
+import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
+import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.request.channels.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.request.channels.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.request.channels.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 public class JCFChannelService implements ChannelService {
 
@@ -31,17 +34,21 @@ public class JCFChannelService implements ChannelService {
     private final MessageRepository messageRepository;
     private final BinaryContentRepository binaryContentRepository;
 
+    private final UserService userService;
+
     // 의존성 주입 및 데이터 저장소 초기화
     public JCFChannelService(UserRepository userRepository,
                              ReadStatusRepository readStatusRepository,
                              MessageRepository messageRepository,
-                             BinaryContentRepository binaryContentRepository) {
+                             BinaryContentRepository binaryContentRepository,
+                             UserService userService) {
 
         this.data = new ArrayList<>();
         this.userRepository = userRepository;
         this.readStatusRepository = readStatusRepository;
         this.messageRepository = messageRepository;
         this.binaryContentRepository = binaryContentRepository;
+        this.userService = userService;
     }
 
     // PUBLIC 채널 생성
@@ -254,17 +261,19 @@ public class JCFChannelService implements ChannelService {
 
     // Channel 객체를 ChannelDto로 변환한다.
     private ChannelDto toDto(Channel channel) {
-        Set<UUID> participantIds = channel.getType() == ChannelType.PRIVATE
-                ? channel.getMemberIds() : Set.of();
+        // PRIVATE 채널의 참여자 정보를 UserDto 목록으로 변환한다.
+        List<UserDto> participants = channel.getType() == ChannelType.PRIVATE
+                ? channel.getMemberIds().stream()
+                .map(userService::readUser)
+                .toList()
+                : List.of();
 
         return new ChannelDto(
                 channel.getId(),
                 channel.getType(),
                 channel.getName(),
                 channel.getDescription(),
-                participantIds,
-                channel.getCreatedAt(),
-                channel.getUpdatedAt(),
+                participants,
                 findLastMessageAt(channel.getId())
         );
     }
