@@ -27,11 +27,7 @@ import java.util.UUID;
 public class ChannelController implements ChannelApi {
     private final ChannelService channelService;
 
-    @RequestMapping(
-            value = "/public",
-            method = RequestMethod.POST,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PostMapping(value = "/public", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<ChannelResponse> createChannel(
             @Valid @RequestBody PublicChannelCreateRequest request
@@ -47,11 +43,7 @@ public class ChannelController implements ChannelApi {
                 .body(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/private",
-            method = RequestMethod.POST,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PostMapping(value = "/private", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<ChannelResponse> createPrivate(
             @Valid @RequestBody PrivateChannelBody request
@@ -67,11 +59,7 @@ public class ChannelController implements ChannelApi {
                 .body(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/{channelId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{channelId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<ChannelResponse> update(
             @PathVariable("channelId") UUID channelId,
@@ -89,10 +77,7 @@ public class ChannelController implements ChannelApi {
         return ResponseEntity.ok(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/{channelId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping(value = "/{channelId}")
     @Override
     public ResponseEntity<Void> delete(
             @PathVariable("channelId") UUID channelId
@@ -102,7 +87,7 @@ public class ChannelController implements ChannelApi {
         return ResponseEntity.noContent().build();
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     @Override
     public ResponseEntity<List<ChannelListResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId

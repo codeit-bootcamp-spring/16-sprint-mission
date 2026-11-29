@@ -30,10 +30,7 @@ public class MessageController implements MessageApi {
 
     private final MessageService messageService;
 
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Override
     public ResponseEntity<MessageDto> create(
             @RequestPart("messageCreateRequest") @Valid MessagePart request,
@@ -67,11 +64,7 @@ public class MessageController implements MessageApi {
                 .body(createdMessage);
     }
 
-    @RequestMapping(
-            value = "/{messageId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{messageId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<MessageDto> update(
             @PathVariable("messageId") UUID messageId,
@@ -89,10 +82,7 @@ public class MessageController implements MessageApi {
         return ResponseEntity.ok(MessageDto.from(message));
     }
 
-    @RequestMapping(
-            value = "/{messageId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping(value = "/{messageId}")
     @Override
     public ResponseEntity<Void> delete(
             @PathVariable("messageId") UUID messageId
@@ -102,7 +92,7 @@ public class MessageController implements MessageApi {
         return ResponseEntity.noContent().build();
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     @Override
     public ResponseEntity<List<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId

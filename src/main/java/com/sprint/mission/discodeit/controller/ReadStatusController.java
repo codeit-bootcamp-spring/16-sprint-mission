@@ -25,10 +25,7 @@ public class ReadStatusController implements ReadStatusApi {
 
     private final ReadStatusService readStatusService;
 
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<ReadStatusResponse> create(
             @Valid @RequestBody ReadStatusCreateRequest request
@@ -44,11 +41,7 @@ public class ReadStatusController implements ReadStatusApi {
                 .body(ReadStatusResponse.from(readStatus));
     }
 
-    @RequestMapping(
-            value = "/{readStatusId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{readStatusId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<ReadStatusResponse> update(
             @PathVariable("readStatusId") UUID readStatusId,
@@ -66,7 +59,7 @@ public class ReadStatusController implements ReadStatusApi {
         return ResponseEntity.ok(ReadStatusResponse.from(readStatus));
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     @Override
     public ResponseEntity<List<ReadStatusResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId

@@ -37,10 +37,7 @@ public class UserController implements UserApi {
 
     private final UserStatusService userStatusService;
 
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Override
     public ResponseEntity<UserResponse> create(
             @RequestPart("userCreateRequest") @Valid RegistrationPart request,
@@ -74,11 +71,7 @@ public class UserController implements UserApi {
                 .body(new UserResponse(createdUser));
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{userId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<UserDto> update(
             @PathVariable("userId") UUID userId,
@@ -97,11 +90,7 @@ public class UserController implements UserApi {
         return ResponseEntity.ok(updatedUser);
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Override
     public ResponseEntity<UserResponse> updateWithProfile(
             @PathVariable("userId") UUID userId,
@@ -130,10 +119,7 @@ public class UserController implements UserApi {
         return ResponseEntity.ok(new UserResponse(userService.update(serviceRequest)));
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping(value = "/{userId}")
     @Override
     public ResponseEntity<Void> delete(
             @PathVariable("userId") UUID userId
@@ -143,7 +129,7 @@ public class UserController implements UserApi {
         return ResponseEntity.noContent().build();
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     @Override
     public ResponseEntity<List<UserDto>> findAll() {
 
@@ -152,11 +138,7 @@ public class UserController implements UserApi {
         return ResponseEntity.ok(users);
     }
 
-    @RequestMapping(
-            value = "/{userId}/userStatus",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{userId}/userStatus", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
     public ResponseEntity<UserStatusResponse> updateStatus(
             @PathVariable("userId") UUID userId,
