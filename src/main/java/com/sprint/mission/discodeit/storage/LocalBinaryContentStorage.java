@@ -18,7 +18,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.UUID;
 
 @Component
@@ -27,9 +26,9 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     private final Path root;
 
     public LocalBinaryContentStorage(
-            @Value("${discodeit.storage.local.root-path}") String root)
+            @Value("${discodeit.storage.local.root-path}") Path root)
     {
-        this.root = Paths.get(root);
+        this.root = root;
     }
 
     @PostConstruct
@@ -82,7 +81,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                 .body(new InputStreamResource(get(dto.id())));
     }
     // 저장 폴더와 파일명(UUID)을 합친 경로를 반환
-    public Path resolvePath(UUID id) {
+    private Path resolvePath(UUID id) {
         return root.resolve(id.toString());
     }
 }
