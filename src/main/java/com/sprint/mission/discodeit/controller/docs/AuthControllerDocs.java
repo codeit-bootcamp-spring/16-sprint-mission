@@ -32,7 +32,7 @@ public interface AuthControllerDocs {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "사용자의 접속 상태이 존재하지 않음",
+                    description = "사용자의 접속 상태가 존재하지 않음",
                     content = @Content(schema = @Schema(
                             implementation = ErrorResponse.class
                     ))

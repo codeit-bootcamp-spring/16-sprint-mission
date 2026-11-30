@@ -64,7 +64,7 @@ public class FileUserStatusRepository extends FileRepository<UserStatus> impleme
         Map<UUID, UserStatus> userStatusMap = this.readFile(resolvedPath);
         UserStatus userStatus = userStatusMap.get(id);
         if (userStatus == null || userStatus.isDeleted())
-            throw new IllegalArgumentException("삭제할 사용자 접속 상태이 존재하지 않습니다.");
+            throw new IllegalArgumentException("삭제할 사용자 접속 상태가 존재하지 않습니다.");
         userStatus.softDelete();
         this.writeFile(userStatusMap, resolvedPath);
     }

@@ -58,7 +58,7 @@ public class JCFUserStatusRepository implements UserStatusRepository {
     public void delete(UUID id) {
         UserStatus userStatus = this.data.get(id);
         if (userStatus == null || userStatus.isDeleted())
-            throw new IllegalArgumentException("삭제할 사용자 접속 상태이 존재하지 않습니다.");
+            throw new IllegalArgumentException("삭제할 사용자 접속 상태가 존재하지 않습니다.");
         userStatus.softDelete();
     }
 }

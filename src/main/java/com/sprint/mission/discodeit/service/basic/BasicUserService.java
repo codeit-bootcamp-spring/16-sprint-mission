@@ -146,7 +146,7 @@ public class BasicUserService implements UserService {
         }
 
         UserStatus userStatus = this.userStatusRepository.findByUserId(id)
-                .orElseThrow(() -> new NoSuchElementException("삭제할 사용자의 접속 상태이 존재하지 않습니다."));
+                .orElseThrow(() -> new NoSuchElementException("삭제할 사용자의 접속 상태가 존재하지 않습니다."));
         this.userStatusRepository.delete(userStatus.getId());
 
         this.readStatusRepository.findAllByUserId(id).forEach(readStatus -> {
