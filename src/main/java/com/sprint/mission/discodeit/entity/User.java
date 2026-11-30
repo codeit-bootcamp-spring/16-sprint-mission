@@ -1,19 +1,37 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import lombok.Getter;
 
 import java.util.UUID;
 
 @Getter
+@Entity
+@Table(name = "users")
 public class User extends BaseUpdatableEntity {
 
+    @Column(nullable = false, unique = true, length = 50)
     private String username;
+    @Column(nullable = false, unique = true, length = 100)
     private String email;
+    @Column(nullable = false, length = 60)
     private String password;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_id", unique = true)
     private BinaryContent profile;
+
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
     private UserStatus status;
+
+    protected User() {
+    }
 
     public User(String username, String email, String password) {
         this(username, email, password, null);

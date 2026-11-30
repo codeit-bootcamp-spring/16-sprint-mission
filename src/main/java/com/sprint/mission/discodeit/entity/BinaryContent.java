@@ -1,14 +1,26 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import lombok.Getter;
 
 @Getter
+@Entity
+@Table(name = "binary_contents")
 public class BinaryContent extends BaseEntity {
-    private final String fileName;
-    private final String contentType;
-    private final long size;
-    private final byte[] data;
+    @Column(name = "file_name", nullable = false, length = 255)
+    private String fileName;
+    @Column(name = "content_type", nullable = false, length = 100)
+    private String contentType;
+    @Column(nullable = false)
+    private long size;
+    @Column(name = "bytes", nullable = false)
+    private byte[] data;
+
+    protected BinaryContent() {
+    }
 
     public BinaryContent(
             String fileName,
