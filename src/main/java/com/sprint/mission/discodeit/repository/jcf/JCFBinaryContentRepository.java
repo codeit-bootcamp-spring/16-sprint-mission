@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
+/*
 @ConditionalOnProperty(name = "discodeit.repository.type", havingValue = "jcf", matchIfMissing = true)
 @Repository
 public class JCFBinaryContentRepository implements BinaryContentRepository {
@@ -44,3 +45,4 @@ public class JCFBinaryContentRepository implements BinaryContentRepository {
         this.data.remove(id);
     }
 }
+*/

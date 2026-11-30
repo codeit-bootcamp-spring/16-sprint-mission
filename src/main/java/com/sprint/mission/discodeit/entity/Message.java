@@ -1,6 +1,9 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.Instant;
@@ -8,23 +11,25 @@ import java.util.List;
 import java.util.UUID;
 
 @Getter
-public class Message implements Serializable {
-    private static final long serialVersionUID = 1L;
+@NoArgsConstructor
+@Entity
+@Table(name="messages")
+public class Message extends BaseUpdatableEntity {
 
-    private UUID id;
-    private Instant createdAt;
-    private Instant updatedAt;
-    //
+    @Column(columnDefinition = "TEXT")
     private String content;
-    //
+
+    @Column(nullable = false)
     private UUID channelId;
+
+    @Column(nullable = false)
     private UUID authorId;
+
+    @ElementCollection
+    @CollectionTable(name = "message_attachments", joinColumns = @JoinColumn(name = "message_id"))
     private List<UUID> attachmentIds;
 
     public Message(String content, UUID channelId, UUID authorId, List<UUID> attachmentIds) {
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
-        //
         this.content = content;
         this.channelId = channelId;
         this.authorId = authorId;
@@ -32,14 +37,8 @@ public class Message implements Serializable {
     }
 
     public void update(String newContent) {
-        boolean anyValueUpdated = false;
         if (newContent != null && !newContent.equals(this.content)) {
             this.content = newContent;
-            anyValueUpdated = true;
-        }
-
-        if (anyValueUpdated) {
-            this.updatedAt = Instant.now();
         }
     }
 }
