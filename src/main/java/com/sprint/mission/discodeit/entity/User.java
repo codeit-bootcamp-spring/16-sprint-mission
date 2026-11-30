@@ -1,13 +1,12 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.Getter;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Getter
-public class User extends BaseEntity{
-    private static final long serialVersionUID = 1L;
+public class User extends BaseUpdatableEntity {
 
     private String username;
     private String email;

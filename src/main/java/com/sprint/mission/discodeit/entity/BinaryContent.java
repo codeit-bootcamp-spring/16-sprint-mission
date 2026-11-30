@@ -1,17 +1,10 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
 @Getter
-public class BinaryContent implements Serializable {
-    private static final long serialVersionUID = 1L;
-
-    private final UUID id;
-    private final Instant createdAt;
+public class BinaryContent extends BaseEntity {
     private final String fileName;
     private final String contentType;
     private final long size;
@@ -21,8 +14,6 @@ public class BinaryContent implements Serializable {
             String fileName,
             String contentType,
             byte[] data) {
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
         this.fileName = fileName;
         this.contentType = contentType;
         this.data = data.clone();
@@ -34,11 +25,10 @@ public class BinaryContent implements Serializable {
     }
 
     private BinaryContent(BinaryContentMetadata metadata, byte[] data) {
+        super(metadata.id(), metadata.createdAt());
         if (metadata.size() != data.length) {
             throw new IllegalStateException("저장된 파일 크기가 메타데이터와 다릅니다.");
         }
-        this.id = metadata.id();
-        this.createdAt = metadata.createdAt();
         this.fileName = metadata.fileName();
         this.contentType = metadata.contentType();
         this.size = metadata.size();

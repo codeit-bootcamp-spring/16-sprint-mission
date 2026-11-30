@@ -1,12 +1,12 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.AccessLevel;
 import lombok.Getter;
 import java.time.Instant;
 
 @Getter
-public class Channel extends BaseEntity{
-    private static final long serialVersionUID = 1L;
+public class Channel extends BaseUpdatableEntity {
 
     @Getter(AccessLevel.NONE)
     private final ChannelType type;
