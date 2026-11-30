@@ -10,6 +10,7 @@ public class User extends BaseUpdatableEntity {
   private String email;
   private String password;
   private BinaryContent profile;
+  private UserStatus status;
 
   public User(String username, String email, String password, BinaryContent profile) {
     this.username = username;
