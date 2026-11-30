@@ -36,6 +36,6 @@ public class AuthService {
                 .orElseThrow(() -> new NoSuchElementException("사용자 접속 상태가 존재하지 않습니다."));
         userStatus.update(Instant.now());
 
-        return mapper.toDto(user);
+        return mapper.toDto(user, userStatus.isUserActive());
     }
 }
