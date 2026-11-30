@@ -5,6 +5,9 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
 
+  profiles:
+    active: local
+
 discodeit:
   repository:
     type: jcf # jcf 나 file
