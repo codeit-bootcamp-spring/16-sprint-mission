@@ -20,10 +20,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -70,10 +73,7 @@ public class MessageController {
                     )
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<MessageDto> create(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "메시지 생성 정보와 선택적 첨부파일",
@@ -126,7 +126,7 @@ public class MessageController {
                     )
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<List<MessageDto>> findAllByChannelId(
             @Parameter(
                     description = "메시지를 조회할 채널 ID (UUID)",
@@ -168,9 +168,8 @@ public class MessageController {
                     )
             )
     })
-    @RequestMapping(
+    @PatchMapping(
             value = "/{messageId}",
-            method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
     public ResponseEntity<MessageDto> update(
@@ -210,10 +209,7 @@ public class MessageController {
                     )
             )
     })
-    @RequestMapping(
-            value = "/{messageId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping("/{messageId}")
     public ResponseEntity<Void> delete(
             @Parameter(
                     description = "삭제할 메시지 ID (UUID)",

@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.request.user.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.request.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.user.UserDto;
 import com.sprint.mission.discodeit.dto.response.userstatus.UserStatusDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
@@ -23,15 +24,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import com.sprint.mission.discodeit.exception.ErrorResponse;
 import java.util.UUID;
 
 @Tag(name = "User", description = "사용자 및 사용자 상태 관리 API")
@@ -65,10 +69,7 @@ public class UserController {
                     )
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<UserDto> create(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "사용자 정보와 선택적 프로필 이미지. "
@@ -120,7 +121,7 @@ public class UserController {
                     )
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<List<UserDto>> findAll() {
         return ResponseEntity.ok(userService.findAll());
     }
@@ -154,9 +155,8 @@ public class UserController {
                     )
             )
     })
-    @RequestMapping(
+    @PatchMapping(
             value = "/{userId}",
-            method = RequestMethod.PATCH,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public ResponseEntity<UserDto> update(
@@ -216,10 +216,7 @@ public class UserController {
                     )
             )
     })
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping("/{userId}")
     public ResponseEntity<Void> delete(
             @Parameter(
                     description = "삭제할 사용자 ID (UUID)",
@@ -261,9 +258,8 @@ public class UserController {
                     )
             )
     })
-    @RequestMapping(
+    @PatchMapping(
             value = "/{userId}/userStatus",
-            method = RequestMethod.PATCH,
             consumes = MediaType.APPLICATION_JSON_VALUE
     )
     public ResponseEntity<UserStatusDto> updateStatus(
@@ -278,7 +274,7 @@ public class UserController {
                     description = "사용자 상태 수정 정보",
                     required = true
             )
-            @org.springframework.web.bind.annotation.RequestBody
+            @RequestBody
             UserStatusUpdateRequest request
     ) {
         UserStatusDto statusDto =

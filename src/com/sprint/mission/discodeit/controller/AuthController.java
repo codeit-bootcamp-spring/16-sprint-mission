@@ -15,9 +15,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Auth", description = "사용자 인증 API")
@@ -55,10 +55,7 @@ public class AuthController {
                     )
             )
     })
-    @RequestMapping(
-            value = "/login",
-            method = RequestMethod.POST
-    )
+    @PostMapping("/login")
     public ResponseEntity<UserDto> login(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "로그인할 사용자의 이름과 비밀번호",

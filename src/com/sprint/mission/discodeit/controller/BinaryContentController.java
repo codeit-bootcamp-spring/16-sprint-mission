@@ -15,9 +15,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -51,7 +51,7 @@ public class BinaryContentController {
                     )
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<List<BinaryContentDto>> findAll(
             @Parameter(
                     description = "조회할 첨부파일 ID 목록 (UUID). 여러 ID를 전달할 수 있습니다.",
@@ -87,10 +87,7 @@ public class BinaryContentController {
                     )
             )
     })
-    @RequestMapping(
-            value = "/{binaryContentId}",
-            method = RequestMethod.GET
-    )
+    @GetMapping("/{binaryContentId}")
     public ResponseEntity<BinaryContentDto> findById(
             @Parameter(
                     description = "조회할 첨부파일 ID (UUID)",
