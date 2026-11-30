@@ -152,7 +152,7 @@ public class BasicChannelService implements ChannelService {
         // 6. 변경 사항이 있는지 확인한다.
         if (Objects.equals(targetChannel.getName(), newChannelName)
                 && Objects.equals(targetChannel.getDescription(), newDescription)) {
-            throw new IllegalArgumentException("기존 채널 이름과 내용에는 변경사항이 없습니다.");
+            return toDto(targetChannel);
         }
 
         // 7. 채널 이름과 설명을 변경하고 수정 정보를 저장한다.

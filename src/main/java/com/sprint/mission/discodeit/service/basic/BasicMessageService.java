@@ -174,7 +174,7 @@ public class BasicMessageService implements MessageService {
 
         // 기존 메시지 내용과 동일한지 확인
         if (Objects.equals(targetMessage.getContent(), request.newContent())) {
-            throw new IllegalArgumentException("기존 메시지 내용과 동일합니다.");
+            return toDto(targetMessage);
         }
 
         // 메시지 내용 변경 및 저장
