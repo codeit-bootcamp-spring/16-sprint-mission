@@ -1,25 +1,14 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Message;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface MessageRepository {
-    Message save(Message message);
+public interface MessageRepository extends JpaRepository<Message, UUID> {
+    Optional<Message> findTopByChannelIdOrderByCreatedAtDesc(UUID channelId);
 
-    Message update(UUID id, Message message);
-
-    Optional<Message> findById(UUID id);
-
-    Optional<Message> findLastMessageOfChannel(UUID channelId);
-
-    Optional<Message> findByAttachmentId(UUID attachmentId);
-
-    List<Message> findAll();
-
-    List<Message> findAllByChannelId(UUID channelId);
-
-    void delete(UUID id);
+    List<Message> findByChannelId(UUID channelId);
 }
