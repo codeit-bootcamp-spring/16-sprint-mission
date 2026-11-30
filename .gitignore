@@ -38,7 +38,5 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-### Discodeit 파일저장소 ###
-.discodeit/
-/.discodeit/
+### Discodeit ###
 .discodeit
