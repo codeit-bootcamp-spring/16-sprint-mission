@@ -1,13 +1,12 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.UserControllerDocs;
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.dto.user.*;
-import com.sprint.mission.discodeit.dto.userStatus.UserStatusResponse;
 import com.sprint.mission.discodeit.dto.userStatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.basic.UserStatusService;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -30,14 +29,14 @@ public class UserController implements UserControllerDocs {
     private final UserStatusService userStatusService;
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<UserFindResponse>> findAllUser() {
+    public ResponseEntity<List<UserDto>> findAllUser() {
         return ResponseEntity.status(HttpStatus.OK).body(this.userService.findAll());
     }
 
     @RequestMapping(
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UserResponse> createUser(
+    public ResponseEntity<UserDto> createUser(
             @Valid
             @RequestPart("userCreateRequest") UserCreateRequest createRequest,
             @RequestPart(name = "profile", required = false) MultipartFile profileImage) {
@@ -48,17 +47,17 @@ public class UserController implements UserControllerDocs {
             value = "/{userId}",
             method = RequestMethod.PATCH,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UserResponse> updateUser(@NotNull @PathVariable UUID userId,
-                                                   @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
-                                                   @RequestPart(name = "profile", required = false) MultipartFile profileImage) {
+    public ResponseEntity<UserDto> updateUser(@NotNull @PathVariable UUID userId,
+                                              @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
+                                              @RequestPart(name = "profile", required = false) MultipartFile profileImage) {
         return ResponseEntity.status(HttpStatus.OK).body(this.userService.update(userId, updateRequest, profileImage));
     }
 
     @RequestMapping(
             value = "/{userId}/userStatus",
             method = RequestMethod.PATCH)
-    public ResponseEntity<UserStatusResponse> updateUserStatus(@NotNull @PathVariable UUID userId,
-                                                               @Valid @RequestBody UserStatusUpdateRequest updateRequest) {
+    public ResponseEntity<UserStatusDto> updateUserStatus(@NotNull @PathVariable UUID userId,
+                                                          @Valid @RequestBody UserStatusUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.userStatusService.updateByUserId(userId, updateRequest));
     }
 

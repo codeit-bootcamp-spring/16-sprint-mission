@@ -1,10 +1,9 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
-import com.sprint.mission.discodeit.dto.user.UserFindResponse;
-import com.sprint.mission.discodeit.dto.user.UserResponse;
 import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
-import com.sprint.mission.discodeit.dto.userStatus.UserStatusResponse;
 import com.sprint.mission.discodeit.dto.userStatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,7 +33,7 @@ public interface UserControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<UserFindResponse>> findAllUser();
+    ResponseEntity<List<UserDto>> findAllUser();
 
     @Operation(summary = "사용자 등록")
     @ApiResponses(value = {
@@ -53,7 +52,7 @@ public interface UserControllerDocs {
     @RequestMapping(
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<UserResponse> createUser(
+    ResponseEntity<UserDto> createUser(
             @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
             @Valid
             @RequestPart("userCreateRequest") UserCreateRequest createRequest,
@@ -84,10 +83,10 @@ public interface UserControllerDocs {
             value = "/{userId}",
             method = RequestMethod.PATCH,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<UserResponse> updateUser(@Parameter(description = "사용자 ID") @NotNull @PathVariable UUID userId,
-                                            @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
-                                            @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
-                                            @RequestPart(name = "profile", required = false) MultipartFile profileImage);
+    ResponseEntity<UserDto> updateUser(@Parameter(description = "사용자 ID") @NotNull @PathVariable UUID userId,
+                                       @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
+                                       @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
+                                       @RequestPart(name = "profile", required = false) MultipartFile profileImage);
 
     @Operation(summary = "사용자 온라인 상태 갱신")
     @ApiResponses(value = {
@@ -113,8 +112,8 @@ public interface UserControllerDocs {
     @RequestMapping(
             value = "/{userId}/userStatus",
             method = RequestMethod.PATCH)
-    ResponseEntity<UserStatusResponse> updateUserStatus(@Parameter(description = "상태를 변경할 사용자 ID") @NotNull @PathVariable UUID userId,
-                                                        @Valid @RequestBody UserStatusUpdateRequest updateRequest);
+    ResponseEntity<UserStatusDto> updateUserStatus(@Parameter(description = "상태를 변경할 사용자 ID") @NotNull @PathVariable UUID userId,
+                                                   @Valid @RequestBody UserStatusUpdateRequest updateRequest);
 
     @Operation(summary = "사용자 삭제")
     @ApiResponses(value = {

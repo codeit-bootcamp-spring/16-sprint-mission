@@ -9,5 +9,5 @@ import org.mapstruct.Mapper;
         uses = {BinaryContentMapper.class}
 )
 public interface UserMapper {
-    UserDto toDto(User user);
+    UserDto toDto(User user, boolean online);
 }
