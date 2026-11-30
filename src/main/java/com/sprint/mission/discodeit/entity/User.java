@@ -22,7 +22,7 @@ public class User extends BaseUpdatableEntity {
   @Column(length = 60, nullable = false)
   private String password;
 
-  @OneToOne(fetch = FetchType.LAZY)
+  @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
   @JoinColumn(name = "profile_id", unique = true)
   private BinaryContent profile;
 
@@ -56,7 +56,7 @@ public class User extends BaseUpdatableEntity {
     this.password = password;
   }
 
-  public void updateProfileId(BinaryContent profile) {
+  public void updateProfile(BinaryContent profile) {
     this.profile = profile;
   }
 
