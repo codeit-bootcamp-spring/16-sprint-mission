@@ -48,7 +48,7 @@ public class ReadStatusController {
 
     @ReadStatusUpdateDocs
     @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
-    public ReadStatusDto putReadStatus(
+    public ReadStatusDto patchReadStatus(
             @Parameter(description = "수정할 읽음 상태 ID", required = true)
             @PathVariable UUID readStatusId,
             @Valid @RequestBody ReadStatusUpdateRequest request) {
