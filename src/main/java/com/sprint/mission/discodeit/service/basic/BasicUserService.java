@@ -178,7 +178,7 @@ public class BasicUserService implements UserService {
     @Override
     @Transactional(readOnly = true)
     public UserDtos findAll() {
-        List<User> users = userRepository.findAll();
+        List<User> users = userRepository.findAllWithProfileAndUserStatus();
         List<UserDto> userDtos = users.stream()
                 .map(this.userMapper::toDto)
                 .toList();
