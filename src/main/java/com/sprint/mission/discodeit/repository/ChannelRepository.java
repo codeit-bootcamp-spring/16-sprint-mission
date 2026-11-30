@@ -14,7 +14,7 @@ public interface ChannelRepository extends JpaRepository<Channel, UUID> {
     // List<Channel> findAllByUserId(UUID userId);
 
     @Query(value = """
-        /* 모든 퍼블릭 채널과 사용자가 접근 가능한 모든 프라이빗 채널을 가져옵니다. */ 
+        /* 사용자 ID를 사용하여, 모든 퍼블릭 채널과 사용자가 접근 가능한 모든 프라이빗 채널을 가져옵니다. */ 
         SELECT c.*
         FROM channels c
         WHERE c.type = 'PUBLIC'
