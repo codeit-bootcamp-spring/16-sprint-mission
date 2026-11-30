@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -47,7 +47,7 @@ public class BinaryContentController {
                     responseCode = "400",
                     description = "첨부파일 ID 형식이 올바르지 않음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -83,7 +83,7 @@ public class BinaryContentController {
                     responseCode = "404",
                     description = "첨부파일 정보를 찾을 수 없음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })

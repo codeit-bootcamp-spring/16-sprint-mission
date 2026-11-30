@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.readstatus.ReadStatusDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Tag(name = "ReadStatus", description = "읽음 상태 생성, 조회, 수정 및 삭제 API")
@@ -48,14 +48,14 @@ public class ReadStatusController {
                     responseCode = "400",
                     description = "잘못된 요청 또는 이미 존재하는 읽음 상태",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "사용자 또는 채널을 찾을 수 없음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -88,7 +88,7 @@ public class ReadStatusController {
                     responseCode = "400",
                     description = "사용자 ID 형식이 올바르지 않음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -123,14 +123,14 @@ public class ReadStatusController {
                     responseCode = "400",
                     description = "잘못된 요청 데이터",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 읽음 상태",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -168,7 +168,7 @@ public class ReadStatusController {
                     responseCode = "404",
                     description = "읽음 상태를 찾을 수 없음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })

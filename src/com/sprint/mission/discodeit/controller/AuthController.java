@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.request.auth.LoginRequest;
 import com.sprint.mission.discodeit.dto.response.user.UserDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.AuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 @Tag(name = "Auth", description = "사용자 인증 API")
 @RestController
@@ -45,14 +44,14 @@ public class AuthController {
                     responseCode = "400",
                     description = "비밀번호가 올바르지 않거나 요청 데이터가 잘못됨",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "해당 사용자를 찾을 수 없음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })

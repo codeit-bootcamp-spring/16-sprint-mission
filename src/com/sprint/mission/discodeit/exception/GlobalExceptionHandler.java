@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.util.Map;
 import java.util.NoSuchElementException;
 
 @Slf4j
@@ -19,20 +18,20 @@ import java.util.NoSuchElementException;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgumentException(
+    public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
             IllegalArgumentException e
     ) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(
-                        "error", "Bad Request",
-                        "message", getMessage(e)
+                .body(new ErrorResponse(
+                        "Bad Request",
+                        getMessage(e)
                 ));
     }
 
     // 잘못된 UUID 등 요청 파라미터 타입 오류
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, String>> handleTypeMismatch(
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(
             MethodArgumentTypeMismatchException e
     ) {
         log.warn("요청 파라미터 타입 오류: ", e);
@@ -49,7 +48,7 @@ public class GlobalExceptionHandler {
 
     // JSON 형식 오류
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, String>> handleUnreadableMessage(
+    public ResponseEntity<ErrorResponse> handleUnreadableMessage(
             HttpMessageNotReadableException e
     ) {
         log.warn("요청 본문 형식 오류: ", e);
@@ -59,7 +58,7 @@ public class GlobalExceptionHandler {
 
     // 필수 Multipart 요청 파트 누락
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<Map<String, String>> handleMissingRequestPart(
+    public ResponseEntity<ErrorResponse> handleMissingRequestPart(
             MissingServletRequestPartException e
     ) {
         return badRequest("필수 요청 파일 또는 데이터가 누락되었습니다.");
@@ -67,43 +66,40 @@ public class GlobalExceptionHandler {
 
     // 필수 요청 파라미터 누락
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<Map<String, String>> handleMissingRequestParameter(
+    public ResponseEntity<ErrorResponse> handleMissingRequestParameter(
             MissingServletRequestParameterException e
     ) {
         return badRequest("필수 요청 파라미터가 누락되었습니다.");
     }
 
     @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<Map<String, String>> handleNoSuchElementException(
+    public ResponseEntity<ErrorResponse> handleNoSuchElementException(
             NoSuchElementException e
     ) {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(Map.of(
-                        "error", "Not Found",
-                        "message", getMessage(e)
+                .body(new ErrorResponse(
+                        "Not Found",
+                        getMessage(e)
                 ));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleException(Exception e) {
+    public ResponseEntity<ErrorResponse> handleException(Exception e) {
         log.error("서버 내부 오류 발생: ", e);
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of(
-                        "error", "Internal Server Error",
-                        "message", "서버 내부 오류가 발생했습니다."
+                .body(new ErrorResponse(
+                        "Internal Server Error",
+                        "서버 내부 오류가 발생했습니다."
                 ));
     }
 
-    private ResponseEntity<Map<String, String>> badRequest(String message) {
+    private ResponseEntity<ErrorResponse> badRequest(String message) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(
-                        "error", "Bad Request",
-                        "message", message
-                ));
+                .body(new ErrorResponse("Bad Request", message));
     }
 
     private String getMessage(Exception e) {

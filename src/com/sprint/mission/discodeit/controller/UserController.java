@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import java.util.UUID;
 
 @Tag(name = "User", description = "사용자 및 사용자 상태 관리 API")
@@ -61,7 +61,7 @@ public class UserController {
                     responseCode = "400",
                     description = "요청 데이터가 잘못되었거나 이미 사용 중인 이메일 또는 사용자 이름",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -143,14 +143,14 @@ public class UserController {
                     responseCode = "400",
                     description = "요청 데이터가 잘못되었거나 이미 사용 중인 이메일 또는 사용자 이름",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 사용자",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -212,7 +212,7 @@ public class UserController {
                     responseCode = "404",
                     description = "존재하지 않는 사용자",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -250,14 +250,14 @@ public class UserController {
                     responseCode = "400",
                     description = "요청 데이터가 잘못됨",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 사용자",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })

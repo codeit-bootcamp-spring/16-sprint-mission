@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.request.channel.ChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.channel.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.request.channel.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.response.channel.ChannelDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.ChannelService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Tag(name = "Channel", description = "채널 생성, 조회, 수정 및 삭제 API")
@@ -46,7 +46,7 @@ public class ChannelController {
             @ApiResponse(
                     responseCode = "400",
                     description = "요청 데이터가 올바르지 않음",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @RequestMapping(value = "/public", method = RequestMethod.POST)
@@ -73,7 +73,7 @@ public class ChannelController {
             @ApiResponse(
                     responseCode = "400",
                     description = "요청 데이터가 올바르지 않음",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @RequestMapping(value = "/private", method = RequestMethod.POST)
@@ -100,7 +100,7 @@ public class ChannelController {
             @ApiResponse(
                     responseCode = "400",
                     description = "사용자 ID 형식이 올바르지 않음",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @RequestMapping(method = RequestMethod.GET)
@@ -127,12 +127,12 @@ public class ChannelController {
             @ApiResponse(
                     responseCode = "400",
                     description = "잘못된 요청이거나 비공개 채널 수정 시도",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 채널",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @RequestMapping(value = "/{channelId}", method = RequestMethod.PATCH)
@@ -164,7 +164,7 @@ public class ChannelController {
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 채널",
-                    content = @Content(schema = @Schema(implementation = Map.class))
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
     })
     @RequestMapping(value = "/{channelId}", method = RequestMethod.DELETE)

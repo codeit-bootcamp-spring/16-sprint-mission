@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.message.MessageDto;
+import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.MessageService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Tag(name = "Message", description = "메시지 생성, 조회, 수정 및 삭제 API")
@@ -59,14 +59,14 @@ public class MessageController {
                     responseCode = "400",
                     description = "요청 데이터가 잘못됨",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "채널 또는 작성자를 찾을 수 없음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -122,7 +122,7 @@ public class MessageController {
                     responseCode = "400",
                     description = "채널 ID 형식이 올바르지 않음",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -157,14 +157,14 @@ public class MessageController {
                     responseCode = "400",
                     description = "요청 데이터가 잘못됨",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             ),
             @ApiResponse(
                     responseCode = "404",
                     description = "존재하지 않는 메시지",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
@@ -206,7 +206,7 @@ public class MessageController {
                     responseCode = "404",
                     description = "존재하지 않는 메시지",
                     content = @Content(
-                            schema = @Schema(implementation = Map.class)
+                            schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
