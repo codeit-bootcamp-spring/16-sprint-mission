@@ -3,21 +3,31 @@ package com.sprint.mission.discodeit.entity;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import com.sprint.mission.discodeit.type.ChannelType;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
+@Entity
+@Table(name = "channels")
 @Getter
 public class Channel extends BaseUpdatableEntity {
 
-    // 채널 유형을 저장하는 필드
+    // 채널 유형을 문자열 형태로 저장하는 필드
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", length = 10, nullable = false)
     private ChannelType type;
 
     // 채널 이름을 저장하는 필드
+    @Column(name = "name", length = 100)
     private String name;
 
     // 채널 설명을 저장하는 필드
+    @Column(name = "description", length = 500)
     private String description;
-
-
+    
     // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자
     protected Channel() {
     }

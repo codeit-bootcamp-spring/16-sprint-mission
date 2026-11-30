@@ -3,8 +3,13 @@ package com.sprint.mission.discodeit.entity;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
+@Entity
+@Table(name = "binary_contents")
 @Getter // Lombok을 통해 모든 필드의 Getter 메서드를 자동 생성한다.
 @JsonPropertyOrder({
         "id",
@@ -17,15 +22,20 @@ import lombok.Getter;
 public class BinaryContent extends BaseEntity {
 
     // 파일 이름을 저장하는 필드
+    @Column(name = "file_name", length = 255, nullable = false)
     private String fileName;
 
     // 파일의 MIME 타입을 저장하는 필드
+    @Column(name = "content_type", length = 100, nullable = false)
     private String contentType;
 
     // 파일 크기를 저장하는 필드
+    @Column(name = "size", nullable = false)
     private Long size;
 
-    // 실제 바이너리 데이터를 저장하는 필드
+    // 실제 바이너리 데이터를 PostgreSQL의 BYTEA 타입으로 저장하는 필드
+    @Column(name = "bytes", columnDefinition = "BYTEA",
+            nullable = false)
     private byte[] bytes;
 
     // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자

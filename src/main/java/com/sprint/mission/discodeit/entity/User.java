@@ -4,20 +4,46 @@ import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
 import java.time.Instant;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
+@Entity
+@Table(name = "users")
 @Getter // Lombok을 통해 Getter 메서드를 자동 생성한다.
 public class User extends BaseUpdatableEntity {
 
-    // 유저의 필드 선언
+    // 사용자 이름을 저장하는 필드
+    @Column(name = "username", length = 50,
+            nullable = false, unique = true)
     private String username;
+
+    // 사용자 이메일을 저장하는 필드
+    @Column(name = "email", length = 100,
+            nullable = false, unique = true)
     private String email;
+
+    // 암호화된 사용자 비밀번호를 저장하는 필드
+    @Column(name = "password", length = 60, nullable = false)
     private String password;
 
-    // 프로필 이미지 객체를 참조하는 필드
+    // 프로필 이미지 객체를 참조하는 단방향 일대일 연관관계
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_id", unique = true)
     private BinaryContent profile;
 
-    // 사용자 상태 객체를 참조하는 필드
+    // 사용자 상태 객체를 참조하는 양방향 일대일 연관관계
+    @OneToOne(
+            mappedBy = "user",
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
     private UserStatus status;
 
     // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자

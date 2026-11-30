@@ -6,21 +6,54 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
+@Entity
+@Table(name = "messages")
 @Getter // Lombok을 통해 모든 필드의 Getter 메서드를 자동 생성한다.
 public class Message extends BaseUpdatableEntity {
 
     // 메시지 내용을 저장하는 필드
+    @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 
-    // 메시지가 작성된 채널 객체를 참조하는 필드
+    // 메시지가 작성된 채널을 참조하는 단방향 다대일 연관관계
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "channel_id", nullable = false)
     private Channel channel;
 
-    // 메시지 작성자 객체를 참조하는 필드
+    // 메시지 작성자를 참조하는 단방향 다대일 연관관계
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
     private User author;
 
-    // 첨부파일의 BinaryContent 객체 목록을 저장하는 필드
+    // 첨부파일 객체 목록을 참조하는 단방향 일대다 연관관계
+    @OneToMany(
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @JoinTable(
+            name = "message_attachments",
+            joinColumns = @JoinColumn(
+                    name = "message_id",
+                    nullable = false
+            ),
+            inverseJoinColumns = @JoinColumn(
+                    name = "attachment_id",
+                    nullable = false,
+                    unique = true
+            )
+    )
     private List<BinaryContent> attachments = new ArrayList<>();
 
     // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자

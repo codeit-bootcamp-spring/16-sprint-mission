@@ -23,10 +23,11 @@ public abstract class BaseEntity {
     // 객체의 고유 ID를 저장하는 필드
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
     // 객체의 생성 시각을 자동으로 저장하는 필드
     @CreatedDate
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 }
