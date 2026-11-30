@@ -1,9 +1,9 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.ChannelControllerDocs;
+import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.service.ChannelService;
-import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -23,37 +23,23 @@ public class ChannelController implements ChannelControllerDocs {
     private final ChannelService channelService;
 
     @RequestMapping(value = "/public", method = RequestMethod.POST)
-    public ResponseEntity<ChannelResponse> createPublicChannel(@Valid @RequestBody PublicChannelCreateRequest createRequest) {
+    public ResponseEntity<ChannelDto> createPublicChannel(@Valid @RequestBody PublicChannelCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.channelService.createPublic(createRequest));
     }
 
     @RequestMapping(value = "/private", method = RequestMethod.POST)
-    public ResponseEntity<ChannelResponse> createPrivateChannel(@Valid @RequestBody PrivateChannelCreateRequest createRequest) {
+    public ResponseEntity<ChannelDto> createPrivateChannel(@Valid @RequestBody PrivateChannelCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.channelService.createPrivate(createRequest));
     }
 
-    @RequestMapping(value = "/{id}/users", method = RequestMethod.POST)
-    public ResponseEntity<Void> joinChannel(@NotNull @PathVariable UUID id,
-                                            @Valid @RequestBody ChannelJoinRequest joinRequest) {
-        this.channelService.addUserToChannel(id, joinRequest.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-
-    @RequestMapping(value = "/{id}/users", method = RequestMethod.DELETE)
-    public ResponseEntity<Void> leaveChannel(@NotNull @PathVariable UUID id,
-                                             @Valid @RequestBody ChannelLeaveRequest leaveRequest) {
-        this.channelService.removeUserFromChannel(id, leaveRequest.userId());
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-    }
-
     @RequestMapping(value = "/{channelId}", method = RequestMethod.PATCH)
-    public ResponseEntity<ChannelResponse> updatePublicChannel(@NotNull @PathVariable UUID channelId,
-                                                               @RequestBody PublicChannelUpdateRequest updateRequest) {
+    public ResponseEntity<ChannelDto> updatePublicChannel(@NotNull @PathVariable UUID channelId,
+                                                          @RequestBody PublicChannelUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.channelService.update(channelId, updateRequest));
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<ChannelFindResponse>> findAllChannels(@NotNull @RequestParam UUID userId) {
+    public ResponseEntity<List<ChannelDto>> findAllChannels(@NotNull @RequestParam UUID userId) {
         return ResponseEntity.status(HttpStatus.OK).body(this.channelService.findAllByUserId(userId));
     }
 
