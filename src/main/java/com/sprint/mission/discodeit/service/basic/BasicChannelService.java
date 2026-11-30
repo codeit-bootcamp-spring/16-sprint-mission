@@ -121,6 +121,10 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
+    /*
+    N+1 문제를 방지하려면, 서비스 레이어의 메서드에서 여러 리파짓터리를 사용해서
+    여러 데이터를 불러온다음 그걸 조합하고 필터링(결국 가공)해서 컨트롤러로 보내는방법이 있습니다.
+     */
     public ChannelDtos findAllByUserId(UUID userId) {
         if (!this.userRepository.existsById(userId)) {
             throw new UserNotFoundException(
