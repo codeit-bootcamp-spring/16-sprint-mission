@@ -8,9 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Getter
-public class Message implements Serializable {
-
-  private static final long serialVersionUID = 1L;
+public class Message extends BaseUpdatableEntity {
 
   private UUID id;
   private Instant createdAt;
