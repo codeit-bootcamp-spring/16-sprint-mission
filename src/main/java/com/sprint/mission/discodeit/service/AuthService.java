@@ -6,10 +6,10 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +21,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final UserStatusRepository userStatusRepository;
+    private final UserMapper userMapper;
 
     public UserDto login(LoginRequest request) {
         // 1. 로그인 요청 검증
@@ -54,20 +55,7 @@ public class AuthService {
         // 5. 사용자 접속 시간 갱신
         status.updateLastActiveAt(Instant.now());
 
-        // 6. 프로필 이미지 ID 조회
-        UUID profileId = user.getProfile() == null
-                ? null
-                : user.getProfile().getId();
-
-        // 7. 비밀번호를 제외한 사용자 정보 반환
-        return new UserDto(
-                user.getId(),
-                user.getCreatedAt(),
-                user.getUpdatedAt(),
-                user.getUsername(),
-                user.getEmail(),
-                profileId,
-                status.isOnline()
-        );
+        // 6. UserMapper를 사용해 사용자 정보 반환
+        return userMapper.toDto(user, status.isOnline());
     }
 }

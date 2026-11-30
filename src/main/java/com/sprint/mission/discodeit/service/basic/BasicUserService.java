@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -37,6 +38,7 @@ public class BasicUserService implements UserService {
     private final UserStatusRepository userStatusRepository;
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
+    private final UserMapper userMapper;
 
     @Override
     public UserDto create(UserCreateRequest request) {
@@ -72,13 +74,14 @@ public class BasicUserService implements UserService {
         userRepository.save(user);
         userStatusRepository.save(new UserStatus(user));
 
-        return toDto(user);
+        return userMapper.toDto(user, isOnline(user));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<UserDto> findById(UUID id) {
-        return userRepository.findById(id).map(this::toDto);
+        return userRepository.findById(id)
+                .map(user -> userMapper.toDto(user, isOnline(user)));
     }
 
     @Override
@@ -86,7 +89,7 @@ public class BasicUserService implements UserService {
     public List<UserDto> findAll() {
         return userRepository.findAll()
                 .stream()
-                .map(this::toDto)
+                .map(user -> userMapper.toDto(user, isOnline(user)))
                 .toList();
     }
 
@@ -130,7 +133,7 @@ public class BasicUserService implements UserService {
                 newProfile
         );
 
-        return toDto(user);
+        return userMapper.toDto(user, isOnline(user));
     }
 
     @Override
@@ -208,24 +211,10 @@ public class BasicUserService implements UserService {
         readStatusRepository.deleteById(readStatus.getId());
     }
 
-    private UserDto toDto(User user) {
-        boolean online = userStatusRepository.findByUser_Id(user.getId())
+    private boolean isOnline(User user) {
+        return userStatusRepository.findByUser_Id(user.getId())
                 .map(UserStatus::isOnline)
                 .orElse(false);
-
-        UUID profileId = user.getProfile() == null
-                ? null
-                : user.getProfile().getId();
-
-        return new UserDto(
-                user.getId(),
-                user.getCreatedAt(),
-                user.getUpdatedAt(),
-                user.getUsername(),
-                user.getEmail(),
-                profileId,
-                online
-        );
     }
 
     private void validateUnique(
