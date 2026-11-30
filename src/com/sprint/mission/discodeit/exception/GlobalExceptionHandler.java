@@ -1,5 +1,6 @@
-
 package com.sprint.mission.discodeit.exception;
+
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.Map;
 import java.util.NoSuchElementException;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -33,7 +35,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleTypeMismatch(
             MethodArgumentTypeMismatchException e
     ) {
-        e.printStackTrace();
+        log.warn("요청 파라미터 타입 오류: ", e);
 
         String message = "잘못된 요청 파라미터: " + e.getName()
                 + ", 전달된 값: " + String.valueOf(e.getValue())
@@ -50,7 +52,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUnreadableMessage(
             HttpMessageNotReadableException e
     ) {
-        e.printStackTrace();
+        log.warn("요청 본문 형식 오류: ", e);
+
         return badRequest("요청 본문이 올바르지 않습니다.");
     }
 
@@ -84,7 +87,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleException(Exception e) {
-        e.printStackTrace();
+        log.error("서버 내부 오류 발생: ", e);
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
