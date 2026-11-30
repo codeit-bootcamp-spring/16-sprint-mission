@@ -2,24 +2,16 @@ package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.UserStatus;
 
-import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.Optional;
 import java.util.UUID;
 
-public interface UserStatusRepository {
+public interface UserStatusRepository extends JpaRepository<UserStatus, UUID> {
 
-    void save(UserStatus userStatus);
+    // 사용자 ID를 기준으로 사용자 상태를 단건 조회한다.
+    Optional<UserStatus> findByUser_Id(UUID userId);
 
-    Optional<UserStatus> findByUserId(UUID userId);
-
-    void deleteByUserId(UUID userId);
-
-    // ID로 UserStatus 조회
-    Optional<UserStatus> findById(UUID id);
-
-    // 모든 UserStatus 조회
-    List<UserStatus> findAll();
-
-    // ID로 UserStatus 삭제
-    void deleteById(UUID id);
+    // 사용자 ID를 기준으로 사용자 상태를 삭제한다.
+    void deleteByUser_Id(UUID userId);
 }

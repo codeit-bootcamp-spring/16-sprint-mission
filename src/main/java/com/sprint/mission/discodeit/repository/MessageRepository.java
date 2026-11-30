@@ -1,32 +1,17 @@
 package com.sprint.mission.discodeit.repository;
 
-import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.entity.Message;
 
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
-public interface MessageRepository {
+public interface MessageRepository extends JpaRepository<Message, UUID> {
 
-    // 생성 및 수정
-    Message save(Message message);
+    // 채널 ID를 기준으로 해당 채널의 모든 메시지를 조회한다.
+    List<Message> findAllByChannel_Id(UUID channelId);
 
-    // 단건 조회
-    Optional<Message> findByMessageId(UUID id);
-
-    // 전체 조회
-    List<Message> findAll();
-
-    // 특정 채널의 메시지 조회
-    List<Message> findAllByChannelId(UUID channelId);
-
-    // 삭제
-    void deleteByMessageId(UUID id);
-
-    // 특정 채널의 메시지 전체 삭제
-    void deleteByChannelId(UUID channelId);
-
-    // 존재 여부 검사
-    boolean existsByMessageId(UUID id);
+    // 채널 ID를 기준으로 해당 채널의 모든 메시지를 삭제한다.
+    void deleteByChannel_Id(UUID channelId);
 }
