@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -14,6 +15,7 @@ import java.util.*;
 
 @RequiredArgsConstructor
 @Service
+@Transactional
 public class BinaryContentService {
     private final BinaryContentRepository binaryContentRepository;
     private final UserRepository userRepository;
@@ -35,12 +37,14 @@ public class BinaryContentService {
         return mapper.toDto(binaryContent);
     }
 
+    @Transactional(readOnly = true)
     public BinaryContentDto findById(UUID id) {
         BinaryContent binaryContent = this.binaryContentRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("바이너리 데이터가 존재하지 않습니다."));
         return mapper.toDto(binaryContent);
     }
 
+    @Transactional(readOnly = true)
     public List<BinaryContentDto> findAll() {
         return this.binaryContentRepository.findAll()
                 .stream()
@@ -48,6 +52,7 @@ public class BinaryContentService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<BinaryContentDto> findAllByIdIn(List<UUID> binaryContentIds) {
         List<UUID> distinctIds = new ArrayList<>(new LinkedHashSet<>(binaryContentIds));
 

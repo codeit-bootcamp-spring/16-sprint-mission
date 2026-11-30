@@ -11,6 +11,7 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
+@Transactional
 public class ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
@@ -43,12 +45,14 @@ public class ReadStatusService {
         return mapper.toDto(readStatus);
     }
 
+    @Transactional(readOnly = true)
     public ReadStatusDto findById(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
         return mapper.toDto(readStatus);
     }
 
+    @Transactional(readOnly = true)
     public List<ReadStatusDto> findAllByUserId(UUID userId) {
         return this.readStatusRepository.findAllByUserId(userId)
                 .stream()
@@ -62,8 +66,6 @@ public class ReadStatusService {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
         readStatus.update(lastReadTime);
-
-        this.readStatusRepository.save(readStatus);
         return mapper.toDto(readStatus);
     }
 
