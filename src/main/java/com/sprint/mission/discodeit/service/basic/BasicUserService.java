@@ -268,7 +268,7 @@ public class BasicUserService implements UserService {
                     binaryContent.getContentType()
             );
         }
-        
+
         return new UserDto(
                 user.getId(),
                 user.getUsername(),
