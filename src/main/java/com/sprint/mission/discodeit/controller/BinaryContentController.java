@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.BinaryContentNotFoundException;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Tag(name = "Binary Content", description = "첨부파일 정보 조회 API")
@@ -99,7 +99,7 @@ public class BinaryContentController {
         BinaryContentDto binaryContent = binaryContentService
                 .findById(binaryContentId)
                 .orElseThrow(() ->
-                        new NoSuchElementException(
+                        new BinaryContentNotFoundException(
                                 "첨부파일 정보를 찾을 수 없습니다."
                         )
                 );

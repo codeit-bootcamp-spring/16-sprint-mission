@@ -10,6 +10,10 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 
+import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.DuplicateResourceException;
+import com.sprint.mission.discodeit.exception.UserNotFoundException;
+
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -25,7 +29,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -104,7 +107,7 @@ public class BasicUserService implements UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         String username = request.newUsername() == null
@@ -156,7 +159,7 @@ public class BasicUserService implements UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         for (Message message : messageRepository.findAll()) {
@@ -199,16 +202,16 @@ public class BasicUserService implements UserService {
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("채널을 찾을 수 없습니다.")
+                        new ChannelNotFoundException("채널을 찾을 수 없습니다.")
                 );
 
         if (readStatusRepository.findByUserIdAndChannelId(userId, channelId).isPresent()) {
-            throw new IllegalArgumentException("이미 참여 중인 채널입니다.");
+            throw new DuplicateResourceException("이미 참여 중인 채널입니다.");
         }
 
         readStatusRepository.save(new ReadStatus(userId, channelId));
@@ -226,7 +229,7 @@ public class BasicUserService implements UserService {
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         ReadStatus readStatus = readStatusRepository
@@ -269,7 +272,7 @@ public class BasicUserService implements UserService {
                 );
 
         if (usernameExists) {
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "이미 사용 중인 사용자 이름입니다."
             );
         }
@@ -282,7 +285,7 @@ public class BasicUserService implements UserService {
                 );
 
         if (emailExists) {
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "이미 사용 중인 이메일입니다."
             );
         }

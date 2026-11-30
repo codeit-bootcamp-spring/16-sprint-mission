@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -130,7 +131,7 @@ public class FileUserStatusRepository implements UserStatusRepository {
             Map<UUID, UserStatus> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException(
+                throw new UserStatusNotFoundException(
                         "사용자 접속 상태를 찾을 수 없습니다."
                 );
             }

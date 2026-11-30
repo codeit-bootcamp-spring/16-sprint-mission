@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.exception.BinaryContentNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -145,7 +146,7 @@ public class FileBinaryContentRepository implements BinaryContentRepository {
             Map<UUID, BinaryContent> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException(
+                throw new BinaryContentNotFoundException(
                         "첨부파일 정보를 찾을 수 없습니다."
                 );
             }

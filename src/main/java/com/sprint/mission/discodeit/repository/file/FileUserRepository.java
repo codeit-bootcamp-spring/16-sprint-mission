@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -131,7 +132,7 @@ public class FileUserRepository implements UserRepository {
             Map<UUID, User> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException("사용자를 찾을 수 없습니다.");
+                throw new UserNotFoundException("사용자를 찾을 수 없습니다.");
             }
 
             data.remove(id);

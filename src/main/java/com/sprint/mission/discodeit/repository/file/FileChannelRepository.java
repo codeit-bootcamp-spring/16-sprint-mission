@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -114,7 +115,7 @@ public class FileChannelRepository implements ChannelRepository {
             Map<UUID, Channel> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException("채널을 찾을 수 없습니다.");
+                throw new ChannelNotFoundException("채널을 찾을 수 없습니다.");
             }
 
             data.remove(id);

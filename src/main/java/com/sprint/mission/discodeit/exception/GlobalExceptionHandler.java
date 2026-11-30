@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.util.NoSuchElementException;
-
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -25,6 +23,39 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse(
                         "Bad Request",
+                        getMessage(e)
+                ));
+    }
+
+    // 중복된 사용자 또는 리소스가 있는 경우
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateResource(
+            DuplicateResourceException e
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(
+                        "Conflict",
+                        getMessage(e)
+                ));
+    }
+
+    // 도메인 객체를 찾을 수 없는 경우
+    @ExceptionHandler({
+            UserNotFoundException.class,
+            ChannelNotFoundException.class,
+            MessageNotFoundException.class,
+            BinaryContentNotFoundException.class,
+            ReadStatusNotFoundException.class,
+            UserStatusNotFoundException.class
+    })
+    public ResponseEntity<ErrorResponse> handleDomainNotFound(
+            RuntimeException e
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(
+                        "Not Found",
                         getMessage(e)
                 ));
     }
@@ -70,18 +101,6 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException e
     ) {
         return badRequest("필수 요청 파라미터가 누락되었습니다.");
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<ErrorResponse> handleNoSuchElementException(
-            NoSuchElementException e
-    ) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(
-                        "Not Found",
-                        getMessage(e)
-                ));
     }
 
     @ExceptionHandler(Exception.class)

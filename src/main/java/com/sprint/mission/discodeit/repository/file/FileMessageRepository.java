@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.exception.MessageNotFoundException;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -130,7 +131,7 @@ public class FileMessageRepository implements MessageRepository {
             Map<UUID, Message> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException("메시지를 찾을 수 없습니다.");
+                throw new MessageNotFoundException("메시지를 찾을 수 없습니다.");
             }
 
             data.remove(id);

@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.exception.BinaryContentNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -82,7 +83,7 @@ public class JCFBinaryContentRepository implements BinaryContentRepository {
         }
 
         if (!data.containsKey(id)) {
-            throw new IllegalArgumentException("첨부파일 정보를 찾을 수 없습니다.");
+            throw new BinaryContentNotFoundException("첨부파일 정보를 찾을 수 없습니다.");
         }
 
         data.remove(id);

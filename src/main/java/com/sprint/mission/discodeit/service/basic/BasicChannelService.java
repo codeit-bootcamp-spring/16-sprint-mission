@@ -8,6 +8,9 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.DuplicateResourceException;
+import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -20,7 +23,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,7 +54,7 @@ public class BasicChannelService implements ChannelService {
                 );
 
         if (duplicate) {
-            throw new IllegalArgumentException("이미 사용 중인 채널 이름입니다.");
+            throw new DuplicateResourceException("이미 사용 중인 채널 이름입니다.");
         }
 
         Channel channel = new Channel(
@@ -81,13 +83,13 @@ public class BasicChannelService implements ChannelService {
         }
 
         if (participantIds.size() != participantIds.stream().distinct().count()) {
-            throw new IllegalArgumentException("중복된 참여자가 있습니다.");
+            throw new DuplicateResourceException("중복된 참여자가 있습니다.");
         }
 
         for (UUID participantId : participantIds) {
             userRepository.findById(participantId)
                     .orElseThrow(() ->
-                            new NoSuchElementException("존재하지 않는 사용자입니다.")
+                            new UserNotFoundException("존재하지 않는 사용자입니다.")
                     );
         }
 
@@ -129,7 +131,7 @@ public class BasicChannelService implements ChannelService {
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 사용자입니다.")
+                        new UserNotFoundException("존재하지 않는 사용자입니다.")
                 );
 
         return channelRepository.findAll().stream()
@@ -163,7 +165,7 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 채널입니다.")
+                        new ChannelNotFoundException("존재하지 않는 채널입니다.")
                 );
 
         if (channel.getType() == ChannelType.PRIVATE) {
@@ -180,7 +182,7 @@ public class BasicChannelService implements ChannelService {
                     );
 
             if (duplicate) {
-                throw new IllegalArgumentException("이미 사용 중인 채널 이름입니다.");
+                throw new DuplicateResourceException("이미 사용 중인 채널 이름입니다.");
             }
         }
 
@@ -197,7 +199,7 @@ public class BasicChannelService implements ChannelService {
 
         channelRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 채널입니다.")
+                        new ChannelNotFoundException("존재하지 않는 채널입니다.")
                 );
 
         List<Message> messagesToDelete = messageRepository.findAll().stream()
@@ -236,12 +238,12 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 채널입니다.")
+                        new ChannelNotFoundException("존재하지 않는 채널입니다.")
                 );
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 사용자입니다.")
+                        new UserNotFoundException("존재하지 않는 사용자입니다.")
                 );
 
         if (channel.getType() == ChannelType.PUBLIC) {
@@ -250,7 +252,7 @@ public class BasicChannelService implements ChannelService {
 
         if (readStatusRepository.findByUserIdAndChannelId(userId, channelId)
                 .isPresent()) {
-            throw new IllegalArgumentException("이미 참여 중인 채널입니다.");
+            throw new DuplicateResourceException("이미 참여 중인 채널입니다.");
         }
 
         readStatusRepository.save(new ReadStatus(userId, channelId));
@@ -268,12 +270,12 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 채널입니다.")
+                        new ChannelNotFoundException("존재하지 않는 채널입니다.")
                 );
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 사용자입니다.")
+                        new UserNotFoundException("존재하지 않는 사용자입니다.")
                 );
 
         if (channel.getType() == ChannelType.PUBLIC) {

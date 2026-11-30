@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
@@ -69,7 +70,7 @@ public class JCFUserStatusRepository implements UserStatusRepository {
         }
 
         if (!data.containsKey(id)) {
-            throw new IllegalArgumentException("사용자 접속 상태를 찾을 수 없습니다.");
+            throw new UserStatusNotFoundException("사용자 접속 상태를 찾을 수 없습니다.");
         }
 
         data.remove(id);

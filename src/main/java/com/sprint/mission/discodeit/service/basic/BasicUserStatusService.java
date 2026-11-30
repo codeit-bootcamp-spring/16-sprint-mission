@@ -5,6 +5,9 @@ import com.sprint.mission.discodeit.dto.request.userstatus.UserStatusUpdateReque
 import com.sprint.mission.discodeit.dto.response.userstatus.UserStatusDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.DuplicateResourceException;
+import com.sprint.mission.discodeit.exception.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -13,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,14 +36,14 @@ public class BasicUserStatusService implements UserStatusService {
 
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         Optional<UserStatus> existingStatus =
                 userStatusRepository.findByUserId(user.getId());
 
         if (existingStatus.isPresent()) {
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "이미 해당 사용자의 접속 상태가 존재합니다."
             );
         }
@@ -86,7 +88,7 @@ public class BasicUserStatusService implements UserStatusService {
 
         UserStatus userStatus = userStatusRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException(
+                        new UserStatusNotFoundException(
                                 "사용자 접속 상태를 찾을 수 없습니다."
                         )
                 );
@@ -115,12 +117,12 @@ public class BasicUserStatusService implements UserStatusService {
 
         userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException("사용자를 찾을 수 없습니다.")
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
                 .orElseThrow(() ->
-                        new NoSuchElementException(
+                        new UserStatusNotFoundException(
                                 "사용자 접속 상태를 찾을 수 없습니다."
                         )
                 );
@@ -132,7 +134,7 @@ public class BasicUserStatusService implements UserStatusService {
     public void delete(UUID id) {
         userStatusRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException(
+                        new UserStatusNotFoundException(
                                 "사용자 접속 상태를 찾을 수 없습니다."
                         )
                 );

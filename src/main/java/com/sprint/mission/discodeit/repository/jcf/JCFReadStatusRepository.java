@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.exception.ReadStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -91,7 +92,7 @@ public class JCFReadStatusRepository implements ReadStatusRepository {
         }
 
         if (!data.containsKey(id)) {
-            throw new IllegalArgumentException("읽음 상태를 찾을 수 없습니다.");
+            throw new ReadStatusNotFoundException("읽음 상태를 찾을 수 없습니다.");
         }
 
         data.remove(id);

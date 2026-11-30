@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.exception.ReadStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -155,7 +156,7 @@ public class FileReadStatusRepository implements ReadStatusRepository {
             Map<UUID, ReadStatus> data = readAllAsMap();
 
             if (!data.containsKey(id)) {
-                throw new IllegalArgumentException("읽음 상태를 찾을 수 없습니다.");
+                throw new ReadStatusNotFoundException("읽음 상태를 찾을 수 없습니다.");
             }
 
             data.remove(id);
