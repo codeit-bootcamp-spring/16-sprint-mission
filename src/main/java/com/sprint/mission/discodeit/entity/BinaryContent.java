@@ -1,29 +1,31 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
-
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
+import lombok.NoArgsConstructor;
 
 @Getter
-public class BinaryContent implements Serializable {
+@Entity
+@Table(name = "binary_contents")
+@NoArgsConstructor
+public class BinaryContent extends BaseEntity {
 
-    private static final long serialVersionUID = 1L;
+    @Column(nullable = false)
+    private String fileName;
 
-    private final UUID id;
-    private final Instant createdAt;
+    @Column(nullable = false)
+    private String contentType;
 
-    private final String fileName;
-    private final String contentType;
-    private final long size;
-    private final byte[] data;
+    @Column(nullable = false)
+    private long size;
 
     public BinaryContent(
             String fileName,
             String contentType,
-            long size,
-            byte[] data
+            long size
     ) {
         if (fileName == null || fileName.isBlank()) {
             throw new IllegalArgumentException("파일 이름은 필수입니다.");
@@ -37,23 +39,8 @@ public class BinaryContent implements Serializable {
             throw new IllegalArgumentException("파일 크기는 음수일 수 없습니다.");
         }
 
-        if (data == null) {
-            throw new IllegalArgumentException("파일 데이터는 필수입니다.");
-        }
-
-        if (size != data.length) {
-            throw new IllegalArgumentException("파일 크기와 실제 데이터 크기가 일치하지 않습니다.");
-        }
-
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
         this.fileName = fileName;
         this.contentType = contentType;
         this.size = size;
-        this.data = data.clone();
-    }
-
-    public byte[] getData() {
-        return data.clone();
     }
 }

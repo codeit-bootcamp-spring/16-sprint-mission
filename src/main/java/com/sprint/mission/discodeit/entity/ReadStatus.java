@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 import java.time.Instant;
@@ -36,6 +37,5 @@ public class ReadStatus extends BaseEntity {
         }
 
         this.lastReadAt = lastReadAt;
-        updateUpdatedAt();
     }
 }

@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 import java.time.Duration;
@@ -34,7 +35,6 @@ public class UserStatus extends BaseEntity {
         }
 
         this.lastActiveAt = lastActiveAt;
-        updateUpdatedAt();
     }
 
     public boolean isOnline() {

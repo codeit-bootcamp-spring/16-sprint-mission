@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 import java.util.ArrayList;
@@ -38,7 +39,6 @@ public class Message extends BaseEntity {
         validateContent(content);
 
         this.content = content;
-        updateUpdatedAt();
     }
 
     public void addAttachment(UUID attachmentId) {
@@ -48,14 +48,11 @@ public class Message extends BaseEntity {
 
         if (!attachmentIds.contains(attachmentId)) {
             attachmentIds.add(attachmentId);
-            updateUpdatedAt();
         }
     }
 
     public void removeAttachment(UUID attachmentId) {
-        if (attachmentIds.remove(attachmentId)) {
-            updateUpdatedAt();
-        }
+        attachmentIds.remove(attachmentId);
     }
 
     private void validateContent(String content) {

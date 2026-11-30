@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 @Getter
@@ -44,8 +45,6 @@ public class Channel extends BaseEntity {
         if (description != null) {
             this.description = description;
         }
-
-        updateUpdatedAt();
     }
 
     private void validateRequired(String value, String fieldName) {

@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 import java.util.UUID;
@@ -48,8 +49,6 @@ public class User extends BaseEntity {
         this.email = email;
         this.password = password;
         this.profileImageId = profileImageId;
-
-        updateUpdatedAt();
     }
 
     public void update(String name, String email) {
@@ -58,7 +57,6 @@ public class User extends BaseEntity {
 
     public void updateProfileImage(UUID profileImageId) {
         this.profileImageId = profileImageId;
-        updateUpdatedAt();
     }
 
     private void validateRequired(String value, String fieldName) {
