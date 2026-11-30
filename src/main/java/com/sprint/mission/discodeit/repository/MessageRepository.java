@@ -10,5 +10,5 @@ import java.util.UUID;
 public interface MessageRepository extends JpaRepository<Message, UUID> {
     Optional<Message> findTopByChannelIdOrderByCreatedAtDesc(UUID channelId);
 
-    List<Message> findByChannelId(UUID channelId);
+    List<Message> findAllByChannelId(UUID channelId);
 }

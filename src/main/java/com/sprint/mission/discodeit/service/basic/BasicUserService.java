@@ -135,7 +135,7 @@ public class BasicUserService implements UserService {
             user.setProfile(null);
         }
 
-        this.readStatusRepository.deleteAll(this.readStatusRepository.findByUserId(id));
+        this.readStatusRepository.deleteAll(this.readStatusRepository.findAllByUserId(id));
         this.userRepository.delete(user);
     }
 }

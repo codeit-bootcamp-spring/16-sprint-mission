@@ -10,7 +10,7 @@ import java.util.UUID;
 public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
     Optional<ReadStatus> findByChannelIdAndUserId(UUID channelId, UUID userId);
 
-    List<ReadStatus> findByChannelId(UUID channelId);
+    List<ReadStatus> findAllByChannelId(UUID channelId);
 
-    List<ReadStatus> findByUserId(UUID userId);
+    List<ReadStatus> findAllByUserId(UUID userId);
 }
