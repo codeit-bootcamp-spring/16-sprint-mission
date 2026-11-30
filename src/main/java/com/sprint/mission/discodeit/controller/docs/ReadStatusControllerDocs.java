@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.readStatus.ReadStatusCreateRequest;
-import com.sprint.mission.discodeit.dto.readStatus.ReadStatusResponse;
 import com.sprint.mission.discodeit.dto.readStatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +29,7 @@ public interface ReadStatusControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<ReadStatusResponse>> findAllReadStatusByUserId(@Parameter(description = "사용자 ID") @NotNull @RequestParam UUID userId);
+    ResponseEntity<List<ReadStatusDto>> findAllReadStatusByUserId(@Parameter(description = "사용자 ID") @NotNull @RequestParam UUID userId);
 
     @Operation(summary = "메세지 읽음 상태 생성")
     @ApiResponses(value = {
@@ -53,7 +53,7 @@ public interface ReadStatusControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.POST)
-    ResponseEntity<ReadStatusResponse> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest);
+    ResponseEntity<ReadStatusDto> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest);
 
     @Operation(summary = "메세지 읽음 상태 수정")
     @ApiResponses(value = {
@@ -70,6 +70,6 @@ public interface ReadStatusControllerDocs {
             )
     })
     @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
-    ResponseEntity<ReadStatusResponse> updateReadStatus(@Parameter(description = "메세지 읽음 상태 ID") @NotNull @PathVariable UUID readStatusId,
-                                                        @Valid @RequestBody ReadStatusUpdateRequest updateRequest);
+    ResponseEntity<ReadStatusDto> updateReadStatus(@Parameter(description = "메세지 읽음 상태 ID") @NotNull @PathVariable UUID readStatusId,
+                                                   @Valid @RequestBody ReadStatusUpdateRequest updateRequest);
 }

@@ -1,9 +1,11 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.readStatus.*;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -21,58 +23,53 @@ public class ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final ReadStatusMapper mapper;
 
-    public ReadStatusResponse create(ReadStatusCreateRequest createRequest) {
+    public ReadStatusDto create(ReadStatusCreateRequest createRequest) {
         UUID userId = createRequest.userId();
         UUID channelId = createRequest.channelId();
 
-        // 사용자와 채널 존재 여부 확인
         User user = this.userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태를 생성에 대한 사용자가 존재하지 않습니다."));
         Channel channel = this.channelRepository.findById(channelId)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태 생성에 대한 채널이 존재하지 않습니다."));
-        user.validateNotDeleted();
-        channel.validateNotDeleted();
 
-        // 기존 ReadStatus 존재 여부 확인
         if (this.readStatusRepository.findByChannelIdAndUserId(channelId, userId).isPresent()) {
             throw new IllegalArgumentException("이미 메세지 읽음 상태가 존재합니다.");
         }
 
-        ReadStatus readStatus = new ReadStatus(userId, channelId);
+        ReadStatus readStatus = new ReadStatus(user, channel);
         this.readStatusRepository.save(readStatus);
-        return ReadStatusResponse.from(readStatus);
+        return mapper.toDto(readStatus);
     }
 
-    public ReadStatusResponse findById(UUID id) {
+    public ReadStatusDto findById(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
-        return ReadStatusResponse.from(readStatus);
+        return mapper.toDto(readStatus);
     }
 
-    public List<ReadStatusResponse> findAllByUserId(UUID userId) {
+    public List<ReadStatusDto> findAllByUserId(UUID userId) {
         return this.readStatusRepository.findAllByUserId(userId)
                 .stream()
-                .map((ReadStatusResponse::from))
+                .map(mapper::toDto)
                 .toList();
     }
 
-    public ReadStatusResponse update(UUID id, ReadStatusUpdateRequest updateRequest) {
+    public ReadStatusDto update(UUID id, ReadStatusUpdateRequest updateRequest) {
         Instant lastReadTime = updateRequest.newLastReadAt();
 
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
         readStatus.update(lastReadTime);
 
-        this.readStatusRepository.update(id, readStatus);
-        return ReadStatusResponse.from(readStatus);
+        this.readStatusRepository.save(readStatus);
+        return mapper.toDto(readStatus);
     }
 
     public void delete(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
-        readStatus.validateNotDeleted();
-
-        this.readStatusRepository.delete(id);
+        this.readStatusRepository.delete(readStatus);
     }
 }
