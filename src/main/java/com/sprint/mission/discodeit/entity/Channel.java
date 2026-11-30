@@ -1,37 +1,49 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import java.util.*;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
+@Entity
+@Table(name = "channels")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Channel extends BaseUpdatableEntity {
-  private ChannelType type;
+
+  @Column(length = 100)
   private String name;
+
+  @Column(length = 500)
   private String description;
-  private final Set<UUID> users = new HashSet<>();
-  private final List<UUID> messages = new ArrayList<>();
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 10, nullable = false)
+  private ChannelType type;
+
+  //  private final Set<UUID> users = new HashSet<>();
+  //  private final List<UUID> messages = new ArrayList<>();
 
   public Channel(ChannelType type, String name, String description) {
-    super();
-
     if (type == ChannelType.PUBLIC) validateName(name);
     this.type = type;
     this.name = name;
     this.description = description;
   }
 
-  public Set<UUID> getUsers() {
-    return Collections.unmodifiableSet(users);
-  }
-
-  public List<UUID> getMessages() {
-    return Collections.unmodifiableList(messages);
-  }
-
-  public boolean hasUser(UUID userId) {
-    return users.contains(userId);
-  }
+  //  public Set<UUID> getUsers() {
+  //    return Collections.unmodifiableSet(users);
+  //  }
+  //
+  //  public List<UUID> getMessages() {
+  //    return Collections.unmodifiableList(messages);
+  //  }
+  //
+  //  public boolean hasUser(UUID userId) {
+  //    return users.contains(userId);
+  //  }
 
   public void update(String name, String description) {
     if (name != null) {
@@ -41,48 +53,39 @@ public class Channel extends BaseUpdatableEntity {
     if (description != null) {
       this.description = description;
     }
-    super.touch();
   }
 
-  public void addUser(UUID userId) {
-    if (!users.add(userId)) {
-      throw new IllegalArgumentException("이미 가입된 채널입니다.");
-    }
-    touch();
-  }
-
-  public void removeUser(UUID userId) {
-    if (!users.remove(userId)) {
-      throw new IllegalArgumentException("채널 멤버가 아닙니다.");
-    }
-    touch();
-  }
-
-  public void addMessage(UUID messageId) {
-    messages.add(messageId);
-    touch();
-  }
-
-  public void removeMessage(UUID messageId) {
-    messages.remove(messageId);
-    touch();
-  }
+  //  public void addUser(UUID userId) {
+  //    if (!users.add(userId)) {
+  //      throw new IllegalArgumentException("이미 가입된 채널입니다.");
+  //    }
+  //  }
+  //
+  //  public void removeUser(UUID userId) {
+  //    if (!users.remove(userId)) {
+  //      throw new IllegalArgumentException("채널 멤버가 아닙니다.");
+  //    }
+  //  }
+  //
+  //  public void addMessage(UUID messageId) {
+  //    messages.add(messageId);
+  //  }
+  //
+  //  public void removeMessage(UUID messageId) {
+  //    messages.remove(messageId);
+  //  }
 
   @Override
   public String toString() {
     return "Channel{"
-        + ", type="
-        + type
-        + ", name='"
+        + "name='"
         + name
         + '\''
         + ", description='"
         + description
         + '\''
-        + ", users="
-        + users
-        + ", messages="
-        + messages
+        + ", type="
+        + type
         + '}';
   }
 

@@ -1,18 +1,13 @@
 package com.sprint.mission.discodeit.entity.base;
 
+import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
 import lombok.Getter;
+import org.springframework.data.annotation.LastModifiedDate;
 
 @Getter
+@MappedSuperclass
 public abstract class BaseUpdatableEntity extends BaseEntity {
-  private Instant updatedAt;
 
-  protected BaseUpdatableEntity() {
-    super();
-    updatedAt = getCreatedAt();
-  }
-
-  protected void touch() {
-    updatedAt = Instant.now();
-  }
+  @LastModifiedDate private Instant updatedAt;
 }
