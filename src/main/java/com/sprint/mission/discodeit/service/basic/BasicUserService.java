@@ -64,6 +64,7 @@ public class BasicUserService implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDto findById(UUID id) {
         User user = this.userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("사용자가 존재하지 않습니다."));
@@ -72,6 +73,7 @@ public class BasicUserService implements UserService {
         return mapper.toDto(user, userStatus.isUserActive());
     }
 
+    @Transactional(readOnly = true)
     @Override
     public List<UserDto> findAll() {
         return this.userRepository.findAll()
