@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.request.binarycontent.BinaryContentCreat
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.BinaryContentNotFoundException;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
@@ -25,6 +26,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentStorage binaryContentStorage;
+    private final BinaryContentMapper binaryContentMapper;
 
     @Override
     public BinaryContentDto create(BinaryContentCreateRequest request) {
@@ -42,7 +44,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         binaryContentStorage.put(savedContent.getId(), request.data());
 
-        return toDto(savedContent);
+        return binaryContentMapper.toDto(savedContent);
     }
 
     @Override
@@ -74,7 +76,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
             binaryContentStorage.put(savedContent.getId(), file.getBytes());
 
-            return toDto(savedContent);
+            return binaryContentMapper.toDto(savedContent);
 
         } catch (IOException e) {
             throw new IllegalArgumentException("파일을 읽을 수 없습니다.", e);
@@ -89,7 +91,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         }
 
         return binaryContentRepository.findById(id)
-                .map(this::toDto);
+                .map(binaryContentMapper::toDto);
     }
 
     @Override
@@ -115,7 +117,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         return binaryContentRepository.findAllByIdIn(ids)
                 .stream()
-                .map(this::toDto)
+                .map(binaryContentMapper::toDto)
                 .toList();
     }
 
@@ -127,7 +129,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         }
 
         BinaryContentDto binaryContent = binaryContentRepository.findById(id)
-                .map(this::toDto)
+                .map(binaryContentMapper::toDto)
                 .orElseThrow(() ->
                         new BinaryContentNotFoundException(
                                 "첨부파일 정보를 찾을 수 없습니다."
@@ -151,15 +153,5 @@ public class BasicBinaryContentService implements BinaryContentService {
                 );
 
         binaryContentRepository.deleteById(id);
-    }
-
-    private BinaryContentDto toDto(BinaryContent binaryContent) {
-        return new BinaryContentDto(
-                binaryContent.getId(),
-                binaryContent.getCreatedAt(),
-                binaryContent.getFileName(),
-                binaryContent.getSize(),
-                binaryContent.getContentType()
-        );
     }
 }
