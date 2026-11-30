@@ -103,8 +103,7 @@ public class FileReadStatusRepository implements ReadStatusRepository {
               lock.unlock();
             }
           })
-          .filter(readStatus -> readStatus.getUserId().equals(userId))
-          .toList();
+              .filter(readStatus -> readStatus.getUser().getId().equals(userId))          .toList();
     } catch (IOException e) {
       throw new RuntimeException(e);
     }
@@ -129,8 +128,7 @@ public class FileReadStatusRepository implements ReadStatusRepository {
               lock.unlock();
             }
           })
-          .filter(readStatus -> readStatus.getChannelId().equals(channelId))
-          .toList();
+              .filter(readStatus -> readStatus.getChannel().getId().equals(channelId))          .toList();
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

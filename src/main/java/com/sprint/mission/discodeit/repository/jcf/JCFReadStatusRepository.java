@@ -31,15 +31,15 @@ public class JCFReadStatusRepository implements ReadStatusRepository {
   @Override
   public List<ReadStatus> findAllByUserId(UUID userId) {
     return this.data.values().stream()
-        .filter(readStatus -> readStatus.getUserId().equals(userId))
-        .toList();
+            .filter(readStatus -> readStatus.getUser().getId().equals(userId))
+            .toList();
   }
 
   @Override
   public List<ReadStatus> findAllByChannelId(UUID channelId) {
     return this.data.values().stream()
-        .filter(readStatus -> readStatus.getChannelId().equals(channelId))
-        .toList();
+            .filter(readStatus -> readStatus.getChannel().getId().equals(channelId))
+            .toList();
   }
 
   @Override
