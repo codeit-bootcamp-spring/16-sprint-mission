@@ -27,7 +27,11 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     );
      */
 
-    // 메시지를 조회할 때, 채널, 작성자, 작성자의 프로필과 사용자 상태까지 함께 로딩
+    // @EntityGraph를 사용하면 지연 로딩을 하는 대신에 즉시로딩을 합니다.
+    // @EntityGraph를 사용하면 기존에 FetchType.LAZY로 설정된 연관 엔티티도
+    // 해당 쿼리에서는 즉시 로딩(EAGER)하도록 지정할 수 있습니다.
+    // 메시지를 조회할 때, 채널, 작성자, 작성자의 프로필과 사용자 상태까지 함께 로딩.
+    // 첨부 파일은 아직 로딩하지 않습니다.
     @EntityGraph(attributePaths = {
             "channel",
             "author",

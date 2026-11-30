@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.repository;
 
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -27,4 +28,24 @@ public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
         WHERE rs.channel_id IN (:channelIds)
         """, nativeQuery = true)
     List<Object[]> findParticipantsByChannelIds(@Param("channelIds") List<UUID> channelIds);
+
+    // @EntityGraph 대신에, DTO Projection 방식을 사용합니다.
+    // DTO Projection 방식은 @EntityGraph 와는 다르게,
+    // JPA에서 조회 대상 엔티티와, 연관 엔티티 전체를 불러오지않고,
+    // 필요한 데이터만 DB에서 조회하여 DTO로 직접 반환하는 방식입니다.
+    // JPQL의 SELECT new를 사용하면, 엔티티 객체 대신 조회된 데이터를 사용하여,
+    // DTO 객체를 직접 생성할 수 있습니다.
+    @Query("""
+    SELECT new com.sprint.mission.discodeit.dto.readstatus.ReadStatusDto(
+        rs.id,
+        rs.user.id,
+        rs.channel.id,
+        rs.lastReadAt
+    )
+    FROM read_statuses rs
+    WHERE rs.user.id = :userId
+    """)
+    List<ReadStatusDto> findAllDtosByUserId(
+            @Param("userId") UUID userId
+    );
 }

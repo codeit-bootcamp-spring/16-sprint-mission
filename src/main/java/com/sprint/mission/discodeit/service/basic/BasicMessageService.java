@@ -146,9 +146,13 @@ public class BasicMessageService implements MessageService {
     }
      */
 
+
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable) {
+    public PageResponse<MessageDto> findAllByChannelId(
+            UUID channelId,
+            Pageable pageable
+    ) {
         /*
         // Slice의 구현 클래스
         public class SliceImpl<T> implements Slice<T> {
@@ -159,14 +163,43 @@ public class BasicMessageService implements MessageService {
             // 생성자 및 메서드 생략
         }
          */
+
+        // 메시지와 단일 연관 엔티티들을 함께 조회합니다.
+        /*
+        Message 객체
+        ├── id          : 로딩 완료
+        ├── content     : 로딩 완료
+        ├── channel     : 로딩 완료
+        ├── author      : 로딩 완료
+        └── attachments : 아직 로딩되지 않음
+         */
         Slice<Message> messages =
                 this.messageRepository.findAllByChannelId(channelId, pageable);
 
+        // 조회된 메시지들의 ID를 가져옵니다.
+        List<UUID> messageIds = messages.getContent().stream()
+                .map(Message::getId)
+                .toList();
+
+        // 조회된 메시지들의 첨부파일을 일괄 로딩합니다.
+        if (!messageIds.isEmpty()) {
+            // 이미 이전 조회에서 Message 엔티티들이 영속성 컨텍스트에 등록되었기 때문에
+            // 반환값을 변수에 따로 할당할 필요가 없습니다.
+            // 즉, 이미 가져온 Message 엔티티에 부족한 객체를 채워줍니다.
+            /*
+            기존 Message 객체
+                    ├── id          : 로딩 완료
+                    ├── content     : 로딩 완료
+                    ├── channel     : 로딩 완료
+                    ├── author      : 로딩 완료
+                    └── attachments : 로딩 완료 ← 추가 로딩!
+             */
+            this.messageRepository.findAllByIdIn(messageIds);
+        }
+
+        // Message를 MessageDto로 변환합니다.
         Slice<MessageDto> messageDtos =
-                // map()은 slice 인터페이스에서 제공하는 메서드
-                // Slice 내부의 List<Message>content에 있는
-                // 각각의 Message 객체를 MessageDto 객체로 변환
-                messages.map(this.messageMapper::toDto); // List<MessageDto> content; 로 변환됨
+                messages.map(this.messageMapper::toDto);
 
         return this.pageResponseMapper.fromSlice(messageDtos);
     }
