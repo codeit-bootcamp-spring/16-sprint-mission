@@ -17,20 +17,6 @@ repositories {
     mavenCentral()
 }
 
-sourceSets {
-    main {
-        java {
-            srcDirs = ['src']
-        }
-    }
-
-    test {
-        java {
-            srcDirs = ['src']
-            include 'com/sprint/mission/discodeit/test/**'
-        }
-    }
-}
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter'
