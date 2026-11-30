@@ -7,8 +7,3 @@ spring:
 
   profiles:
     active: local
-
-discodeit:
-  repository:
-    type: jcf # jcf 나 file
-    file-directory: .discodeit
