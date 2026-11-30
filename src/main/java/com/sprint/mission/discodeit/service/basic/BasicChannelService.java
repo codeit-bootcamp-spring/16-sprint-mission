@@ -22,7 +22,6 @@ public class BasicChannelService implements ChannelService {
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
     private final MessageRepository messageRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final ChannelMapper mapper;
 
     @Override
@@ -54,7 +53,7 @@ public class BasicChannelService implements ChannelService {
 
         return mapper.toDto(channel, null);
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public List<ChannelDto> findAllByUserId(UUID userId) {
