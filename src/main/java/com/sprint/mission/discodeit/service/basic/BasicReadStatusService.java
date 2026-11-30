@@ -82,11 +82,16 @@ public class BasicReadStatusService implements ReadStatusService {
             );
         }
 
+        /*
         List<ReadStatus> readStatuses = this.readStatusRepository.findAllByUserId(userId);
 
         List<ReadStatusDto> readStatusDtos = readStatuses.stream()
                 .map(this.readStatusMapper::toDto)
                 .toList();
+         */
+
+        List<ReadStatusDto> readStatusDtos =
+                this.readStatusRepository.findAllDtosByUserId(userId);
 
         return new ReadStatusListResponse(readStatusDtos);
     }

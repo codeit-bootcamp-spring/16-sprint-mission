@@ -29,6 +29,13 @@ public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
         """, nativeQuery = true)
     List<Object[]> findParticipantsByChannelIds(@Param("channelIds") List<UUID> channelIds);
 
+    /*
+    현재 ReadStatus 엔티티는 User와 Channel을 ManyToOne으로 연결하는 연관관계를 가지고있습니다.
+    ManyToOne은 기본적으로 즉시 로딩(Eager)입니다. 때문에 연관 엔티티인 User와 Channel을 가져올 수 있습니다.
+    기존 ReadStatusRepository에 findAllByUserId()는 연관 엔티티인 User와 Channel을 가져옵니다.
+    하지만 ReadStatusDto를 생성하는데에는 id, userId, channelId, lastReadAt 이기 때문에,
+    연관 엔티티를 통째로 가져올 필요가 없습니다. 그저 ReadStatusDto에 필요한 데이터만 가져오면 됩니다.
+     */
     // @EntityGraph 대신에, DTO Projection 방식을 사용합니다.
     // DTO Projection 방식은 @EntityGraph 와는 다르게,
     // JPA에서 조회 대상 엔티티와, 연관 엔티티 전체를 불러오지않고,
