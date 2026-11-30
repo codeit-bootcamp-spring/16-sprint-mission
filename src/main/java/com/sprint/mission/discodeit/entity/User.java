@@ -78,6 +78,21 @@ public class User extends BaseUpdatableEntity {
         this.username = username;
     }
 
+    // 전달받은 이메일로 현재 객체의 이메일을 변경한다.
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    // 전달받은 암호화된 비밀번호로 현재 객체의 비밀번호를 변경한다.
+    public void changePassword(String password) {
+        this.password = password;
+    }
+
+    // 전달받은 프로필 이미지 객체로 현재 객체의 프로필을 변경한다.
+    public void changeProfile(BinaryContent profile) {
+        this.profile = profile;
+    }
+
     @Override
     public String toString() {
         return "User{id:'" + getId() + "'},{" + "username:'" + username + "'},{createdAt: "
