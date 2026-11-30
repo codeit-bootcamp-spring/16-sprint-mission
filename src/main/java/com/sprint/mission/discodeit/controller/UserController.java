@@ -46,7 +46,7 @@ public class UserController {
             responseCode = "200", description = "User 목록 조회 성공"
     )
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<UserDto>> findAll() {
+    public ResponseEntity<List<UserDto>> findAllUser() {
         return ResponseEntity.ok(userService.readAllUser());
     }
 
@@ -55,7 +55,7 @@ public class UserController {
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<UserDto> create(
+    public ResponseEntity<UserDto> createUser(
             @Valid @RequestPart("userCreateRequest") UserCreateRequest request,
             @Parameter(
                     description = "User 프로필 이미지",
@@ -73,7 +73,7 @@ public class UserController {
             method = RequestMethod.PATCH,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public UserDto update(
+    public UserDto patchUser(
             @Parameter(description = "수정할 User ID", required = true)
             @PathVariable UUID userId,
             @Valid @RequestPart("userUpdateRequest") UserUpdateRequest request,
@@ -85,7 +85,7 @@ public class UserController {
 
     @UserDeleteDocs
     @RequestMapping(value = "/{userId}", method = RequestMethod.DELETE)
-    public ResponseEntity<Void> delete(
+    public ResponseEntity<Void> deleteUser(
             @Parameter(description = "삭제할 User ID", required = true)
             @PathVariable UUID userId) {
 
