@@ -14,7 +14,7 @@ import java.util.*;
 @Getter
 public class User extends BaseUpdatableEntity {
     @Column(length = 50, nullable = false, unique = true)
-    private String name;
+    private String username;
 
     @Column(length = 100, nullable = false, unique = true)
     private String email;
@@ -31,15 +31,15 @@ public class User extends BaseUpdatableEntity {
     @OneToOne(mappedBy = "user", cascade = CascadeType.REMOVE)
     private UserStatus status;
 
-    public User(String name, String email, String password) {
-        this.name = name;
+    public User(String username, String email, String password) {
+        this.username = username;
         this.email = email;
         this.password = password;
     }
 
-    public void update(String newName, String newEmail, String newPassword) {
-        if (newName != null && !newName.equals(this.name)) {
-            this.name = newName;
+    public void update(String newUserName, String newEmail, String newPassword) {
+        if (newUserName != null && !newUserName.equals(this.username)) {
+            this.username = newUserName;
         }
         if (newEmail != null && !newEmail.equals(this.email)) {
             this.email = newEmail;
