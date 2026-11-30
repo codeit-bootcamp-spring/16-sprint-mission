@@ -11,16 +11,16 @@ import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
-
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class BasicUserStatusService implements UserStatusService {
 
     private final UserStatusRepository userStatusRepository;
@@ -40,7 +40,7 @@ public class BasicUserStatusService implements UserStatusService {
                 );
 
         Optional<UserStatus> existingStatus =
-                userStatusRepository.findByUserId(user.getId());
+                userStatusRepository.findByUser_Id(user.getId());
 
         if (existingStatus.isPresent()) {
             throw new DuplicateResourceException(
@@ -48,7 +48,7 @@ public class BasicUserStatusService implements UserStatusService {
             );
         }
 
-        UserStatus userStatus = new UserStatus(user.getId());
+        UserStatus userStatus = new UserStatus(user);
 
         UserStatus savedUserStatus = userStatusRepository.save(userStatus);
 
@@ -56,12 +56,14 @@ public class BasicUserStatusService implements UserStatusService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<UserStatusDto> findById(UUID id) {
         return userStatusRepository.findById(id)
                 .map(this::toDto);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserStatusDto> findAll() {
         return userStatusRepository.findAll()
                 .stream()
@@ -95,9 +97,7 @@ public class BasicUserStatusService implements UserStatusService {
 
         userStatus.updateLastActiveAt(request.newLastActiveAt());
 
-        UserStatus savedUserStatus = userStatusRepository.save(userStatus);
-
-        return toDto(savedUserStatus);
+        return toDto(userStatus);
     }
 
     @Override
@@ -120,14 +120,16 @@ public class BasicUserStatusService implements UserStatusService {
                         new UserNotFoundException("사용자를 찾을 수 없습니다.")
                 );
 
-        UserStatus userStatus = userStatusRepository.findByUserId(userId)
+        UserStatus userStatus = userStatusRepository.findByUser_Id(userId)
                 .orElseThrow(() ->
                         new UserStatusNotFoundException(
                                 "사용자 접속 상태를 찾을 수 없습니다."
                         )
                 );
 
-        return update(userStatus.getId(), request);
+        userStatus.updateLastActiveAt(request.newLastActiveAt());
+
+        return toDto(userStatus);
     }
 
     @Override
@@ -147,7 +149,7 @@ public class BasicUserStatusService implements UserStatusService {
                 userStatus.getId(),
                 userStatus.getCreatedAt(),
                 userStatus.getUpdatedAt(),
-                userStatus.getUserId(),
+                userStatus.getUser().getId(),
                 userStatus.getLastActiveAt(),
                 userStatus.isOnline()
         );

@@ -14,15 +14,16 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class BasicReadStatusService implements ReadStatusService {
 
     private final ReadStatusRepository readStatusRepository;
@@ -54,7 +55,7 @@ public class BasicReadStatusService implements ReadStatusService {
                 );
 
         Optional<ReadStatus> existingStatus =
-                readStatusRepository.findByUserIdAndChannelId(
+                readStatusRepository.findByUser_IdAndChannel_Id(
                         user.getId(),
                         channel.getId()
                 );
@@ -65,16 +66,15 @@ public class BasicReadStatusService implements ReadStatusService {
             );
         }
 
-        ReadStatus readStatus = new ReadStatus(
-                user.getId(),
-                channel.getId()
-        );
+        ReadStatus readStatus = new ReadStatus(user, channel);
 
         ReadStatus savedReadStatus = readStatusRepository.save(readStatus);
+
         return toDto(savedReadStatus);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<ReadStatusDto> findById(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException("읽음 상태 ID는 필수입니다.");
@@ -85,12 +85,13 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReadStatusDto> findAllByUserId(UUID userId) {
         if (userId == null) {
             throw new IllegalArgumentException("사용자 ID는 필수입니다.");
         }
 
-        return readStatusRepository.findAllByUserId(userId)
+        return readStatusRepository.findAllByUser_Id(userId)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -120,8 +121,7 @@ public class BasicReadStatusService implements ReadStatusService {
 
         readStatus.updateLastReadAt(request.newLastReadAt());
 
-        ReadStatus savedReadStatus = readStatusRepository.save(readStatus);
-        return toDto(savedReadStatus);
+        return toDto(readStatus);
     }
 
     @Override
@@ -143,8 +143,8 @@ public class BasicReadStatusService implements ReadStatusService {
                 readStatus.getId(),
                 readStatus.getCreatedAt(),
                 readStatus.getUpdatedAt(),
-                readStatus.getUserId(),
-                readStatus.getChannelId(),
+                readStatus.getUser().getId(),
+                readStatus.getChannel().getId(),
                 readStatus.getLastReadAt()
         );
     }

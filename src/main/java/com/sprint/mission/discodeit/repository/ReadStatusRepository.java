@@ -9,9 +9,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ReadStatusRepository
         extends JpaRepository<ReadStatus, UUID> {
 
-    List<ReadStatus> findAllByUserId(UUID userId);
+    List<ReadStatus> findAllByUser_Id(UUID userId);
 
-    Optional<ReadStatus> findByUserIdAndChannelId(
+    Optional<ReadStatus> findByUser_IdAndChannel_Id(
             UUID userId,
             UUID channelId
     );

@@ -4,37 +4,36 @@ import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.response.message.MessageDto;
-
+import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
-
 import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.UserNotFoundException;
-
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
-
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class BasicMessageService implements MessageService {
 
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentService binaryContentService;
 
     @Override
@@ -65,16 +64,18 @@ public class BasicMessageService implements MessageService {
 
         User author = userRepository.findById(request.authorId())
                 .orElseThrow(() ->
-                        new UserNotFoundException("사용자를 찾을 수 없습니다."));
+                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
+                );
 
         Channel channel = channelRepository.findById(request.channelId())
                 .orElseThrow(() ->
-                        new ChannelNotFoundException("채널을 찾을 수 없습니다."));
+                        new ChannelNotFoundException("채널을 찾을 수 없습니다.")
+                );
 
         Message message = new Message(
                 request.content(),
-                author.getId(),
-                channel.getId()
+                author,
+                channel
         );
 
         List<MultipartFile> files = attachments == null
@@ -95,7 +96,13 @@ public class BasicMessageService implements MessageService {
             BinaryContentDto attachment =
                     binaryContentService.create(file);
 
-            message.addAttachment(attachment.id());
+            BinaryContent binaryContent = binaryContentRepository
+                    .findById(attachment.id())
+                    .orElseThrow(() ->
+                            new IllegalStateException("첨부파일을 찾을 수 없습니다.")
+                    );
+
+            message.addAttachment(binaryContent);
         }
 
         Message savedMessage = messageRepository.save(message);
@@ -104,6 +111,7 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<MessageDto> findById(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException("메시지 ID는 필수입니다.");
@@ -114,12 +122,13 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<MessageDto> findAllByChannelId(UUID channelId) {
         if (channelId == null) {
             throw new IllegalArgumentException("채널 ID는 필수입니다.");
         }
 
-        return messageRepository.findAllByChannelId(channelId)
+        return messageRepository.findAllByChannel_Id(channelId)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -145,13 +154,12 @@ public class BasicMessageService implements MessageService {
 
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() ->
-                        new MessageNotFoundException("메시지를 찾을 수 없습니다."));
+                        new MessageNotFoundException("메시지를 찾을 수 없습니다.")
+                );
 
         message.update(request.newContent());
 
-        Message savedMessage = messageRepository.save(message);
-
-        return toDto(savedMessage);
+        return toDto(message);
     }
 
     @Override
@@ -162,10 +170,11 @@ public class BasicMessageService implements MessageService {
 
         Message message = messageRepository.findById(id)
                 .orElseThrow(() ->
-                        new MessageNotFoundException("메시지를 찾을 수 없습니다."));
+                        new MessageNotFoundException("메시지를 찾을 수 없습니다.")
+                );
 
-        for (UUID attachmentId : message.getAttachmentIds()) {
-            binaryContentService.deleteById(attachmentId);
+        for (BinaryContent attachment : message.getAttachments()) {
+            binaryContentService.deleteById(attachment.getId());
         }
 
         messageRepository.deleteById(id);
@@ -177,9 +186,13 @@ public class BasicMessageService implements MessageService {
                 message.getCreatedAt(),
                 message.getUpdatedAt(),
                 message.getContent(),
-                message.getAuthorId(),
-                message.getChannelId(),
-                message.getAttachmentIds()
+                message.getAuthor() == null
+                        ? null
+                        : message.getAuthor().getId(),
+                message.getChannel().getId(),
+                message.getAttachments().stream()
+                        .map(BinaryContent::getId)
+                        .toList()
         );
     }
 }

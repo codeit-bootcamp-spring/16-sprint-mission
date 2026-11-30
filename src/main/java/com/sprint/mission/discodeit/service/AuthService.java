@@ -8,14 +8,15 @@ import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
-
+import java.time.Instant;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -23,15 +24,19 @@ public class AuthService {
 
     public UserDto login(LoginRequest request) {
         // 1. 로그인 요청 검증
-        if (request == null || request.username() == null || request.username().isBlank()
-                || request.password() == null || request.password().isBlank()) {
+        if (request == null
+                || request.username() == null
+                || request.username().isBlank()
+                || request.password() == null
+                || request.password().isBlank()) {
             throw new IllegalArgumentException("아이디와 비밀번호를 입력해 주세요.");
         }
 
         // 2. 아이디로 사용자 조회
         User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() ->
-                        new UserNotFoundException("존재하지 않는 사용자입니다."));
+                        new UserNotFoundException("존재하지 않는 사용자입니다.")
+                );
 
         // 3. 비밀번호 검증
         if (!user.getPassword().equals(request.password())) {
@@ -39,22 +44,29 @@ public class AuthService {
         }
 
         // 4. 사용자 접속 정보 조회
-        UserStatus status = userStatusRepository.findByUserId(user.getId())
+        UserStatus status = userStatusRepository.findByUser_Id(user.getId())
                 .orElseThrow(() ->
-                        new UserStatusNotFoundException("사용자 접속 정보를 찾을 수 없습니다."));
+                        new UserStatusNotFoundException(
+                                "사용자 접속 정보를 찾을 수 없습니다."
+                        )
+                );
 
         // 5. 사용자 접속 시간 갱신
         status.updateLastActiveAt(Instant.now());
-        userStatusRepository.save(status);
 
-        // 6. 비밀번호를 제외한 사용자 정보 반환
+        // 6. 프로필 이미지 ID 조회
+        UUID profileId = user.getProfile() == null
+                ? null
+                : user.getProfile().getId();
+
+        // 7. 비밀번호를 제외한 사용자 정보 반환
         return new UserDto(
                 user.getId(),
                 user.getCreatedAt(),
                 user.getUpdatedAt(),
                 user.getUsername(),
                 user.getEmail(),
-                user.getProfileImageId(),
+                profileId,
                 status.isOnline()
         );
     }
