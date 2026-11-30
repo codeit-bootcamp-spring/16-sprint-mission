@@ -1,77 +1,34 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.Getter;
 
-import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Getter
-public class Channel extends UpdatableEntity {
-    private final Set<UUID> users;
-    private final ChannelType type;
-
+public class Channel extends BaseUpdatableEntity {
+    private ChannelType type;
     private String name;
     private String description;
 
     public Channel(String name, String description, ChannelType type) {
-        super();
-        this.updatedAt = this.getCreatedAt();
         this.name = name;
         this.description = description;
         this.type = type;
-        this.users = new HashSet<>();
     }
 
-    public Channel(List<UUID> memberIds, ChannelType type) {
-        super();
+    public Channel(ChannelType type) {
         if (type != ChannelType.PRIVATE) throw new IllegalArgumentException("비공개 채널만 이름과 설명을 생략할 수 있습니다.");
-        this.updatedAt = this.getCreatedAt();
         this.type = type;
-        this.users = new HashSet<>(memberIds);
     }
 
-    public Channel update(String newName, String newDescription) {
-        boolean updated = false;
+    public void update(String newName, String newDescription) {
         if (newName != null && !newName.equals(this.name)) {
             this.name = newName;
-            updated = true;
         }
 
         if (newDescription != null && !newDescription.equals(this.description)) {
             this.description = newDescription;
-            updated = true;
         }
-
-        if (updated) {
-            this.update();
-        }
-
-        return this;
-    }
-
-    public void addUser(UUID userId) {
-        this.users.add(userId);
-        this.update();
-    }
-
-    public void removeUser(UUID userId) {
-        this.users.remove(userId);
-        this.update();
-    }
-
-    public List<UUID> getUsers() {
-        return List.copyOf(this.users);
-    }
-
-    @Override
-    public String toString() {
-        String userStr = this.users
-                .stream()
-                .map(uuid -> uuid.toString().substring(0, 4))
-                .collect(Collectors.joining(", "));
-        return "이름: %s, id: %s, 가입 사용자 (id): [ %s ]".formatted(
-                this.name,
-                this.getId().toString().substring(0, 4), userStr);
     }
 }

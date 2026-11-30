@@ -1,62 +1,27 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.Getter;
 
-import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
-public class Message extends UpdatableEntity {
-    private final UUID authorId;
-    private final UUID channelId;
-    private final List<UUID> attachmentIds;
+public class Message extends BaseUpdatableEntity {
+    private User author;
+    private Channel channel;
     private String content;
+    private List<BinaryContent> attachments;
 
-    public Message(UUID authorId, String content, UUID channelId) {
-        super();
-        this.updatedAt = this.getCreatedAt();
-        this.authorId = authorId;
+    public Message(User author, Channel channel, String content, List<BinaryContent> attachments) {
+        this.author = author;
         this.content = content;
-        this.channelId = channelId;
-        this.attachmentIds = new ArrayList<>();
+        this.channel = channel;
+        this.attachments = attachments;
     }
 
-    public Message update(String newContent) {
-        boolean updated = false;
+    public void update(String newContent) {
         if (newContent != null && !newContent.equals(this.content)) {
             this.content = newContent;
-            updated = true;
         }
-
-        if (updated) {
-            this.update();
-        }
-
-        return this;
-    }
-
-    public void addAttachment(UUID attachmentId) {
-        this.attachmentIds.add(attachmentId);
-        this.update();
-    }
-
-    public void removeAttachment(UUID attachmentId) {
-        this.attachmentIds.remove(attachmentId);
-        this.update();
-    }
-
-    public List<UUID> getAttachmentIds() {
-        return List.copyOf(this.attachmentIds);
-    }
-    
-    @Override
-    public String toString() {
-        return "id: %s, 보낸 사람 (id): %s, 내용: %s, 채널 (id): %s".formatted(
-                this.getId().toString().substring(0, 4),
-                this.authorId.toString().substring(0, 4),
-                this.content,
-                this.channelId.toString().substring(0, 4));
     }
 }

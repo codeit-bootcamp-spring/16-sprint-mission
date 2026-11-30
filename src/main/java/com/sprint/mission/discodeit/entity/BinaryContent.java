@@ -1,19 +1,18 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import lombok.Getter;
 
 @Getter
 public class BinaryContent extends BaseEntity {
-    private final String fileName;
-    private final byte[] content;
-    private final Long size;
-    private final String contentType;
+    private String fileName;
+    private byte[] bytes;
+    private Long size;
+    private String contentType;
 
-    public BinaryContent(String fileName, byte[] content, Long size, String contentType) {
-        super();
-
+    public BinaryContent(String fileName, byte[] bytes, Long size, String contentType) {
         this.fileName = fileName;
-        this.content = content;
+        this.bytes = bytes;
         this.size = size;
         this.contentType = contentType;
     }
