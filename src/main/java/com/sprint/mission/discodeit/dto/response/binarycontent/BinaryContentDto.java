@@ -8,15 +8,6 @@ public record BinaryContentDto(
         Instant createdAt,
         String fileName,
         long size,
-        String contentType,
-        byte[] bytes
+        String contentType
 ) {
-    public BinaryContentDto {
-        bytes = bytes.clone();
-    }
-
-    @Override
-    public byte[] bytes() {
-        return bytes.clone();
-    }
 }
