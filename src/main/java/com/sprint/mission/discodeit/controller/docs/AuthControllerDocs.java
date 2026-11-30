@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller.docs;
 
 import com.sprint.mission.discodeit.dto.auth.AuthUserRequest;
-import com.sprint.mission.discodeit.dto.auth.AuthUserResponse;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -39,5 +39,5 @@ public interface AuthControllerDocs {
             ),
     })
     @RequestMapping(value = "/login", method = RequestMethod.POST)
-    ResponseEntity<AuthUserResponse> login(@Valid @RequestBody AuthUserRequest userRequest);
+    ResponseEntity<UserDto> login(@Valid @RequestBody AuthUserRequest userRequest);
 }
