@@ -1,6 +1,5 @@
-package com.sprint.mission.discodeit.dto.user;
+package com.sprint.mission.discodeit.dto;
 
-import com.sprint.mission.discodeit.dto.binaryContent.BinaryContentDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.UUID;
