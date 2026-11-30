@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
-import java.io.Serial;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -12,8 +12,6 @@ public class Message extends BaseUpdatableEntity {
   private final UUID channelId; // 채널ID를 속성으로 삼아야 채널 검증 가능
   private String content;
   private final List<UUID> attachmentIds;
-
-  @Serial private static final long serialVersionUID = 1L;
 
   public Message(UUID authorId, UUID channelId, String content, List<UUID> attachmentIds) {
     super();

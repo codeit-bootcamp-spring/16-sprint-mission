@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
-import java.io.Serial;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
@@ -10,8 +10,6 @@ public class ReadStatus extends BaseUpdatableEntity {
   private final UUID userId;
   private final UUID channelId;
   private Instant lastReadAt;
-
-  @Serial private static final long serialVersionUID = 1L;
 
   public ReadStatus(UUID userId, UUID channelId, Instant lastReadAt) {
     super();

@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
-import java.io.Serial;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import java.util.*;
 import lombok.Getter;
 
@@ -12,8 +12,6 @@ public class User extends BaseUpdatableEntity {
   private UUID profileId;
   private final Set<UUID> channels = new HashSet<>();
   private final List<UUID> messages = new ArrayList<>();
-
-  @Serial private static final long serialVersionUID = 1L;
 
   public User(String username, String email, String password, UUID profileId) {
     super();

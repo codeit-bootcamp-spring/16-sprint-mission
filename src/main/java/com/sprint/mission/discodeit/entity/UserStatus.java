@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
-import java.io.Serial;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -12,8 +12,6 @@ public class UserStatus extends BaseUpdatableEntity {
   private Instant lastActiveAt;
 
   private static final Duration ONLINE_THRESHOLD = Duration.ofMinutes(5);
-
-  @Serial private static final long serialVersionUID = 1L;
 
   public UserStatus(UUID userId, Instant lastActiveAt) {
     super();
