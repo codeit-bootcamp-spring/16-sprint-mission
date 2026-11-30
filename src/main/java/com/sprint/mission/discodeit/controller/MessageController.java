@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.response.message.MessageDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import com.sprint.mission.discodeit.service.MessageService;
@@ -111,7 +112,7 @@ public class MessageController {
     // 특정 채널의 메시지 목록 조회
     @Operation(
             summary = "채널별 메시지 목록 조회",
-            description = "지정한 채널에 등록된 메시지 목록을 조회합니다."
+            description = "지정한 채널의 메시지를 최신순으로 페이지 단위 조회합니다."
     )
     @ApiResponses({
             @ApiResponse(
@@ -120,23 +121,29 @@ public class MessageController {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "채널 ID 형식이 올바르지 않음",
+                    description = "채널 ID 또는 페이지 번호가 올바르지 않음",
                     content = @Content(
                             schema = @Schema(implementation = ErrorResponse.class)
                     )
             )
     })
     @GetMapping
-    public ResponseEntity<List<MessageDto>> findAllByChannelId(
+    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
             @Parameter(
                     description = "메시지를 조회할 채널 ID (UUID)",
                     required = true,
                     example = "4fd2e346-ad09-41cd-a879-336ed7915f46"
             )
-            @RequestParam UUID channelId
+            @RequestParam UUID channelId,
+
+            @Parameter(
+                    description = "조회할 페이지 번호 (0부터 시작)",
+                    example = "0"
+            )
+            @RequestParam(defaultValue = "0") int page
     ) {
         return ResponseEntity.ok(
-                messageService.findAllByChannelId(channelId)
+                messageService.findAllByChannelId(channelId, page)
         );
     }
 

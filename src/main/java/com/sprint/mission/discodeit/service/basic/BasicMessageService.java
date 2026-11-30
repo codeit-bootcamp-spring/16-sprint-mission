@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.response.message.MessageDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
@@ -11,6 +12,7 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.UserNotFoundException;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -21,6 +23,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,11 +35,14 @@ import org.springframework.web.multipart.MultipartFile;
 @Transactional
 public class BasicMessageService implements MessageService {
 
+    private static final int PAGE_SIZE = 50;
+
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentService binaryContentService;
+    private final PageResponseMapper pageResponseMapper;
 
     @Override
     public MessageDto create(MessageCreateRequest request) {
@@ -123,15 +131,32 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MessageDto> findAllByChannelId(UUID channelId) {
+    public PageResponse<MessageDto> findAllByChannelId(
+            UUID channelId,
+            int page
+    ) {
         if (channelId == null) {
             throw new IllegalArgumentException("채널 ID는 필수입니다.");
         }
 
-        return messageRepository.findAllByChannel_Id(channelId)
-                .stream()
-                .map(this::toDto)
-                .toList();
+        if (page < 0) {
+            throw new IllegalArgumentException("페이지 번호는 0 이상이어야 합니다.");
+        }
+
+        PageRequest pageRequest = PageRequest.of(
+                page,
+                PAGE_SIZE,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Slice<Message> messages = messageRepository.findAllByChannel_Id(
+                channelId,
+                pageRequest
+        );
+
+        Slice<MessageDto> messageDtos = messages.map(this::toDto);
+
+        return pageResponseMapper.toDto(messageDtos);
     }
 
     @Override
