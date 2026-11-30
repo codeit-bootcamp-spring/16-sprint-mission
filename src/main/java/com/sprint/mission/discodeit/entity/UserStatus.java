@@ -1,29 +1,37 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
-import java.io.Serial;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
+@Entity
+@NoArgsConstructor
 @Getter
-public class UserStatus extends BaseEntity {
-
-    @Serial
-    private static final long serialVersionUID = 2L;
+@Table(name = "user_statuses")
+public class UserStatus extends BaseUpdatableEntity {
 
     private static final Duration ONLINE_THRESHOLD = Duration.ofMinutes(5);
 
-    private final UUID userId;
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+
+    @Column(nullable = false)
     private Instant lastActiveAt;
 
-    public UserStatus(UUID userId) {
-        super();
+    public UserStatus(User user) {
+        Validation.validateNull(user, "user");
 
-        Validation.validateNull(userId, "userId");
-
-        this.userId = userId;
+        this.user = user;
         this.lastActiveAt = Instant.now();
     }
 

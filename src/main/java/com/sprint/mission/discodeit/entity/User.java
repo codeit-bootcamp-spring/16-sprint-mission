@@ -1,24 +1,43 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.io.Serial;
-import java.util.UUID;
-
+@Entity
+@NoArgsConstructor
 @Getter
-public class User extends BaseEntity {
+@Table(name = "users")
+public class User extends BaseUpdatableEntity {
 
-    @Serial
-    private static final long serialVersionUID = 2L;
-
+    @Column(nullable = false, length = 50, unique = true)
     private String username;
-    private String password;
+
+    @Column(nullable = false, length = 100)
     private String email;
-    private UUID profileId;
+
+    @Column(nullable = false, length = 60)
+    private String password;
+
+    @OneToOne
+    @JoinColumn(name = "profile_id", unique = true)
+    private BinaryContent profile;
+
+    @OneToOne(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private UserStatus status;
 
     public User(String username, String password, String email) {
-        super();
-
         Validation.validateWhitespace(username, "username");
         Validation.validateWhitespace(password, "password");
         if (email != null) {
@@ -29,16 +48,19 @@ public class User extends BaseEntity {
         this.username = username;
         this.password = password;
         this.email = email;
+        this.status = new UserStatus(this);
     }
 
     public void changeUsername(String username) {
         Validation.validateWhitespace(username, "username");
+
         this.username = username;
         super.update();
     }
 
     public void changePassword(String password) {
         Validation.validateWhitespace(password, "password");
+
         this.password = password;
         super.update();
     }
@@ -46,13 +68,15 @@ public class User extends BaseEntity {
     public void changeEmail(String email) {
         Validation.validateWhitespace(email, "email");
         Validation.validateEmailRegex(email);
+
         this.email = email;
         super.update();
     }
 
-    public void changeProfileId(UUID profileId) {
-        Validation.validateNull(profileId, "profileId");
-        this.profileId = profileId;
+    public void changeProfile(BinaryContent profile) {
+        Validation.validateNull(profile, "profile");
+
+        this.profile = profile;
         super.update();
     }
 
@@ -63,9 +87,9 @@ public class User extends BaseEntity {
         }
     }
 
-    public void deleteProfileId() {
-        if (this.profileId != null) {
-            this.profileId = null;
+    public void deleteProfile() {
+        if (this.profile != null) {
+            this.profile = null;
             super.update();
         }
     }

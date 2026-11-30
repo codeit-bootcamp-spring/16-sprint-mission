@@ -1,31 +1,33 @@
-package com.sprint.mission.discodeit.entity;
+package com.sprint.mission.discodeit.entity.base;
 
+import org.springframework.data.annotation.CreatedDate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
 import lombok.Getter;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
 @Getter
-public class BaseEntity implements Serializable {
+@MappedSuperclass
+public abstract class BaseEntity {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private final UUID id;
+
+    @CreatedDate
+    @Column(nullable = false)
     private final Instant createdAt;
-    private Instant updatedAt;
 
     public BaseEntity() {
         this.id = UUID.randomUUID();
         this.createdAt = Instant.now();
-        updatedAt = this.createdAt;
-    }
-
-    public void update() {
-        this.updatedAt = Instant.now();
     }
 
     @Override

@@ -1,26 +1,33 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.io.Serial;
-
+@Entity
+@NoArgsConstructor
 @Getter
-public class Channel extends BaseEntity {
+@Table(name = "channels")
+public class Channel extends BaseUpdatableEntity {
 
-    @Serial
-    private static final long serialVersionUID = 2L;
+    @Column(nullable = false, length = 10)
+    private ChannelType type;
 
+    @Column(length = 100)
     private String name;
+
+    @Column(length = 500)
     private String description;
-    private final ChannelType type;
 
     public Channel(
             ChannelType type,
             String name,
             String description
     ) {
-        super();
-
         Validation.validateNull(type, "type");
 
         if (type == ChannelType.PUBLIC) {
@@ -39,7 +46,6 @@ public class Channel extends BaseEntity {
         Validation.validateBlank(name, "name");
 
         this.name = name;
-
         super.update();
     }
 
