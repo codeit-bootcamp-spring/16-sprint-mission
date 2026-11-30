@@ -55,7 +55,10 @@ CREATE TABLE channels (
                           updated_at TIMESTAMPTZ,
                           name VARCHAR(100),
                           description VARCHAR(500),
-                          type channel_type NOT NULL
+                          type VARCHAR(10) NOT NULL,
+
+                          CONSTRAINT ck_channels_type
+                              CHECK (type IN ('PUBLIC', 'PRIVATE'))
 );
 
 
@@ -138,6 +141,9 @@ CREATE TABLE message_attachments (
 
                                      CONSTRAINT pk_message_attachments
                                          PRIMARY KEY (message_id, attachment_id),
+
+                                     CONSTRAINT uk_message_attachments_attachment
+                                         UNIQUE (attachment_id),
 
                                      CONSTRAINT fk_message_attachments_message
                                          FOREIGN KEY (message_id)
