@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.entity.base;
 
 import lombok.Getter;
+import org.springframework.data.annotation.CreatedDate;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -9,7 +10,8 @@ import java.util.UUID;
 public abstract class BaseEntity {
 
     private final UUID id;
-    private final Instant createdAt;
+    @CreatedDate
+    private Instant createdAt;
 
     protected BaseEntity() {
         this(UUID.randomUUID(), Instant.now());
