@@ -1,26 +1,38 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
-
-import java.io.Serializable;
-import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "messages")
+@NoArgsConstructor
 @Getter
 public class Message extends BaseUpdatableEntity {
-
+  @Column(nullable = true)
   private String content;
-  //
-  private final UUID channelId;
-  private final UUID authorId;
-  private final List<UUID> attachmentIds;
+  @ManyToOne
+  @JoinColumn(name = "channel_id", nullable = false)
+  private Channel channel;
+  @ManyToOne
+  @JoinColumn(name = "author_id", nullable = true)
+  private User author;
+  @OneToMany
+  @JoinColumn(name = "message_id", nullable = false)
+  private List<BinaryContent> attachments;
 
-  public Message(String content, UUID channelId, UUID authorId, List<UUID> attachmentIds) {
+  public Message(List<BinaryContent> attachments, User author, Channel channel, String content) {
+    this.attachments = attachments;
+    this.author = author;
+    this.channel = channel;
     this.content = content;
-    this.channelId = channelId;
-    this.authorId = authorId;
-    this.attachmentIds = attachmentIds;
   }
 
   public void update(String newContent) {
@@ -31,7 +43,7 @@ public class Message extends BaseUpdatableEntity {
     }
 
     if (anyValueUpdated) {
-        updateUpdatedAt();
+      updateUpdatedAt();
     }
   }
 }

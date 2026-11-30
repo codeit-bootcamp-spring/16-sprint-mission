@@ -1,22 +1,35 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
-
-import java.io.Serializable;
 import java.time.Instant;
-import java.util.UUID;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "read_statuses")
 @Getter
+@NoArgsConstructor
 public class ReadStatus extends BaseUpdatableEntity {
+  @ManyToOne
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
 
-  private UUID userId;
-  private UUID channelId;
+  @ManyToOne
+  @JoinColumn(name = "channel_id", nullable = false)
+  private Channel channel;
+
+  @Column(nullable = false)
   private Instant lastReadAt;
 
-  public ReadStatus(UUID userId, UUID channelId, Instant lastReadAt) {
-    this.userId = userId;
-    this.channelId = channelId;
+  public ReadStatus(Channel channel, Instant lastReadAt, User user) {
+    this.channel = channel;
     this.lastReadAt = lastReadAt;
+    this.user = user;
   }
 
   public void update(Instant newLastReadAt) {
@@ -27,7 +40,7 @@ public class ReadStatus extends BaseUpdatableEntity {
     }
 
     if (anyValueUpdated) {
-        updateUpdatedAt();
+      updateUpdatedAt();
     }
   }
 }
