@@ -1,12 +1,14 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.channel.*;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.*;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.channel.InvalidChannelUpdateRequestException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelModificationNotAllowedException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class BasicChannelService implements ChannelService {
     private final MessageRepository messageRepository;
     private final ReadStatusRepository readStatusRepository;
     private final ChannelMapper channelMapper;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
@@ -78,6 +81,7 @@ public class BasicChannelService implements ChannelService {
                         ));
     }
 
+    /*
     @Override
     @Transactional(readOnly = true)
     public ChannelDtos findAllByUserId(UUID userId) {
@@ -112,6 +116,64 @@ public class BasicChannelService implements ChannelService {
         privateChannelResponses.addAll(publicChannelResponses);
 
         return new ChannelDtos(privateChannelResponses);
+    }
+     */
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChannelDtos findAllByUserId(UUID userId) {
+        if (!this.userRepository.existsById(userId)) {
+            throw new UserNotFoundException(
+                    "ID가 " + userId + "인 사용자를 찾을 수 없습니다."
+            );
+        }
+
+        List<Channel> channels = this.channelRepository.findVisibleChannelsByUserId(userId);
+        if (channels.isEmpty()) {
+            return new ChannelDtos(List.of());
+        }
+
+        List<UUID> channelIds = channels.stream()
+                .map(Channel::getId)
+                .toList();
+
+        List<Object[]> participantRows =
+                this.readStatusRepository.findParticipantsByChannelIds(channelIds);
+
+        Set<UUID> participantIds = participantRows.stream()
+                .map(row -> (UUID) row[1])
+                .collect(Collectors.toSet());
+
+        Map<UUID, UserDto> participantsById = participantIds.isEmpty()
+                ? Map.of()
+                : this.userRepository.findAllByIdIn(participantIds).stream()
+                .collect(Collectors.toMap(User::getId, this.userMapper::toDto));
+
+        Map<UUID, List<UserDto>> participantsByChannelId = new HashMap<>();
+        for (Object[] row : participantRows) {
+            UUID channelId = (UUID) row[0];
+            UserDto participant = participantsById.get((UUID) row[1]);
+
+            if (participant != null) {
+                participantsByChannelId.computeIfAbsent(channelId, id -> new ArrayList<>())
+                        .add(participant);
+            }
+        }
+
+        Map<UUID, Instant> lastMessageAtByChannelId = new HashMap<>();
+        for (Object[] row : this.messageRepository.findLastMessageAtByChannelIds(channelIds)) {
+            lastMessageAtByChannelId.put((UUID) row[0], (Instant) row[1]);
+        }
+
+        List<ChannelDto> channelDtos = channels.stream()
+                .map(channel -> this.channelMapper.toDto(
+                        channel,
+                        participantsByChannelId.getOrDefault(channel.getId(), List.of()),
+                        lastMessageAtByChannelId.get(channel.getId())
+                ))
+                .toList();
+
+        return new ChannelDtos(channelDtos);
     }
 
     @Override
