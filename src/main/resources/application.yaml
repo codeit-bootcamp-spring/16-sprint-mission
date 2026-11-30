@@ -5,12 +5,25 @@ spring:
     multipart:
       maxFileSize: 10MB # 파일 하나의 최대 크기
       maxRequestSize: 30MB  # 한 번에 최대 업로드 가능 용량
+  datasource:
+    url: jdbc:postgresql://localhost:5432/codeitpractice # 미리 만들어 둔 학습용 DB.
+    username: myuser
+    password: mypassword
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create # 시작 시 기존 테이블을 재생성한다. 기존 데이터가 삭제되는 학습 설정이다.
+    show-sql: true # 객체 조작이 어떤 SQL로 바뀌는지 확인한다.
+    properties:
+      hibernate:
+        format_sql: true
+    defer-datasource-initialization: true # SQL을 수동 활성화했을 때 엔티티 테이블 생성 후 실행한다.
+  sql:
+    init:
+      mode: always # api 단원의 MemberDataRunner를 기본 사용한다. data.sql은 PostgreSQL 수업 참고용이다.
+      data-locations: classpath:data.sql
+      continue-on-error: false # SQL을 수동 실행할 경우 초기화 실패를 감추지 않는다.
 
-
-discodeit:
-  repository:
-    type: file   # jcf | file
-    file-directory: .discodeit
 
 server:
   port: ${PORT:8080}
