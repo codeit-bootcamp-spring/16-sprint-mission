@@ -14,11 +14,11 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
-    show-sql: true
+      ddl-auto: validate # Entity와 테이블 비교 후 일치 시 실행
+    show-sql: true # 실행되는 SQL문 출력
     properties:
       hibernate:
-        format_sql: true
+        format_sql: true # SQL문 정렬
 
 discodeit:
   repository:
