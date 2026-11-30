@@ -23,7 +23,8 @@ public class User extends BaseUpdatableEntity {
   @JoinColumn(name = "profile_id")
   private BinaryContent profile;
 
-  @OneToOne(mappedBy = "user")
+  @OneToOne
+  @JoinColumn(name = "user_status_id")
   private UserStatus userStatus;
 
   public User(String username, String email, String password, BinaryContent profile) {
