@@ -35,16 +35,16 @@ public class BasicReadStatusService implements ReadStatusService {
       throw new NoSuchElementException("Channel with id " + channelId + " does not exist");
     }
 
-    boolean exists = readStatusRepository.findAllByUserId(userId).stream()
-        .anyMatch(readStatus -> readStatus.getChannelId().equals(channelId));
-    if (exists) {
-      throw new IllegalArgumentException(
-          "ReadStatus with userId " + userId + " and channelId " + channelId + " already exists");
-    }
-
-    Instant lastReadAt = request.lastReadAt();
-    ReadStatus readStatus = new ReadStatus(userId, channelId, lastReadAt);
-    return readStatusRepository.save(readStatus);
+    return readStatusRepository.findAllByUserId(userId).stream()
+        .filter(readStatus -> readStatus.getChannelId().equals(channelId))
+        .findFirst()
+        .orElseGet(
+            () -> {
+              Instant lastReadAt = request.lastReadAt();
+              ReadStatus readStatus = new ReadStatus(userId, channelId, lastReadAt);
+              return readStatusRepository.save(readStatus);
+            }
+        );
   }
 
   @Override
