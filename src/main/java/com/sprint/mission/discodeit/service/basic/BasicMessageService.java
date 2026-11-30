@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -141,7 +142,9 @@ public class BasicMessageService implements MessageService {
     public List<MessageDto> readAllMessage() {
 
         // 전체 메시지 목록 조회 및 DTO 변환
+        // 전체 메시지를 조회하고 생성 시간 기준 오름차순으로 정렬한다.
         return messageRepository.findAll().stream()
+                .sorted(Comparator.comparing(Message::getCreatedAt))
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
@@ -154,7 +157,9 @@ public class BasicMessageService implements MessageService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("채널을 찾을 수 없습니다."));
 
+        // 채널의 메시지를 조회하고 생성 시간 기준 오름차순으로 정렬한다.
         return messageRepository.findAllByChannelId(channelId).stream()
+                .sorted(Comparator.comparing(Message::getCreatedAt))
                 .map(this::toDto)
                 .toList();
     }
