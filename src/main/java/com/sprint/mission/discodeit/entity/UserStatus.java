@@ -1,37 +1,40 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
+@Entity
+@NoArgsConstructor
 @Getter
-public class UserStatus implements Serializable {
-
-    private static final long serialVersionUID = 1L;
+@Setter
+@Table(name = "user_statuses")
+public class UserStatus extends BaseUpdatableEntity {
     private static final Duration ONLINE_THRESHOLD = Duration.ofMinutes(5);
 
-    private UUID id;
-    private Instant createdAt;
-    private Instant updatedAt;
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
-    private UUID userId;
-    private Instant lastActiveAt;
+    @Column(nullable = false)
+    private Instant lastActiveAt = Instant.now();
 
-    public UserStatus(UUID userId) {
-        this.id = UUID.randomUUID();
-        this.userId = userId;
-        this.lastActiveAt = Instant.now();
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
+    // 연관 관계 편의 메서드
+    public void addUser(User user) {
+        this.user = user;
+        if (user.getUserStatus() != this) {
+            user.setUserStatus(this);
+        }
     }
 
     public void update(Instant lastActiveAt) {
         if (lastActiveAt != null && !lastActiveAt.equals(this.lastActiveAt)) {
             this.lastActiveAt = lastActiveAt;
-            this.updatedAt = Instant.now();
         }
     }
 

@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: dev
   application:
     name: 16-sprint-mission3
   mvc:
