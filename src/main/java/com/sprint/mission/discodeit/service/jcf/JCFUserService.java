@@ -72,7 +72,7 @@ public class JCFUserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getPassword(),
-                existingUser.getProfileId()
+                existingUser.getProfile()
         );
     }
 

@@ -40,13 +40,13 @@ class ChannelDeletionBatchTest {
         for (int i = 0; i < 10; i++) {
             var file = new BinaryContent("test.png", "image/png", new byte[]{1});
             files.save(file);
-            var message = new Message("test", UUID.randomUUID(), channel.getId(), List.of(file.getId()));
+            var message = new Message("test", null, channel, List.of(file));
             messages.save(message);
             channel.updateLastMessageAt(message.getCreatedAt());
             messageIds.add(message.getId());
             fileIds.add(file.getId());
         }
-        var unrelated = new Message("other channel", UUID.randomUUID(), UUID.randomUUID());
+        var unrelated = new Message("other channel", null, new Channel("other", "test"));
         messages.save(unrelated);
         var service = channelService(messages, channels, files);
         clearInvocations(messages);
@@ -67,9 +67,9 @@ class ChannelDeletionBatchTest {
         var files = mock(BinaryContentRepository.class);
         var channel = new Channel("test", "test");
         channels.save(channel);
-        var first = new Message("older", UUID.randomUUID(), channel.getId());
-        var file = UUID.randomUUID();
-        var second = new Message("newer", UUID.randomUUID(), channel.getId(), List.of(file));
+        var first = new Message("older", null, channel);
+        var file = new BinaryContent("test.txt", "text/plain", new byte[0]);
+        var second = new Message("newer", null, channel, List.of(file));
         var createdAt = BaseEntity.class.getDeclaredField("createdAt");
         createdAt.setAccessible(true);
         createdAt.set(first, Instant.parse("2026-11-29T00:00:00Z"));
@@ -77,7 +77,7 @@ class ChannelDeletionBatchTest {
         messages.save(first);
         messages.save(second);
         channel.updateLastMessageAt(second.getCreatedAt());
-        when(files.deleteById(file)).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
+        when(files.deleteById(file.getId())).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
         var service = channelService(messages, channels, files);
         clearInvocations(messages);
 
@@ -93,7 +93,7 @@ class ChannelDeletionBatchTest {
         assertFalse(channels.existsById(channel.getId()));
         assertFalse(messages.existsById(first.getId()));
         assertFalse(messages.existsById(second.getId()));
-        verify(files, times(2)).deleteById(file);
+        verify(files, times(2)).deleteById(file.getId());
     }
 
     @Test
@@ -107,7 +107,7 @@ class ChannelDeletionBatchTest {
         var createdAt = BaseEntity.class.getDeclaredField("createdAt");
         createdAt.setAccessible(true);
         for (int i = 0; i < 10; i++) {
-            var message = new Message("same timestamp", UUID.randomUUID(), channel.getId());
+            var message = new Message("same timestamp", null, channel);
             createdAt.set(message, timestamp);
             messages.save(message);
         }

@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -23,6 +24,8 @@ import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -67,27 +70,24 @@ public class BasicChannelService implements ChannelService {
                 throw new IllegalArgumentException("비공개 채널에는 참여자가 필요합니다.");
             }
 
-            for (UUID participantUserId : request.participantUserIds()) {
+            List<User> participants = new ArrayList<>();
+            for (UUID participantUserId : new LinkedHashSet<>(request.participantUserIds())) {
                 if (participantUserId == null) {
                     throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
                 }
-                if (!userRepository.existsById(participantUserId)) {
-                    throw new IllegalArgumentException(
-                            "참여자를 찾을 수 없습니다: " + participantUserId
-                    );
-                }
+                User participant = userRepository.findById(participantUserId)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "참여자를 찾을 수 없습니다: " + participantUserId));
+                participants.add(participant);
             }
 
             Channel channel = new Channel(ChannelType.PRIVATE, null, null);
             saveChannel(channel);
 
-            // 같은 사용자가 요청 목록에 중복되어도 ReadStatus는 한 번만 만듭니다.
             Instant createdAt = Instant.now();
-            request.participantUserIds().stream()
-                    .distinct()
-                    .forEach(userId -> readStatusRepository.save(
-                            new ReadStatus(userId, channel.getId(), createdAt)
-                    ));
+            for (User participant : participants) {
+                readStatusRepository.save(new ReadStatus(participant, channel, createdAt));
+            }
 
             return toDto(channel);
         }

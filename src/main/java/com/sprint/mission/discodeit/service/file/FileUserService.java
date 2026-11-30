@@ -83,7 +83,7 @@ public class FileUserService {
                 user.getUsername(),
                 user.getEmail(),
                 user.getPassword(),
-                existingUser.getProfileId()
+                existingUser.getProfile()
         );
         write(fileFor(id), existingUser);
     }

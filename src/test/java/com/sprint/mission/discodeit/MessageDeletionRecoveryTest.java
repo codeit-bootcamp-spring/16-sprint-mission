@@ -27,12 +27,12 @@ class MessageDeletionRecoveryTest {
         var files = mock(BinaryContentRepository.class);
         Channel channel = new Channel("test", "test");
         channels.save(channel);
-        UUID file = UUID.randomUUID();
-        Message message = new Message("test", UUID.randomUUID(), channel.getId(), List.of(file));
+        var file = new BinaryContent("test.txt", "text/plain", new byte[0]);
+        Message message = new Message("test", null, channel, List.of(file));
         messages.save(message);
         channel.updateLastMessageAt(message.getCreatedAt());
         var service = service(messages, channels, files);
-        when(files.deleteById(file)).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
+        when(files.deleteById(file.getId())).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
 
         assertThrows(IllegalStateException.class, () -> service.delete(message.getId()));
         assertTrue(messages.findById(message.getId()).orElseThrow().isDeletionPending());
@@ -42,7 +42,7 @@ class MessageDeletionRecoveryTest {
 
         service.delete(message.getId());
         assertFalse(messages.existsById(message.getId()));
-        verify(files, times(2)).deleteById(file);
+        verify(files, times(2)).deleteById(file.getId());
     }
 
     @Test
@@ -51,12 +51,12 @@ class MessageDeletionRecoveryTest {
         var messages = new FileMessageRepository(path);
         var channels = new JCFChannelRepository();
         var files = mock(BinaryContentRepository.class);
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        Message message = new Message("test", UUID.randomUUID(), UUID.randomUUID(), List.of(first, second));
+        var first = new BinaryContent("first.txt", "text/plain", new byte[0]);
+        var second = new BinaryContent("second.txt", "text/plain", new byte[0]);
+        Message message = new Message("test", null, new Channel("other", "test"), List.of(first, second));
         messages.save(message);
-        when(files.deleteById(first)).thenReturn(true, false);
-        when(files.deleteById(second)).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
+        when(files.deleteById(first.getId())).thenReturn(true, false);
+        when(files.deleteById(second.getId())).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
         assertThrows(IllegalStateException.class, () -> service(messages, channels, files).delete(message.getId()));
 
         var reloaded = new FileMessageRepository(path);
@@ -64,8 +64,8 @@ class MessageDeletionRecoveryTest {
         service(reloaded, channels, files).retryPendingDeletions();
 
         assertFalse(reloaded.existsById(message.getId()));
-        verify(files, times(2)).deleteById(first);
-        verify(files, times(2)).deleteById(second);
+        verify(files, times(2)).deleteById(first.getId());
+        verify(files, times(2)).deleteById(second.getId());
     }
 
     @Test
@@ -75,7 +75,7 @@ class MessageDeletionRecoveryTest {
         var files = mock(BinaryContentRepository.class);
         Channel channel = new Channel("test", "test");
         channels.save(channel);
-        Message message = new Message("test", UUID.randomUUID(), channel.getId(), List.of(UUID.randomUUID()));
+        Message message = new Message("test", null, channel, List.of(new BinaryContent("test.txt", "text/plain", new byte[0])));
         messages.save(message);
         channel.updateLastMessageAt(message.getCreatedAt());
         doThrow(new IllegalStateException("save failed")).when(messages).save(message);
@@ -95,10 +95,10 @@ class MessageDeletionRecoveryTest {
         var users = mock(UserRepository.class);
         Channel channel = new Channel("test", "test");
         channels.save(channel);
-        UUID file = UUID.randomUUID();
-        Message message = new Message("test", UUID.randomUUID(), channel.getId(), List.of(file));
+        var file = new BinaryContent("test.txt", "text/plain", new byte[0]);
+        Message message = new Message("test", null, channel, List.of(file));
         messages.save(message);
-        when(files.deleteById(file)).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
+        when(files.deleteById(file.getId())).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
         var service = new BasicChannelService(channels, statuses, messages, users, service(messages, channels, files));
 
         assertThrows(IllegalStateException.class, () -> service.delete(channel.getId()));

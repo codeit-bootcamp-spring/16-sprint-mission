@@ -26,7 +26,8 @@ class ChannelListQueryTest {
         var binaries = mock(BinaryContentRepository.class);
         var users = mock(UserRepository.class);
         var service = new BasicChannelService(channels, statuses, messages, users, mock(MessageService.class));
-        UUID userId = UUID.randomUUID();
+        User user = new User("test", "test@example.com", "password");
+        UUID userId = user.getId();
         List<Channel> allChannels = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
             allChannels.add(new Channel("public-" + i, "test"));
@@ -35,10 +36,10 @@ class ChannelListQueryTest {
         Channel hidden = new Channel(ChannelType.PRIVATE, null, null);
         allChannels.add(joined);
         allChannels.add(hidden);
-        ReadStatus member = new ReadStatus(userId, joined.getId(), Instant.now());
-        Message first = new Message("first", userId, allChannels.get(0).getId());
-        Message second = new Message("second", userId, allChannels.get(0).getId());
-        Message unrelated = new Message("hidden", userId, hidden.getId());
+        ReadStatus member = new ReadStatus(user, joined, Instant.now());
+        Message first = new Message("first", null, allChannels.get(0));
+        Message second = new Message("second", null, allChannels.get(0));
+        Message unrelated = new Message("hidden", null, hidden);
         when(channels.findAll()).thenReturn(allChannels);
         when(statuses.findAll()).thenReturn(List.of(member));
         when(messages.findAll()).thenReturn(List.of(first, second, unrelated));
@@ -78,9 +79,9 @@ class ChannelListQueryTest {
     void messageDeletionStillRemovesEveryAttachment() {
         var messages = mock(MessageRepository.class);
         var binaries = mock(BinaryContentRepository.class);
-        UUID firstFile = UUID.randomUUID();
-        UUID secondFile = UUID.randomUUID();
-        Message message = new Message("test", UUID.randomUUID(), UUID.randomUUID(),
+        var firstFile = new BinaryContent("first.txt", "text/plain", new byte[0]);
+        var secondFile = new BinaryContent("second.txt", "text/plain", new byte[0]);
+        Message message = new Message("test", null, new Channel("other", "test"),
                 List.of(firstFile, secondFile));
         when(messages.findById(message.getId())).thenReturn(Optional.of(message));
         when(messages.deleteById(message.getId())).thenReturn(true);
@@ -89,7 +90,7 @@ class ChannelListQueryTest {
 
         service.delete(message.getId());
 
-        verify(binaries).deleteById(firstFile);
-        verify(binaries).deleteById(secondFile);
+        verify(binaries).deleteById(firstFile.getId());
+        verify(binaries).deleteById(secondFile.getId());
     }
 }

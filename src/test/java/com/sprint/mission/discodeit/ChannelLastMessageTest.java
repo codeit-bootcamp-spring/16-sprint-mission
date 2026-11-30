@@ -79,7 +79,7 @@ class ChannelLastMessageTest {
         empty.updateLastMessageAt(Instant.now());
         channels.save(channel);
         channels.save(empty);
-        Message message = new Message("existing message", user.getId(), channel.getId());
+        Message message = new Message("existing message", user, channel);
         messages.save(message);
 
         var service = channelService(channels, messages);

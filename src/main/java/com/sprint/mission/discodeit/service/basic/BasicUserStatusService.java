@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -30,7 +31,7 @@ public class BasicUserStatusService implements UserStatusService {
             throw new IllegalArgumentException("사용자 ID와 마지막 접속 시각은 필수입니다.");
         }
 
-        userRepository.findById(request.userId())
+        User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "사용자를 찾을 수 없습니다: " + request.userId()));
 
@@ -38,7 +39,7 @@ public class BasicUserStatusService implements UserStatusService {
             throw new IllegalArgumentException("해당 사용자의 상태가 이미 존재합니다.");
         }
 
-        UserStatus userStatus = new UserStatus(request.userId(), request.lastActiveAt());
+        UserStatus userStatus = new UserStatus(user, request.lastActiveAt());
         userStatusRepository.save(userStatus);
         return userStatus;
     }
@@ -85,9 +86,10 @@ public class BasicUserStatusService implements UserStatusService {
 
     @Override
     public void delete(UUID id) {
-        findById(id);
+        UserStatus status = findById(id);
         if (!userStatusRepository.deleteById(id)) {
             throw new IllegalArgumentException("사용자 상태를 찾을 수 없습니다: " + id);
         }
+        status.getUser().removeStatus(status);
     }
 }

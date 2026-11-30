@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -46,7 +47,7 @@ public class BasicMessageService implements MessageService {
                 throw new IllegalArgumentException("Message create request cannot be null.");
             }
 
-            userRepository.findById(request.authorId())
+            User author = userRepository.findById(request.authorId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Author with id " + request.authorId() + " not found"));
             Channel channel = channelRepository.findById(request.channelId())
@@ -61,7 +62,6 @@ public class BasicMessageService implements MessageService {
             }
 
             List<BinaryContent> attachments = new ArrayList<>();
-            List<UUID> attachmentIds = new ArrayList<>();
             for (BinaryContentCreateRequest attachmentRequest : request.attachments()) {
                 if (attachmentRequest == null) {
                     throw new IllegalArgumentException("Attachment request cannot be null.");
@@ -72,11 +72,10 @@ public class BasicMessageService implements MessageService {
                         attachmentRequest.data()
                 );
                 attachments.add(attachment);
-                attachmentIds.add(attachment.getId());
             }
 
             Message message = new Message(
-                    request.content(), request.authorId(), request.channelId(), attachmentIds
+                    request.content(), author, channel, attachments
             );
             if (messageRepository.existsById(message.getId())) {
                 throw new IllegalArgumentException("이미 등록된 ID입니다: " + message.getId());

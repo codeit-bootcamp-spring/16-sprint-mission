@@ -58,28 +58,27 @@ public class BasicUserService implements UserService {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        UUID profileId = null;
+        BinaryContent profile = null;
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            BinaryContent profile = new BinaryContent(
+            profile = new BinaryContent(
                     profileRequest.fileName(),
                     profileRequest.contentType(),
                     profileRequest.data()
             );
             binaryContentRepository.save(profile);
-            profileId = profile.getId();
         }
 
         User user = new User(
                 request.username(),
                 request.email(),
                 request.password(),
-                profileId
+                profile
         );
         userRepository.save(user);
 
-        UserStatus userStatus = new UserStatus(user.getId(), Instant.now());
+        UserStatus userStatus = new UserStatus(user, Instant.now());
         userStatusRepository.save(userStatus);
 
         return toDto(user);
@@ -150,21 +149,20 @@ public class BasicUserService implements UserService {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        UUID profileId = user.getProfileId();
-        UUID oldProfileId = profileId;
+        BinaryContent profile = user.getProfile();
+        UUID oldProfileId = user.getProfileId();
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            BinaryContent profile = new BinaryContent(
+            profile = new BinaryContent(
                     profileRequest.fileName(),
                     profileRequest.contentType(),
                     profileRequest.data()
             );
             binaryContentRepository.save(profile);
-            profileId = profile.getId();
         }
 
-        user.update(username, email, password, profileId);
+        user.update(username, email, password, profile);
         userRepository.save(user);
 
         if (profileRequest != null && oldProfileId != null) {
