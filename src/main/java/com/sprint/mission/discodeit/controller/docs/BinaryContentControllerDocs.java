@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.controller.docs;
 
-import com.sprint.mission.discodeit.dto.binaryContent.BinaryContentResponse;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,7 +29,7 @@ public interface BinaryContentControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<BinaryContentResponse>> findAllFilesByIds(@RequestParam("binaryContentIds") @NotNull List<@NotNull UUID> binaryContentIds);
+    ResponseEntity<List<BinaryContentDto>> findAllFilesByIds(@RequestParam("binaryContentIds") @NotNull List<@NotNull UUID> binaryContentIds);
 
     @Operation(summary = "첨부 파일 조회")
     @ApiResponses(value = {
@@ -46,5 +46,5 @@ public interface BinaryContentControllerDocs {
             )
     })
     @RequestMapping(value = "/{binaryContentId}", method = RequestMethod.GET)
-    ResponseEntity<BinaryContentResponse> findById(@Parameter(description = "첨부 파일 ID") @NotNull @PathVariable UUID binaryContentId);
+    ResponseEntity<BinaryContentDto> findById(@Parameter(description = "첨부 파일 ID") @NotNull @PathVariable UUID binaryContentId);
 }
