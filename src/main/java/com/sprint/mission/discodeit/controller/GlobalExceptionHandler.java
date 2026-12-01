@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -27,10 +28,17 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, e.getMessage(), request);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleUniqueConflict(
+            DataIntegrityViolationException e, HttpServletRequest request
+    ) {
+        return error(HttpStatus.CONFLICT, e.getMessage(), request);
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleConflict(
             IllegalStateException e, HttpServletRequest request) {
-        return error(HttpStatus.BAD_REQUEST, e.getMessage(), request);
+        return error(HttpStatus.CONFLICT, e.getMessage(), request);
     }
 
     @ExceptionHandler({IOException.class, UncheckedIOException.class})

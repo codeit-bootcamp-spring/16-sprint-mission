@@ -7,6 +7,10 @@ spring:
     hiddenmethod:
       filter:
         enabled: true # HTML 폼에서 _method 파라미터로 DELETE/PUT 요청을 보낼 수 있게 함
+  jpa:
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
   servlet:
     multipart:
       max-file-size: 10MB

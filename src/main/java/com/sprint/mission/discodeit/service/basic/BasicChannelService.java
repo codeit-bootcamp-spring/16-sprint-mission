@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -18,11 +19,11 @@ public class BasicChannelService implements ChannelService {
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
     private final MessageRepository messageRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final UserRepository userRepository;
     private final ChannelMapper channelMapper;
 
     @Override
+    @Transactional
     public ChannelDto.Response createPublicChannel(ChannelDto.Request request) {
         Channel channel = channelMapper.toEntity(request);
         channel.setType(ChannelType.PUBLIC);
@@ -58,22 +59,23 @@ public class BasicChannelService implements ChannelService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Channel find(UUID channelId) {
         return channelRepository.findById(channelId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 채널은 존재하지 않음"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ChannelDto.Response> findAllByUserId(UUID userId) {
         if (!userRepository.existsById(userId)) {
             throw new NoSuchElementException("해당 id의 회원이 없음");
         }
-        return channelRepository.findAllByUserId(userId).stream()
-                .map(this::toDto)
-                .toList();
+        return toDtos(channelRepository.findAllByUserId(userId));
     }
 
     @Override
+    @Transactional
     public ChannelDto.Response update(UUID channelId, ChannelDto.Request request) {
         Channel channel = find(channelId);
 
@@ -86,30 +88,44 @@ public class BasicChannelService implements ChannelService {
     }
 
     @Override
+    @Transactional // 메시지·첨부파일·채널 삭제를 한 번에 flush해야 함 (나눠지면 삭제된 메시지의 컬렉션이 남아 커밋 실패)
     public void delete(UUID channelId) {
         Channel channel = find(channelId);
 
-        // 메시지 → 첨부파일 → 채널 순으로 지워야 FK 위반이 없고 첨부파일도 남지 않음 (ReadStatus는 DB가 CASCADE로 삭제)
-        List<Message> messages = messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId);
-        List<BinaryContent> attachments = messages.stream()
-                .flatMap(message -> message.getAttachments().stream())
-                .toList();
-
-        messageRepository.deleteAll(messages);
-        binaryContentRepository.deleteAll(attachments);
+        // 메시지를 JPA로 지워야 첨부파일도 orphanRemoval로 함께 삭제됨 (DB CASCADE로는 첨부파일이 남음, ReadStatus는 DB가 CASCADE로 삭제)
+        messageRepository.deleteAll(messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId));
         channelRepository.delete(channel);
     }
 
     private ChannelDto.Response toDto(Channel channel) {
+        return toDtos(List.of(channel)).get(0);
+    }
+
+    // 채널마다 조회하지 않고, 참여자와 마지막 메시지 시각을 각각 한 번의 쿼리로 모아 온 뒤 채널 id로 나눠 붙임
+    private List<ChannelDto.Response> toDtos(List<Channel> channels) {
+        if (channels.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> channelIds = channels.stream().map(Channel::getId).toList();
         // 참여자 목록은 비공개 채널만 채움
-        List<User> participants = channel.getType() == ChannelType.PRIVATE
-                ? readStatusRepository.findAllByChannelId(channel.getId()).stream()
-                        .map(ReadStatus::getUser)
-                        .toList()
-                : List.of();
-        Instant lastMessageAt = messageRepository.findFirstByChannelIdOrderByCreatedAtDesc(channel.getId())
-                .map(Message::getCreatedAt)
-                .orElse(null);
-        return channelMapper.toDto(channel, participants, lastMessageAt);
+        List<UUID> privateChannelIds = channels.stream()
+                .filter(channel -> channel.getType() == ChannelType.PRIVATE)
+                .map(Channel::getId)
+                .toList();
+
+        Map<UUID, List<User>> participantsByChannelId = privateChannelIds.isEmpty()
+                ? Map.of()
+                : readStatusRepository.findAllWithUserByChannelIdIn(privateChannelIds).stream()
+                        .collect(Collectors.groupingBy(readStatus -> readStatus.getChannel().getId(),
+                                Collectors.mapping(ReadStatus::getUser, Collectors.toList())));
+        Map<UUID, Instant> lastMessageAtByChannelId = messageRepository.findLastMessageAtByChannelIdIn(channelIds).stream()
+                .collect(Collectors.toMap(MessageRepository.ChannelLastMessageAt::getChannelId,
+                        MessageRepository.ChannelLastMessageAt::getLastMessageAt));
+
+        return channels.stream()
+                .map(channel -> channelMapper.toDto(channel,
+                        participantsByChannelId.getOrDefault(channel.getId(), List.of()),
+                        lastMessageAtByChannelId.get(channel.getId())))
+                .toList();
     }
 }

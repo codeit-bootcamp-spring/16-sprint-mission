@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +23,7 @@ public class BasicUserStatusService implements UserStatusService {
     private final UserStatusRepository userStatusRepository;
 
     @Override
+    @Transactional
     public UserStatus create(UserStatusDto.Request request) {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 유저는 존재하지 않음"));
@@ -36,17 +38,20 @@ public class BasicUserStatusService implements UserStatusService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserStatus find(UUID statusId) {
         return userStatusRepository.findById(statusId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserStatus> findAll() {
         return userStatusRepository.findAll();
     }
 
     @Override
+    @Transactional
     public UserStatus update(UUID statusId, UserDto.UpdateReq request) {
         if (request.getNewLastActiveAt() == null) {
             throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
@@ -60,6 +65,7 @@ public class BasicUserStatusService implements UserStatusService {
     }
 
     @Override
+    @Transactional
     public UserStatus updateByUserId(UUID userId, Instant newLastActiveAt) {
         if (newLastActiveAt == null) {
             throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
@@ -77,6 +83,7 @@ public class BasicUserStatusService implements UserStatusService {
     }
 
     @Override
+    @Transactional
     public void delete(UUID statusId) {
         UserStatus userStatus = userStatusRepository.findById(statusId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));

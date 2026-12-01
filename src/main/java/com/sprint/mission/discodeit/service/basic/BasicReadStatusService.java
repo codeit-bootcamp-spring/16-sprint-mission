@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +25,7 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ChannelRepository channelRepository;
 
     @Override
+    @Transactional
     public ReadStatus create(ReadStatusDto.Request request) {
         if (request.getUserId() == null || request.getChannelId() == null) {
             throw new IllegalArgumentException("userId와 channelId는 필수임");
@@ -45,12 +47,14 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ReadStatus find(UUID statusId) {
         return readStatusRepository.findById(statusId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 read status가 존재하지 않음"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReadStatus> findAllByUserId(UUID userId) {
         if (!userRepository.existsById(userId)) {
             throw new NoSuchElementException("해당 id의 유저는 존재하지 않음");
@@ -59,6 +63,7 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional
     public ReadStatus update(UUID readStatusId, ReadStatusDto.UpdateReq request) {
         if (request.getNewLastReadAt() == null) {
             throw new IllegalArgumentException("요청에 부적절한 인자가 들어옴");
@@ -74,6 +79,7 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional
     public void delete(UUID statusId) {
         if (!readStatusRepository.existsById(statusId)) {
             throw new NoSuchElementException("해당 id의 read status는 존재하지 않음");

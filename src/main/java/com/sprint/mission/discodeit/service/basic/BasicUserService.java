@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -18,6 +19,7 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public User create(User newUser) {
         if (userRepository.existsByUsernameOrEmail(newUser.getUsername(), newUser.getEmail())) {
             throw new IllegalStateException("중복된 회원명 또는 이메일");
@@ -27,41 +29,44 @@ public class BasicUserService implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public User find(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<User> findAll() {
         return userRepository.findAll();
     }
 
     @Override
+    @Transactional
     public User update(UUID id, BinaryContent profile, UserDto.Request request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
 
-        // 자기 자신은 제외하고 다른 유저와 겹치는지만 확인
         if (request.getUsername() != null && userRepository.existsByUsernameAndIdNot(request.getUsername(), id)) {
             throw new IllegalStateException("중복된 유저명");
         }
         if (request.getEmail() != null && userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
             throw new IllegalStateException("중복된 이메일");
         }
+
         user.update(request.getUsername(), request.getEmail(), request.getPassword());
         if (profile != null) {
-            user.setProfile(profile); // 이전 프로필은 orphanRemoval로 삭제됨
+            user.setProfile(profile);
         }
         return userRepository.save(user);
     }
 
     @Override
+    @Transactional
     public void delete(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
 
         userRepository.deleteById(userId);
     }
-
 }

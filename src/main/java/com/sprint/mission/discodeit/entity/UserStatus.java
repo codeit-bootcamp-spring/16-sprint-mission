@@ -17,7 +17,7 @@ import java.time.Instant;
 public class UserStatus extends BaseUpdatableEntity {
     private static final Duration ONLINE_THRESHOLD = Duration.ofMinutes(5);
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY) // 응답에는 id만 사용
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
