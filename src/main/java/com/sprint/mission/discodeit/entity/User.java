@@ -35,12 +35,19 @@ public class User extends BaseUpdatableEntity {
           orphanRemoval = true)
   private UserStatus status;
 
-  public User(String username, String email, String password, BinaryContent profile, UserStatus status) {
+  public User(String username, String email, String password, BinaryContent profile) {
     this.username = username;
     this.email = email;
     this.password = password;
     this.profile = profile;
-    this.status = status;
+  }
+
+  public void setStatus(UserStatus status) {
+    this.status = status; //User -> status 연결
+
+    if(status.getUser() != this) { // 전달받은 status의 유저 필드와 현재 유저객체를 비교
+      status.setUser(this); // 동일하지 않다면 (맨 처음 연결되어있지 않다면) status -> user 연결
+    }
   }
 
   public void update(String newUsername, String newEmail, String newPassword, BinaryContent newProfile) {

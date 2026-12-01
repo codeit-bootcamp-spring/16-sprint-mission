@@ -8,6 +8,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.io.Serializable;
 import java.time.Duration;
@@ -18,6 +19,7 @@ import java.util.UUID;
 @Table(name = "user_statuses")
 @NoArgsConstructor
 @Getter
+@Setter
 public class UserStatus extends BaseUpdatableEntity {
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
@@ -27,9 +29,15 @@ public class UserStatus extends BaseUpdatableEntity {
   @Column(nullable = false)
   private Instant lastActiveAt;
 
-  public UserStatus(User user, Instant lastActiveAt) {
-    this.user = user;
+  public UserStatus(Instant lastActiveAt) {
     this.lastActiveAt = lastActiveAt;
+  }
+
+  public void setUser(User user) {
+    this.user = user; // status -> user 연결
+    if (user.getStatus() != this) { // user객체의 status 필드가 this 객체가 아니라면(비어있다면)
+      user.setStatus(this); // user -> status 연결
+    }
   }
 
   public void update(Instant lastActiveAt) {

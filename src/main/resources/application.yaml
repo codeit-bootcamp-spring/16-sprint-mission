@@ -19,8 +19,3 @@ spring:
     properties:
       hibernate:
         format_sql: true # SQL문 정렬
-
-discodeit:
-  repository:
-    type: file   # jcf | file
-    file-directory: .discodeit
