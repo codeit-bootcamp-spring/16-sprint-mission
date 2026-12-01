@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -57,7 +58,7 @@ public class BasicUserService implements UserService {
         }
         this.userRepository.save(user);
 
-        UserStatus userStatus = new UserStatus(user, null);
+        UserStatus userStatus = new UserStatus(user, Instant.now());
         this.userStatusRepository.save(userStatus);
 
         return mapper.toDto(user, userStatus.isUserActive());
