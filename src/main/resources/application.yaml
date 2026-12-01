@@ -7,3 +7,10 @@ spring:
 
   profiles:
     active: local
+
+# 바이너리 콘텐츠 저장소 설정
+discodeit:
+  storage:
+    type: local
+    local:
+      root-path: .discodeit/storage
