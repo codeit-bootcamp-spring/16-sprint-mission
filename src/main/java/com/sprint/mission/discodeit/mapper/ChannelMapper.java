@@ -1,46 +1,42 @@
 package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.response.ChannelDto;
+import com.sprint.mission.discodeit.dto.response.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.springframework.beans.factory.annotation.Autowired;
 
-@Component
-@RequiredArgsConstructor
-public class ChannelMapper {
-  private final MessageRepository messageRepository;
-  private final ReadStatusRepository readStatusRepository;
+@Mapper(componentModel = "spring")
+public abstract class ChannelMapper {
 
-  public ChannelDto toDto(Channel channel) {
-    Instant lastMessageAt =
-        messageRepository.findAllByChannelId(channel.getId()).stream()
-            .map(Message::getCreatedAt)
-            .max(Comparator.naturalOrder())
-            .orElse(null);
+  @Autowired protected MessageRepository messageRepository;
+  @Autowired protected ReadStatusRepository readStatusRepository;
+  @Autowired protected UserMapper userMapper;
 
-    List<UUID> participantIds =
-        channel.getType() == ChannelType.PRIVATE
-            ? readStatusRepository.findAllByChannelId(channel.getId()).stream()
-                .map(readStatus -> readStatus.getUser().getId())
-                .toList()
-            : List.of();
+  @Mapping(target = "lastMessageAt", expression = "java(findLastMessageAt(channel))")
+  @Mapping(target = "participantIds", expression = "java(findParticipants(channel))")
+  public abstract ChannelDto toDto(Channel channel);
 
-    return new ChannelDto(
-        channel.getId(),
-        channel.getCreatedAt(),
-        channel.getUpdatedAt(),
-        channel.getType(),
-        channel.getName(),
-        channel.getDescription(),
-        participantIds,
-        lastMessageAt);
+  protected Instant findLastMessageAt(Channel channel) {
+    return messageRepository
+        .findTopByChannelIdOrderByCreatedAtDesc(channel.getId())
+        .map(Message::getCreatedAt)
+        .orElse(null);
+  }
+
+  protected List<UserDto> findParticipants(Channel channel) {
+    if (channel.getType() != ChannelType.PRIVATE) {
+      return List.of();
+    }
+    return readStatusRepository.findAllByChannelId(channel.getId()).stream()
+        .map(readStatus -> userMapper.toDto(readStatus.getUser()))
+        .toList();
   }
 }
