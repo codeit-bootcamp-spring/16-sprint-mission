@@ -15,6 +15,7 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -25,6 +26,7 @@ import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +55,7 @@ public class BasicMessageService implements MessageService {
     private final UserDtoReader userDtoReader;
     private final BinaryContentMapper binaryContentMapper;
     private final MessageMapper messageMapper;
+    private final PageResponseMapper pageResponseMapper;
     private final BinaryContentService binaryContentService;
 
     @Override
@@ -98,7 +101,7 @@ public class BasicMessageService implements MessageService {
         Slice<Message> slice = messageRepository.findByChannel_Id(
                 channelId, PageRequest.of(page, MESSAGE_PAGE_SIZE, NEWEST_FIRST));
         List<MessageDto> content = slice.isEmpty() ? List.of() : toMessageDtos(slice.getContent());
-        return new PageResponse<>(content, slice.getNumber(), slice.getSize(), slice.hasNext(), null);
+        return pageResponseMapper.fromSlice(new SliceImpl<>(content, slice.getPageable(), slice.hasNext()));
     }
 
     private List<MessageDto> toMessageDtos(List<Message> messages) {
