@@ -27,7 +27,7 @@ discodeit:
 
 springdoc:
   swagger-ui:
-    url: /v3/api-docs
+    url: /api-docs_1.1.json
 
 logging:
   pattern:

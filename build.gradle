@@ -37,3 +37,9 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+tasks.named('processResources') {
+    from('docs/api-docs_1.1.json') {
+        into 'static'
+    }
+}
