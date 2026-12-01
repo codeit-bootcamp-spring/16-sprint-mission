@@ -23,7 +23,7 @@ public interface ReadStatusApi {
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "대상을 찾을 수 없음",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<ReadStatusResponse> create(
+    ResponseEntity<ReadStatusDto> create(
             ReadStatusCreateRequest request
     );
 
@@ -33,7 +33,7 @@ public interface ReadStatusApi {
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "대상을 찾을 수 없음",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<ReadStatusResponse> update(
+    ResponseEntity<ReadStatusDto> update(
             UUID readStatusId,
             ReadStatusUpdateBody request
     );
@@ -42,7 +42,7 @@ public interface ReadStatusApi {
     @ApiResponse(responseCode = "200", description = "처리 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "잘못된 요청",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<List<ReadStatusResponse>> findAllByUserId(
+    ResponseEntity<List<ReadStatusDto>> findAllByUserId(
             UUID userId
     );
 

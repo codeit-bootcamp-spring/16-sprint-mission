@@ -92,8 +92,9 @@ class RequestValidationTest {
 
         UUID channelId = UUID.randomUUID();
         UUID authorId = UUID.randomUUID();
-        when(messages.create(any())).thenReturn(new MessageDto(UUID.randomUUID(), "",
-                authorId, channelId, List.of(), Instant.now(), Instant.now()));
+        when(messages.create(any())).thenReturn(new MessageDto(UUID.randomUUID(), Instant.now(), Instant.now(),
+                "", channelId, new UserDto(authorId, "test", "test@example.com", null, true,
+                        Instant.now(), Instant.now()), List.of()));
         mvc.perform(multipart("/api/messages")
                         .file(json("messageCreateRequest",
                                 """
@@ -132,7 +133,7 @@ class RequestValidationTest {
     void profileOnlyUpdateWithEmptyObjectRemainsValid() throws Exception {
         UUID id = UUID.randomUUID();
         when(users.update(any())).thenReturn(new UserDto(id, "test", "test@example.com",
-                UUID.randomUUID(), Instant.now(), Instant.now(), true));
+                null, true, Instant.now(), Instant.now()));
         mvc.perform(multipart("/api/users/" + id)
                         .file(json("userUpdateRequest", "{}"))
                         .file(new MockMultipartFile("profile", "profile.png", "image/png", new byte[]{1}))

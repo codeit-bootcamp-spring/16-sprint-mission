@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
+import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
@@ -26,7 +27,7 @@ class StorageWriteFailureTest {
     void returns500WhenProfileCannotBeSaved() throws Exception {
         var binaryRepository = mock(BinaryContentRepository.class);
         when(binaryRepository.save(any())).thenThrow(new DataAccessResourceFailureException("write failed"));
-        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository);
+        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository, mock(UserDtoReader.class));
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class)

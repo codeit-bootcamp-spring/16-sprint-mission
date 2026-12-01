@@ -28,6 +28,7 @@ public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
+    private final UserDtoReader userDtoReader;
 
 
     @Override
@@ -67,40 +68,20 @@ public class BasicUserService implements UserService {
                 profile
         );
         new UserStatus(user, Instant.now());
-        return toDto(userRepository.save(user));
-    }
-
-    private UserDto toDto(User user) {
-        UserStatus status = user.getStatus();
-        boolean online = status != null && status.isOnline();
-
-        return new UserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getProfileId(),
-                user.getCreatedAt(),
-                user.getUpdatedAt(),
-                online
-        );
+        return userDtoReader.findById(userRepository.save(user).getId());
     }
 
     @Override
     @Transactional(readOnly = true)
     public UserDto findById(UUID id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
-
-        return toDto(user);
+        return userDtoReader.findById(id);
     }
 
 
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> findAll() {
-        return userRepository.findAll().stream()
-                .map(this::toDto)
-                .toList();
+        return userDtoReader.findAll();
     }
 
     @Override
@@ -147,7 +128,7 @@ public class BasicUserService implements UserService {
             binaryContentRepository.deleteUnreferencedByIds(List.of(oldProfileId));
         }
 
-        return toDto(user);
+        return userDtoReader.findById(user.getId());
     }
 
     @Override

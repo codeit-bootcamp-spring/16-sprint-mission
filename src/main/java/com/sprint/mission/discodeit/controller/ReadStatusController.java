@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateBody;
-import com.sprint.mission.discodeit.dto.response.ReadStatusResponse;
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.ReadStatusService;
@@ -26,10 +26,10 @@ public class ReadStatusController implements ReadStatusApi {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public ResponseEntity<ReadStatusResponse> create(
+    public ResponseEntity<ReadStatusDto> create(
             @Valid @RequestBody ReadStatusCreateRequest request
     ) {
-        ReadStatusResponse readStatus = readStatusService.create(request);
+        ReadStatusDto readStatus = readStatusService.create(request);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -42,7 +42,7 @@ public class ReadStatusController implements ReadStatusApi {
 
     @PatchMapping(value = "/{readStatusId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public ResponseEntity<ReadStatusResponse> update(
+    public ResponseEntity<ReadStatusDto> update(
             @PathVariable("readStatusId") UUID readStatusId,
             @Valid @RequestBody ReadStatusUpdateBody request
     ) {
@@ -56,7 +56,7 @@ public class ReadStatusController implements ReadStatusApi {
 
     @GetMapping
     @Override
-    public ResponseEntity<List<ReadStatusResponse>> findAllByUserId(
+    public ResponseEntity<List<ReadStatusDto>> findAllByUserId(
             @RequestParam("userId") UUID userId
     ) {
         return ResponseEntity.ok(readStatusService.findAllByUserId(userId));

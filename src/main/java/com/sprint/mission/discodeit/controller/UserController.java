@@ -7,7 +7,7 @@ import com.sprint.mission.discodeit.dto.response.UserResponse;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
-import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.controller.api.UserApi;
@@ -140,7 +140,7 @@ public class UserController implements UserApi {
 
     @PatchMapping(value = "/{userId}/userStatus", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public ResponseEntity<UserStatusResponse> updateStatus(
+    public ResponseEntity<UserStatusDto> updateStatus(
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody StatusUpdateBody request
     ) {

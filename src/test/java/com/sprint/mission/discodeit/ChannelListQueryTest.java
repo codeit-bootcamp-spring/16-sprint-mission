@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.basic.BasicChannelService;
+import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -23,8 +24,9 @@ class ChannelListQueryTest {
     private final ChannelRepository channels = mock(ChannelRepository.class);
     private final ReadStatusRepository statuses = mock(ReadStatusRepository.class);
     private final MessageRepository messages = mock(MessageRepository.class);
+    private final UserRepository users = mock(UserRepository.class);
     private final BasicChannelService service =
-            new BasicChannelService(channels, statuses, messages, mock(UserRepository.class), mock(MessageService.class));
+            new BasicChannelService(channels, statuses, messages, users, mock(MessageService.class), new UserDtoReader(users));
 
     @Test
     void batchesLatestTimesAndParticipantsForVisibleChannels() {
@@ -41,6 +43,11 @@ class ChannelListQueryTest {
         when(statuses.findAllByChannel_IdIn(List.of(privateChannel.getId()))).thenReturn(List.of(status));
         when(messages.findLatestByChannelIds(argThat(ids -> List.copyOf(ids).equals(channelIds))))
                 .thenReturn(List.of(latest));
+
+        var summary = mock(UserRepository.UserSummary.class);
+        when(summary.getId()).thenReturn(user.getId());
+        when(summary.getUsername()).thenReturn(user.getUsername());
+        when(users.findSummariesByIds(List.of(user.getId()))).thenReturn(List.of(summary));
 
         var result = service.findAllByUserId(user.getId());
 

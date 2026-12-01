@@ -1,10 +1,13 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
@@ -22,7 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,6 +41,7 @@ public class BasicMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final ReadStatusRepository readStatusRepository;
+    private final UserDtoReader userDtoReader;
 
     @Override
     public MessageDto create(MessageCreateRequest request) {
@@ -64,7 +71,12 @@ public class BasicMessageService implements MessageService {
 
         List<BinaryContent> savedAttachments = binaryContentRepository.saveAll(attachments);
         Message message = new Message(request.content(), author, channel, savedAttachments);
-        return MessageDto.from(messageRepository.saveAndFlush(message));
+        Message saved = messageRepository.saveAndFlush(message);
+        List<BinaryContentDto> attachmentDtos = savedAttachments.stream()
+                .map(BinaryContentMetadata::from)
+                .map(BinaryContentDto::fromMetadata)
+                .toList();
+        return toDto(saved, userDtoReader.findById(author.getId()), attachmentDtos);
     }
 
     @Override
@@ -82,8 +94,18 @@ public class BasicMessageService implements MessageService {
                 .stream()
                 .collect(Collectors.groupingBy(MessageRepository.AttachmentId::getMessageId,
                         Collectors.mapping(MessageRepository.AttachmentId::getAttachmentId, Collectors.toList())));
+        List<UUID> attachmentIds = attachmentsByMessage.values().stream().flatMap(List::stream).distinct().toList();
+        Map<UUID, BinaryContentDto> attachments = findAttachmentDtos(attachmentIds);
+        List<UUID> authorIds = messages.stream().map(Message::getAuthorId).filter(Objects::nonNull).distinct().toList();
+        Map<UUID, UserDto> authors = userDtoReader.findByIds(authorIds);
+
         return messages.stream()
-                .map(message -> toDto(message, attachmentsByMessage.getOrDefault(message.getId(), List.of())))
+                .map(message -> {
+                    UUID authorId = message.getAuthorId();
+                    UserDto author = authorId == null ? null : authors.get(authorId);
+                    List<UUID> ids = attachmentsByMessage.getOrDefault(message.getId(), List.of());
+                    return toDto(message, author, resolveAttachments(ids, attachments));
+                })
                 .toList();
     }
 
@@ -102,7 +124,9 @@ public class BasicMessageService implements MessageService {
         List<UUID> attachmentIds = messageRepository.findAttachmentIds(List.of(message.getId())).stream()
                 .map(MessageRepository.AttachmentId::getAttachmentId)
                 .toList();
-        return toDto(message, attachmentIds);
+        UUID authorId = message.getAuthorId();
+        UserDto author = authorId == null ? null : userDtoReader.findByIds(List.of(authorId)).get(authorId);
+        return toDto(message, author, resolveAttachments(attachmentIds, findAttachmentDtos(attachmentIds)));
     }
 
     @Override
@@ -139,8 +163,21 @@ public class BasicMessageService implements MessageService {
         }
     }
 
-    private MessageDto toDto(Message message, List<UUID> attachmentIds) {
-        return new MessageDto(message.getId(), message.getContent(), message.getAuthorId(),
-                message.getChannelId(), attachmentIds, message.getCreatedAt(), message.getUpdatedAt());
+    private Map<UUID, BinaryContentDto> findAttachmentDtos(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return binaryContentRepository.findAllMetadataByIds(ids).stream()
+                .map(BinaryContentDto::fromMetadata)
+                .collect(Collectors.toMap(BinaryContentDto::id, Function.identity()));
+    }
+
+    private List<BinaryContentDto> resolveAttachments(List<UUID> ids, Map<UUID, BinaryContentDto> attachments) {
+        return ids.stream().map(attachments::get).filter(Objects::nonNull).toList();
+    }
+
+    private MessageDto toDto(Message message, UserDto author, List<BinaryContentDto> attachments) {
+        return new MessageDto(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
+                message.getContent(), message.getChannelId(), author, attachments);
     }
 }

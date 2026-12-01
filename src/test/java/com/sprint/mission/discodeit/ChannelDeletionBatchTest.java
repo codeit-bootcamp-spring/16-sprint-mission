@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.basic.BasicMessageService;
+import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,7 +23,7 @@ class ChannelDeletionBatchTest {
         var channels = mock(ChannelRepository.class);
         var binaries = mock(BinaryContentRepository.class);
         var service = new BasicMessageService(messages, mock(UserRepository.class), channels,
-                binaries, mock(ReadStatusRepository.class));
+                binaries, mock(ReadStatusRepository.class), mock(UserDtoReader.class));
         var channel = new Channel("channel", "test");
         var first = new Message("first", null, channel);
         var second = new Message("second", null, channel);

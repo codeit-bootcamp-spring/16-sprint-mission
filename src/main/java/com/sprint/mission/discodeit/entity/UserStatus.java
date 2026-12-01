@@ -41,7 +41,11 @@ public class UserStatus extends BaseUpdatableEntity {
     }
 
     public boolean isOnline() {
-        return !lastActiveAt.isBefore(Instant.now().minus(Duration.ofMinutes(5)));
+        return isOnline(lastActiveAt);
+    }
+
+    public static boolean isOnline(Instant lastActiveAt) {
+        return lastActiveAt != null && !lastActiveAt.isBefore(Instant.now().minus(Duration.ofMinutes(5)));
     }
 
     public void updateLastActiveAt(Instant lastActiveAt) {

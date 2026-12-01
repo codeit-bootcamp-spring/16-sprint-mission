@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
@@ -26,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -39,6 +41,7 @@ public class BasicChannelService implements ChannelService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final MessageService messageService;
+    private final UserDtoReader userDtoReader;
 
     @Override
     public ChannelDto createPublic(PublicChannelCreateRequest request) {
@@ -69,7 +72,8 @@ public class BasicChannelService implements ChannelService {
         for (User participant : participants) {
             readStatusRepository.save(new ReadStatus(participant, channel, createdAt));
         }
-        return toDto(channel, null, participants.stream().map(User::getId).toList());
+        List<UUID> participantIds = participants.stream().map(User::getId).toList();
+        return toDto(channel, null, resolveParticipants(participantIds, userDtoReader.findByIds(participantIds)));
     }
 
     @Override
@@ -82,7 +86,7 @@ public class BasicChannelService implements ChannelService {
         Instant latest = messageRepository.findFirstByChannel_IdOrderByCreatedAtDesc(id)
                 .map(Message::getCreatedAt)
                 .orElse(null);
-        return toDto(channel, latest, participants);
+        return toDto(channel, latest, resolveParticipants(participants, userDtoReader.findByIds(participants)));
     }
 
     @Override
@@ -112,9 +116,11 @@ public class BasicChannelService implements ChannelService {
                         .collect(Collectors.groupingBy(ReadStatus::getChannelId,
                                 Collectors.mapping(ReadStatus::getUserId, Collectors.toList())));
 
+        List<UUID> participantIds = participants.values().stream().flatMap(List::stream).distinct().toList();
+        Map<UUID, UserDto> users = userDtoReader.findByIds(participantIds);
         return visible.values().stream()
                 .map(channel -> toDto(channel, latest.get(channel.getId()),
-                        participants.getOrDefault(channel.getId(), List.of())))
+                        resolveParticipants(participants.getOrDefault(channel.getId(), List.of()), users)))
                 .toList();
     }
 
@@ -144,8 +150,12 @@ public class BasicChannelService implements ChannelService {
                 .orElseThrow(() -> new ResourceNotFoundException("채널을 찾을 수 없습니다: " + id));
     }
 
-    private ChannelDto toDto(Channel channel, Instant lastMessageAt, List<UUID> participantUserIds) {
+    private List<UserDto> resolveParticipants(List<UUID> ids, Map<UUID, UserDto> users) {
+        return ids.stream().map(users::get).filter(Objects::nonNull).toList();
+    }
+
+    private ChannelDto toDto(Channel channel, Instant lastMessageAt, List<UserDto> participants) {
         return new ChannelDto(channel.getId(), channel.getType(), channel.getName(), channel.getDescription(),
-                channel.getCreatedAt(), channel.getUpdatedAt(), lastMessageAt, participantUserIds);
+                channel.getCreatedAt(), channel.getUpdatedAt(), lastMessageAt, participants);
     }
 }

@@ -59,6 +59,11 @@ class ChannelLastMessageTest {
         assertEquals(stored.get(1).createdAt(), latest.lastMessageAt());
         UUID attachmentId = first.attachmentIds().get(0);
         assertEquals(List.of(attachmentId), stored.get(0).attachmentIds());
+        assertEquals(user.id(), stored.get(0).author().id());
+        assertEquals(user.profileId(), stored.get(0).author().profile().id());
+        assertEquals("note.txt", stored.get(0).attachments().get(0).fileName());
+        assertNull(stored.get(0).attachments().get(0).bytes());
+        assertEquals(user.id(), latest.participants().get(0).id());
         assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
         try (var stream = binaries.download(attachmentId).resource().getInputStream()) {
             assertArrayEquals(new byte[]{2, 3}, stream.readAllBytes());

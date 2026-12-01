@@ -2,7 +2,9 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.MessageService;
 import org.junit.jupiter.api.Test;
@@ -40,8 +42,30 @@ class MessageMultipartBindingTest {
     }
 
     private void mockCreate() {
-        when(service.create(any())).thenReturn(new MessageDto(messageId, "hello", authorId,
-                channelId, List.of(), Instant.now(), Instant.now()));
+        var author = new UserDto(authorId, "test", "test@example.com", null, true, Instant.now(), Instant.now());
+        when(service.create(any())).thenReturn(new MessageDto(messageId, Instant.now(), Instant.now(),
+                "hello", channelId, author, List.of()));
+    }
+
+    @Test
+    void responseContainsNestedDtosAndLegacyIdsWithoutFileBytes() throws Exception {
+        var profile = new BinaryContentDto(UUID.randomUUID(), "avatar.png", 3L, "image/png", null);
+        var author = new UserDto(authorId, "test", "test@example.com", profile, true, Instant.now(), Instant.now());
+        var attachment = new BinaryContentDto(UUID.randomUUID(), "note.txt", 2L, "text/plain", null);
+        when(service.create(any())).thenReturn(new MessageDto(messageId, Instant.now(), Instant.now(),
+                "hello", channelId, author, List.of(attachment)));
+
+        mvc.perform(multipart("/api/messages").file(jsonPart("hello")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.author.id").value(authorId.toString()))
+                .andExpect(jsonPath("$.authorId").value(authorId.toString()))
+                .andExpect(jsonPath("$.author.profileId").value(profile.id().toString()))
+                .andExpect(jsonPath("$.author.profile.id").value(profile.id().toString()))
+                .andExpect(jsonPath("$.author.profile.bytes").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.author.password").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.attachments[0].id").value(attachment.id().toString()))
+                .andExpect(jsonPath("$.attachments[0].bytes").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.attachmentIds[0]").value(attachment.id().toString()));
     }
 
     @Test

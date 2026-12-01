@@ -2,7 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
-import com.sprint.mission.discodeit.dto.response.ReadStatusResponse;
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
@@ -28,7 +28,7 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ChannelRepository channelRepository;
 
     @Override
-    public ReadStatusResponse create(ReadStatusCreateRequest request) {
+    public ReadStatusDto create(ReadStatusCreateRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("읽음 상태 생성 요청은 null일 수 없습니다.");
         }
@@ -51,7 +51,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = new ReadStatus(
                 user, channel, request.lastReadAt()
         );
-        return ReadStatusResponse.from(readStatusRepository.save(readStatus));
+        return ReadStatusDto.from(readStatusRepository.save(readStatus));
     }
 
     private ReadStatus findById(UUID id) {
@@ -62,14 +62,14 @@ public class BasicReadStatusService implements ReadStatusService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReadStatusResponse> findAllByUserId(UUID userId) {
+    public List<ReadStatusDto> findAllByUserId(UUID userId) {
         return readStatusRepository.findAllByUser_Id(userId).stream()
-                .map(ReadStatusResponse::from)
+                .map(ReadStatusDto::from)
                 .toList();
     }
 
     @Override
-    public ReadStatusResponse update(ReadStatusUpdateRequest request) {
+    public ReadStatusDto update(ReadStatusUpdateRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("읽음 상태 수정 요청은 null일 수 없습니다.");
         }
@@ -80,7 +80,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = findById(request.id());
         readStatus.updateLastReadAt(request.lastReadAt());
         readStatusRepository.flush();
-        return ReadStatusResponse.from(readStatus);
+        return ReadStatusDto.from(readStatus);
 
     }
 
