@@ -1,13 +1,12 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
-import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -16,14 +15,12 @@ import com.sprint.mission.discodeit.request.channels.PrivateChannelCreateRequest
 import com.sprint.mission.discodeit.request.channels.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.request.channels.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
-import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -41,8 +38,8 @@ public class BasicChannelService implements ChannelService {
     private final MessageRepository messageRepository;
     private final ReadStatusRepository readStatusRepository;
 
-    // 채널 참여자의 정보를 UserDto로 조회하기 위한 서비스
-    private final UserService userService;
+    // 채널 정보의 DTO 변환을 담당하는 Mapper
+    private final ChannelMapper channelMapper;
 
     // PUBLIC 채널 생성
     @Transactional
@@ -63,9 +60,11 @@ public class BasicChannelService implements ChannelService {
                 request.description()
         );
 
-        // 3. 생성한 채널을 저장한다. 그리고 저장된 채널을 DTO로 변환하여 반환한다.
+        // 3. 생성한 채널을 저장한다.
         Channel savedChannel = channelRepository.save(channel);
-        return toDto(savedChannel);
+
+        // Mapper를 통해 저장된 PUBLIC 채널을 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(savedChannel);
     }
 
     // PRIVATE 채널 생성
@@ -105,8 +104,8 @@ public class BasicChannelService implements ChannelService {
             readStatusRepository.save(readStatus);
         }
 
-        // 6. 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
-        return toDto(savedChannel);
+        // 6. Mapper를 통해 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(savedChannel);
     }
 
     // 채널 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -114,8 +113,8 @@ public class BasicChannelService implements ChannelService {
     @Override
     public ChannelDto readChannel(UUID id) {
 
-        // 채널을 조회하여 DTO로 변환한다.
-        return toDto(findChannel(id));
+        // 조회한 채널을 Mapper를 통해 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(findChannel(id));
     }
 
     // 특정 사용자가 조회할 수 있는 채널 목록을 조회한다.
@@ -143,12 +142,12 @@ public class BasicChannelService implements ChannelService {
                         .toList();
 
         // 4. PUBLIC 채널과 PRIVATE 채널을 합친 후
-        // 각각 DTO로 변환하여 반환한다.
+        // Mapper를 통해 DTO 목록으로 변환하여 반환한다.
         return Stream.concat(
                         publicChannels.stream(),
                         privateChannels.stream()
                 )
-                .map(this::toDto)
+                .map(channelMapper::toDto)
                 .toList();
     }
 
@@ -191,7 +190,7 @@ public class BasicChannelService implements ChannelService {
                 && Objects.equals(
                 targetChannel.getDescription(), newDescription)) {
 
-            return toDto(targetChannel);
+            return channelMapper.toDto(targetChannel);
         }
 
         // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
@@ -199,7 +198,8 @@ public class BasicChannelService implements ChannelService {
         targetChannel.changeDescription(newDescription);
 
         // 7. 변경 감지를 활용하므로 별도의 save()를 호출하지 않는다.
-        return toDto(targetChannel);
+        // Mapper를 통해 수정된 채널 정보를 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(targetChannel);
     }
 
     // 채널 삭제 작업을 하나의 트랜잭션으로 관리한다.
@@ -303,41 +303,5 @@ public class BasicChannelService implements ChannelService {
         return channelRepository.findById(id)
                 .orElseThrow(
                         () -> new ResourceNotFoundException("채널을 찾을 수 없습니다."));
-    }
-
-    // 해당 채널의 가장 최근 메시지 생성 시각을 조회한다.
-    private Instant findLastMessageAt(UUID channelId) {
-
-        return messageRepository.findAllByChannel_Id(channelId)
-                .stream()
-                .map(Message::getCreatedAt)
-                .max(Comparator.naturalOrder())
-                .orElse(null);
-    }
-
-    // Channel 엔티티를 ChannelDto로 변환한다.
-    private ChannelDto toDto(Channel channel) {
-
-        // PRIVATE 채널의 참여자 정보를 ReadStatus를 통해 조회한다.
-        List<UserDto> participants =
-                channel.getType() == ChannelType.PRIVATE
-                        ? readStatusRepository
-                        .findAllByChannel_Id(channel.getId())
-                        .stream()
-                        .map(readStatus ->
-                                readStatus.getUser().getId())
-                        .map(userService::readUser)
-                        .toList()
-                        : List.of();
-
-        // 채널 정보를 DTO로 변환하여 반환한다.
-        return new ChannelDto(
-                channel.getId(),
-                channel.getType(),
-                channel.getName(),
-                channel.getDescription(),
-                participants,
-                findLastMessageAt(channel.getId())
-        );
     }
 }

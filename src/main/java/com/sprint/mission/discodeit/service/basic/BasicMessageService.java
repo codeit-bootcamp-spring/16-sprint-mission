@@ -1,8 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageDto;
-import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
@@ -10,6 +8,7 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exceptions.FileProcessingException;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -17,7 +16,6 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.request.messages.MessageCreateRequest;
 import com.sprint.mission.discodeit.request.messages.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import org.springframework.stereotype.Service;
@@ -44,8 +42,8 @@ public class BasicMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
 
-    // 메시지 작성자의 정보를 UserDto로 조회하기 위한 서비스
-    private final UserService userService;
+    // 메시지 정보의 DTO 변환을 담당하는 Mapper
+    private final MessageMapper messageMapper;
 
     // 메시지 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -115,8 +113,8 @@ public class BasicMessageService implements MessageService {
         // 영속성 전이를 통해 첨부파일도 함께 저장된다.
         Message savedMessage = messageRepository.save(message);
 
-        // 9. 저장된 메시지를 DTO로 변환하여 반환한다.
-        return toDto(savedMessage);
+        // 9. Mapper를 통해 저장된 메시지를 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(savedMessage);
     }
 
     // MultipartFile을 BinaryContent 객체로 변환한다.
@@ -147,8 +145,8 @@ public class BasicMessageService implements MessageService {
                         new ResourceNotFoundException(
                                 "메시지를 찾을 수 없습니다."));
 
-        // 조회한 메시지를 DTO로 변환하여 반환한다.
-        return toDto(message);
+        // 조회한 메시지를 Mapper를 통해 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(message);
     }
 
     // 전체 메시지 목록 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -157,10 +155,11 @@ public class BasicMessageService implements MessageService {
     public List<MessageDto> readAllMessage() {
 
         // 전체 메시지를 조회하고 생성 시각 기준 오름차순으로 정렬한다.
+        // Mapper를 통해 조회한 메시지를 DTO 목록으로 변환한다.
         return messageRepository.findAll()
                 .stream()
                 .sorted(Comparator.comparing(Message::getCreatedAt))
-                .map(this::toDto)
+                .map(messageMapper::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -176,11 +175,11 @@ public class BasicMessageService implements MessageService {
                                 "채널을 찾을 수 없습니다."));
 
         // 2. 채널의 메시지를 조회하고 생성 시각 기준으로 정렬한다.
-        // 3. 조회한 메시지를 DTO 목록으로 변환하여 반환한다.
+        // 3. Mapper를 통해 조회한 메시지를 DTO 목록으로 변환한다.
         return messageRepository.findAllByChannel_Id(channelId)
                 .stream()
                 .sorted(Comparator.comparing(Message::getCreatedAt))
-                .map(this::toDto)
+                .map(messageMapper::toDto)
                 .toList();
     }
 
@@ -200,7 +199,7 @@ public class BasicMessageService implements MessageService {
         if (Objects.equals(
                 targetMessage.getContent(), request.newContent())) {
 
-            return toDto(targetMessage);
+            return messageMapper.toDto(targetMessage);
         }
 
         // 3. 영속 상태의 메시지 엔티티 내용을 변경한다.
@@ -210,8 +209,8 @@ public class BasicMessageService implements MessageService {
         // 수정 시각(updatedAt)이 갱신된 후 DTO로 변환하기 위해 flush한다.
         messageRepository.flush();
 
-        // 5. 수정된 메시지를 DTO로 변환하여 반환한다.
-        return toDto(targetMessage);
+        // 5. Mapper를 통해 수정된 메시지를 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(targetMessage);
     }
 
     // 메시지 삭제 작업을 하나의 트랜잭션으로 관리한다.
@@ -228,42 +227,5 @@ public class BasicMessageService implements MessageService {
         // 2. 조회한 메시지 엔티티를 삭제한다.
         // 영속성 전이를 통해 연결된 첨부파일도 함께 삭제된다.
         messageRepository.delete(targetMessage);
-    }
-
-    // Message를 MessageDto로 변환한다.
-    private MessageDto toDto(Message message) {
-
-        // 1. 메시지 작성자 객체를 가져온다.
-        User authorEntity = message.getAuthor();
-
-        // 2. 작성자가 존재하는 경우 UserDto로 변환한다.
-        // 작성자가 삭제된 메시지는 작성자 정보를 null로 반환한다.
-        UserDto author = authorEntity != null
-                ? userService.readUser(authorEntity.getId())
-                : null;
-
-        // 3. 연관관계가 설정된 첨부파일을 BinaryContentDto로 변환한다.
-        List<BinaryContentDto> attachments =
-                message.getAttachments()
-                        .stream()
-                        .map(binaryContent -> new BinaryContentDto(
-                                binaryContent.getId(),
-                                binaryContent.getFileName(),
-                                binaryContent.getSize(),
-                                binaryContent.getContentType(),
-                                binaryContent.getBytes()
-                        ))
-                        .toList();
-
-        // 4. 메시지 정보를 DTO로 변환하여 반환한다.
-        return new MessageDto(
-                message.getId(),
-                message.getCreatedAt(),
-                message.getUpdatedAt(),
-                message.getContent(),
-                message.getChannel().getId(),
-                author,
-                attachments
-        );
     }
 }

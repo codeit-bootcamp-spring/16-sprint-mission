@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
+import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -31,6 +32,9 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+
+    // 읽음 상태의 DTO 변환을 담당하는 Mapper
+    private final ReadStatusMapper readStatusMapper;
 
     // 읽음 상태 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -75,7 +79,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus savedReadStatus =
                 readStatusRepository.save(readStatus);
 
-        return toDto(savedReadStatus);
+        return readStatusMapper.toDto(savedReadStatus);
     }
 
     // 읽음 상태 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -103,7 +107,7 @@ public class BasicReadStatusService implements ReadStatusService {
         // 3. 조회한 엔티티를 DTO 목록으로 변환하여 반환한다.
         return readStatusRepository.findAllByUser_Id(userId)
                 .stream()
-                .map(this::toDto)
+                .map(readStatusMapper::toDto)
                 .toList();
     }
 
@@ -121,7 +125,7 @@ public class BasicReadStatusService implements ReadStatusService {
         readStatus.updateLastReadAt(request.newLastReadAt());
 
         // 3. 수정된 읽음 상태를 DTO로 변환하여 반환한다.
-        return toDto(readStatus);
+        return readStatusMapper.toDto(readStatus);
     }
 
     // 읽음 상태 삭제 작업을 하나의 트랜잭션으로 관리한다.
@@ -134,15 +138,5 @@ public class BasicReadStatusService implements ReadStatusService {
 
         // 2. 조회한 영속 상태의 엔티티를 삭제한다.
         readStatusRepository.delete(readStatus);
-    }
-
-    // ReadStatus Entity를 ReadStatusDto로 변환
-    private ReadStatusDto toDto(ReadStatus readStatus) {
-        return new ReadStatusDto(
-                readStatus.getId(),
-                readStatus.getUser().getId(),
-                readStatus.getChannel().getId(),
-                readStatus.getLastReadAt()
-        );
     }
 }

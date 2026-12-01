@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.request.binary.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
@@ -21,7 +22,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
 
+    // 바이너리 콘텐츠 데이터를 관리하는 Repository
     private final BinaryContentRepository binaryContentRepository;
+
+    // 바이너리 콘텐츠의 DTO 변환을 담당하는 Mapper
+    private final BinaryContentMapper binaryContentMapper;
 
     // 바이너리 콘텐츠 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -40,8 +45,8 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContent savedBinaryContent =
                 binaryContentRepository.save(binaryContent);
 
-        // 3. 저장된 엔티티를 DTO로 변환하여 반환한다.
-        return toDto(savedBinaryContent);
+        // 3. Mapper를 통해 저장된 엔티티를 DTO로 변환하여 반환한다.
+        return binaryContentMapper.toDto(savedBinaryContent);
     }
 
     // 바이너리 콘텐츠 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -49,8 +54,8 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     public BinaryContentDto find(UUID id) {
 
-        // 조회한 엔티티를 DTO로 변환하여 반환한다.
-        return toDto(findEntity(id));
+        // 조회한 엔티티를 Mapper를 통해 DTO로 변환하여 반환한다.
+        return binaryContentMapper.toDto(findEntity(id));
     }
 
     // 바이너리 콘텐츠 목록 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -77,7 +82,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         // 4. 조회한 엔티티 목록을 DTO 목록으로 변환하여 반환한다.
         return binaryContents.stream()
-                .map(this::toDto)
+                .map(binaryContentMapper::toDto)
                 .toList();
     }
 
@@ -100,17 +105,5 @@ public class BasicBinaryContentService implements BinaryContentService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "바이너리 콘텐츠를 찾을 수 없습니다."));
-    }
-
-    // BinaryContent 엔티티를 BinaryContentDto로 변환한다.
-    private BinaryContentDto toDto(BinaryContent binaryContent) {
-
-        return new BinaryContentDto(
-                binaryContent.getId(),
-                binaryContent.getFileName(),
-                binaryContent.getSize(),
-                binaryContent.getContentType(),
-                binaryContent.getBytes()
-        );
     }
 }

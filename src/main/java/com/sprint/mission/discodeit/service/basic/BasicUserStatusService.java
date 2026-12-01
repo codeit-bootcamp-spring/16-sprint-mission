@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
@@ -18,7 +19,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BasicUserStatusService implements UserStatusService {
 
+    // 사용자 상태 데이터를 관리하는 Repository
     private final UserStatusRepository userStatusRepository;
+
+    // 사용자 상태의 DTO 변환을 담당하는 Mapper
+    private final UserStatusMapper userStatusMapper;
 
     // 사용자 상태 수정 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -36,10 +41,7 @@ public class BasicUserStatusService implements UserStatusService {
         // 3. 영속 상태의 엔티티이므로 별도의 save()를 호출하지 않는다.
         // 변경 감지를 통해 수정 사항이 데이터베이스에 반영된다.
 
-        // 4. 사용자 상태 정보를 DTO로 변환하여 반환한다.
-        return new UserStatusDto(
-                userStatus.getId(),
-                userStatus.getUser().getId(),
-                userStatus.getLastActiveAt());
+        // 4. Mapper를 통해 사용자 상태 정보를 DTO로 변환하여 반환한다.
+        return userStatusMapper.toDto(userStatus);
     }
 }

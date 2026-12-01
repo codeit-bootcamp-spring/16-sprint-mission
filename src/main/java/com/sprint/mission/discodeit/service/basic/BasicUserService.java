@@ -1,12 +1,11 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exceptions.FileProcessingException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.request.users.UserCreateRequest;
@@ -34,6 +33,9 @@ public class BasicUserService implements UserService {
 
     // 비밀번호 암호화 및 검증을 위한 객체
     private final PasswordEncoder passwordEncoder;
+
+    // 사용자 정보의 DTO 변환을 담당하는 Mapper
+    private final UserMapper userMapper;
 
     // 사용자 및 프로필 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -75,8 +77,8 @@ public class BasicUserService implements UserService {
         // 영속성 전이를 통해 UserStatus도 함께 저장된다.
         User savedUser = userRepository.save(user);
 
-        // 7. 사용자 정보를 DTO로 변환하여 반환한다.
-        return toDto(savedUser);
+        // 7. Mapper를 통해 저장된 사용자 정보를 DTO로 변환하여 반환한다.
+        return userMapper.toDto(savedUser);
     }
 
     // MultipartFile을 BinaryContent 객체로 변환한다.
@@ -104,8 +106,8 @@ public class BasicUserService implements UserService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("유저를 찾을 수 없습니다."));
 
-        // 2. 사용자 및 연관 객체의 정보를 DTO로 변환한다.
-        return toDto(user);
+        // 2. Mapper를 통해 사용자 및 연관 객체의 정보를 DTO로 변환한다.
+        return userMapper.toDto(user);
     }
 
     // 조회 전용 트랜잭션에서 전체 사용자를 조회한다.
@@ -116,7 +118,7 @@ public class BasicUserService implements UserService {
         // 전체 사용자를 조회하고 각 사용자의 연관 객체 정보를
         // 포함하여 DTO로 변환한다.
         return userRepository.findAll().stream()
-                .map(this::toDto)
+                .map(userMapper::toDto)
                 .toList();
     }
 
@@ -187,8 +189,8 @@ public class BasicUserService implements UserService {
         // 6. 영속 상태의 엔티티이므로 별도의 save()를 호출하지 않는다.
         // 변경 감지를 통해 수정 사항이 데이터베이스에 반영된다.
 
-        // 7. 수정된 사용자 정보를 DTO로 변환하여 반환한다.
-        return toDto(targetUser);
+        // 7. Mapper를 통해 수정된 사용자 정보를 DTO로 변환하여 반환한다.
+        return userMapper.toDto(targetUser);
     }
 
     // 사용자 및 관련 데이터의 삭제 작업을 하나의 트랜잭션으로 관리한다.
@@ -218,40 +220,5 @@ public class BasicUserService implements UserService {
 
             binaryContentRepository.delete(profile);
         }
-    }
-
-    // 사용자 및 연관 객체의 정보를 UserDto로 변환한다.
-    private UserDto toDto(User user) {
-
-        // 사용자 상태 객체를 조회한다.
-        UserStatus userStatus = user.getStatus();
-
-        if (userStatus == null) {
-            throw new ResourceNotFoundException("유저 상태를 찾을 수 없습니다.");
-        }
-
-        // 프로필 이미지 객체를 조회한다.
-        BinaryContent binaryContent = user.getProfile();
-
-        BinaryContentDto profile = null;
-
-        // 프로필 이미지가 존재하면 DTO로 변환한다.
-        if (binaryContent != null) {
-            profile = new BinaryContentDto(
-                    binaryContent.getId(),
-                    binaryContent.getFileName(),
-                    binaryContent.getSize(),
-                    binaryContent.getContentType(),
-                    binaryContent.getBytes()
-            );
-        }
-
-        return new UserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                profile,
-                userStatus.isOnline()
-        );
     }
 }
