@@ -49,12 +49,9 @@ public class Channel extends BaseUpdatableEntity {
         Validation.validateBlank(name, "name");
 
         this.name = name;
-        super.update();
     }
 
     public void changeDescription(String description) {
         this.description = description;
-
-        super.update();
     }
 }

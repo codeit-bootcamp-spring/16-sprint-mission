@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,9 +11,11 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -32,41 +35,36 @@ public class Message extends BaseUpdatableEntity {
     @JoinColumn(name = "author_id")
     private User author;
 
-    @OneToMany
+    @OneToMany(
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
     @JoinTable(
             name = "message_attachments",
             joinColumns = @JoinColumn(name = "message_id"),
             inverseJoinColumns = @JoinColumn(name = "attachment_id")
     )
-    private List<BinaryContent> attachments;
-
-    private MessageType type;
+    private List<BinaryContent> attachments = new ArrayList<>();
 
     public Message(
             String content,
             Channel channel,
             User author,
-            List<BinaryContent> attachments,
-            MessageType type
+            List<BinaryContent> attachments
     ) {
-        super();
-
         Validation.validateNull(channel, "channel");
         Validation.validateNull(author, "author");
         Validation.validateNull(attachments, "attachments");
-        Validation.validateNull(type, "type");
 
         this.content = content;
         this.channel = channel;
         this.author = author;
-        this.attachments = List.copyOf(attachments);
-        this.type = type;
+        this.attachments = new ArrayList<>(attachments);
     }
 
     public void updateContent(String content) {
         Validation.validateBlank(content, "content");
 
         this.content = content;
-        super.update();
     }
 }

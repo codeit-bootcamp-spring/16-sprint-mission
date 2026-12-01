@@ -47,6 +47,5 @@ public class ReadStatus extends BaseUpdatableEntity {
 
     public void updateLastReadAt(Instant newLastReadAt) {
         this.lastReadAt = newLastReadAt;
-        super.update();
     }
 }
