@@ -38,7 +38,6 @@ public class BasicUserService implements UserService {
     }
 
     @Override
-    @Transactional // 새 프로필 저장, 유저 수정, 이전 프로필 삭제를 한 번에 처리
     public User update(UUID id, BinaryContent profile, UserDto.Request request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));

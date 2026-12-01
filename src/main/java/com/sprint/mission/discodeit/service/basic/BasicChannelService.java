@@ -86,7 +86,6 @@ public class BasicChannelService implements ChannelService {
     }
 
     @Override
-    @Transactional
     public void delete(UUID channelId) {
         Channel channel = find(channelId);
 

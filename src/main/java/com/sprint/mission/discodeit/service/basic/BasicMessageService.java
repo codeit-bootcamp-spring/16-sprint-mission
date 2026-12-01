@@ -76,7 +76,6 @@ public class BasicMessageService implements MessageService {
         Message message = find(messageId);
         List<BinaryContent> attachments = List.copyOf(message.getAttachments());
 
-        // 메시지(와 message_attachments 행)를 먼저 지워야 첨부파일 삭제 시 FK 위반이 나지 않음
         messageRepository.delete(message);
         binaryContentRepository.deleteAll(attachments);
     }
