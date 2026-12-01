@@ -1,7 +1,5 @@
 package com.sprint.mission.discodeit.dto.data;
 
-import com.sprint.mission.discodeit.entity.BinaryContent;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -13,5 +11,5 @@ public record MessageDto(
         String content,
         UUID channelId,
         UserDto author,
-        List<BinaryContent> attachments
+        List<BinaryContentDto> attachments
 ) {}
