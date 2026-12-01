@@ -42,7 +42,7 @@ public class BinaryContentController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"파일을 찾을 수 없음\"}")))
     })
-    @RequestMapping(method = RequestMethod.GET, value = "/binary-contents/{binaryContentId}")
+    @GetMapping("/binary-contents/{binaryContentId}")
     public ResponseEntity<byte[]> getBinaryContent(@PathVariable("binaryContentId") UUID binaryContentId) {
         BinaryContent binaryContent = binaryContentService.findById(binaryContentId);
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -55,7 +55,7 @@ public class BinaryContentController {
             @ApiResponse(responseCode = "200", description = "파일 목록을 반환하고 일치하는 파일이 없으면 빈 배열 반환"),
             @ApiResponse(responseCode = "400", description = "파일 ID 목록이 누락되었거나 UUID 형식이 잘못된 경우")
     })
-    @RequestMapping(method = RequestMethod.GET, value = "/binaryContents")
+    @GetMapping("/binaryContents")
     public ResponseEntity<List<BinaryContent>> getAllBinaryContents(@RequestParam("binaryContentIds") List<UUID> binaryContentIds) {
         return ResponseEntity.ok(binaryContentService.findAllByIdIn(binaryContentIds));
     }
@@ -73,7 +73,7 @@ public class BinaryContentController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"파일을 찾을 수 없음\"}")))
     })
-    @RequestMapping(method = RequestMethod.GET, value = "/binaryContents/{binaryContentId}")
+    @GetMapping("/binaryContents/{binaryContentId}")
     public ResponseEntity<BinaryContent> find(@PathVariable("binaryContentId") UUID binaryContentId) {
         return ResponseEntity.ok(binaryContentService.findById(binaryContentId));
     }

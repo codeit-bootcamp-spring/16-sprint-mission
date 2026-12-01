@@ -11,10 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth/login")
@@ -40,7 +37,7 @@ public class AuthController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"유저를 찾을 수 없음\"}")))
     })
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     public UserResponse login(@RequestBody LoginRequest request){
         return authService.login(request);
     }

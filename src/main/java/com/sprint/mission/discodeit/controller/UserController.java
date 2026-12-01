@@ -38,7 +38,7 @@ public class UserController {
 
     @Operation(summary = "사용자 목록 조회", description = "온라인 상태가 포함된 전체 사용자 목록 반환")
     @ApiResponse(responseCode = "200", description = "사용자 목록을 반환하고 사용자가 없으면 빈 배열 반환")
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<List<UserDto>> findAll() {
         return ResponseEntity.ok(userService.findAll());
     }
@@ -62,12 +62,12 @@ public class UserController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"400\",\"message\":\"사용 중인 이메일\"}")))
     })
-    @RequestMapping(method = RequestMethod.POST, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@RequestPart("userCreateRequest") UserCreateRequest request, @RequestPart(value = "profile", required = false)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserResponse> create(@RequestPart("userCreateRequest") UserCreateRequest request, @RequestPart(value = "profile", required = false)
     MultipartFile profile) {
         User user = userService.create(request, profile);
-        return new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getName(), user.getEmail(), user.getProfileId());
+        UserResponse response = new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getName(), user.getEmail(), user.getProfileId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "사용자 삭제", description = "사용자 ID로 사용자를 찾아 삭제")
@@ -76,10 +76,10 @@ public class UserController {
             @ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.DELETE, value = "/{userId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID userId){
+    @DeleteMapping("/{userId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID userId){
         userService.delete(userId);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "사용자 정보 수정", description = "사용자 ID로 사용자를 찾아 정보를 수정하고 수정된 사용자 정보 반환")
@@ -90,7 +90,7 @@ public class UserController {
             @ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.PATCH,value = "/{userId}",consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UserResponse update(@PathVariable UUID userId,@RequestPart("userUpdateRequest") UserUpdateRequest request,
                                @RequestPart(value = "profile", required = false)MultipartFile profile) {
         User user = userService.update(new UserUpdateRequest(userId, request.newUsername(),

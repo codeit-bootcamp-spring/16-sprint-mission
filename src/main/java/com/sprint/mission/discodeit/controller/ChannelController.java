@@ -47,7 +47,7 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"409\",\"message\":\"사용 중인 채널명\"}")))
     })
     @ResponseStatus(HttpStatus.CREATED)
-    @RequestMapping(method = RequestMethod.POST,value = "/public")
+    @PostMapping("/public")
     public Channel createPublic(@RequestBody PublicChannelRequest request){
         return channelService.createPublic(request);
     }
@@ -66,7 +66,7 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"유저를 찾을 수 없음\"}")))
     })
     @ResponseStatus(HttpStatus.CREATED)
-    @RequestMapping(method = RequestMethod.POST,value = "/private")
+    @PostMapping("/private")
     public Channel createPrivate(@RequestBody PrivateChannelRequest request){
         return channelService.createPrivate(request);
     }
@@ -89,7 +89,7 @@ public class ChannelController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"409\",\"message\":\"사용 중인 채널명\"}")))
     })
-    @RequestMapping(method = RequestMethod.PATCH,value = "/{channelId}")
+    @PatchMapping("/{channelId}")
     public Channel update(@PathVariable UUID channelId, @RequestBody ChannelUpdateRequest request){
         ChannelUpdateRequest channelUpdateRequest = new ChannelUpdateRequest(channelId, request.newName(), request.newDescription());
         return channelService.update(channelUpdateRequest);
@@ -106,7 +106,7 @@ public class ChannelController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"채널을 찾을 수 없음\"}")))
     })
-    @RequestMapping(method = RequestMethod.DELETE,value = "{channelId}")
+    @DeleteMapping("/{channelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID channelId){
         channelService.delete(channelId);
@@ -117,7 +117,7 @@ public class ChannelController {
             @ApiResponse(responseCode = "200", description = "조회할 수 있는 채널 목록을 반환하고 없으면 빈 배열 반환"),
             @ApiResponse(responseCode = "400", description = "사용자 ID가 누락되었거나 UUID 형식이 잘못된 경우")
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public List<ChannelDto> findAllByUserId(@RequestParam("userId") UUID userId){
         return channelService.findAllByUserId(userId);
     }

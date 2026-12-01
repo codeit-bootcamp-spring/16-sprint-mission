@@ -50,7 +50,7 @@ public class ReadStatusController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
     @ResponseStatus(HttpStatus.CREATED)
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     public ReadStatus createReadStatus(@RequestBody ReadStatusCreateRequest request){
         return readStatusService.create(request);
     }
@@ -61,7 +61,7 @@ public class ReadStatusController {
             @ApiResponse(responseCode = "404", description = "읽음 상태를 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.PATCH,value = "/{readStatusId}")
+    @PatchMapping("/{readStatusId}")
     public ReadStatus updateReadStatus(@PathVariable UUID readStatusId,@RequestBody ReadStatusUpdateRequest request){
         ReadStatusUpdateRequest readStatusUpdateRequest = new ReadStatusUpdateRequest(readStatusId,request.newLastReadAt());
         return readStatusService.update(readStatusUpdateRequest);
@@ -69,7 +69,7 @@ public class ReadStatusController {
 
     @Operation(summary = "읽음 상태 목록 조회", description = "사용자 ID로 해당 사용자의 채널별 읽음 상태 목록 반환")
     @ApiResponse(responseCode = "200", description = "읽음 상태 목록을 반환하고 기록이 없으면 빈 배열 반환")
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public List<ReadStatus> findAllReadStatuses(@RequestParam("userId")UUID userId){
         return readStatusService.findAllByUserId(userId);
     }

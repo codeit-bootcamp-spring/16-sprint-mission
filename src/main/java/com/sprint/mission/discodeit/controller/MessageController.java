@@ -52,7 +52,7 @@ public class MessageController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"채널을 찾을 수 없음\"}")))
     })
-    @RequestMapping(method = RequestMethod.POST, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse create(@RequestPart("messageCreateRequest") MessageCreateRequest request,
                                   @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments) {
@@ -67,7 +67,7 @@ public class MessageController {
             @ApiResponse(responseCode = "404", description = "채널을 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public List<MessageResponse> findAllByChannelId(@RequestParam("channelId") UUID channelId) {
         return messageService.findAllByChannelId(channelId).stream()
                 .map(message -> new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
@@ -81,7 +81,7 @@ public class MessageController {
             @ApiResponse(responseCode = "404", description = "메시지나 작성자 또는 채널을 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.PATCH, value = "/{messageId}")
+    @PatchMapping("/{messageId}")
     public MessageResponse update(@PathVariable("messageId") UUID messageId,
                                   @RequestBody MessageUpdateRequest request) {
         MessageUpdateRequest updateRequest = new MessageUpdateRequest(messageId, request.newContent());
@@ -96,7 +96,7 @@ public class MessageController {
             @ApiResponse(responseCode = "404", description = "메시지나 채널을 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @RequestMapping(method = RequestMethod.DELETE, value = "/{messageId}")
+    @DeleteMapping("/{messageId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("messageId") UUID messageId) {
         messageService.delete(messageId);
