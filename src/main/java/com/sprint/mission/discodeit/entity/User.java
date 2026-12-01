@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,25 +10,29 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
 @Entity
 @Table(name = "users")
 @NoArgsConstructor
 @Getter
 public class User extends BaseUpdatableEntity {
-  @Column(nullable = false, unique = true)
+  @Column(nullable = false, unique = true, length = 50)
   private String username;
-  @Column(nullable = false, unique = true)
+
+  @Column(nullable = false, unique = true, length = 100)
   private String email;
-  @Column(nullable = false)
+
+  @Column(nullable = false, length = 60)
   private String password;
-  @OneToOne
-  @JoinColumn(name = "profile_id", nullable = true, unique = true)
+
+  @OneToOne(fetch = FetchType.LAZY,
+          cascade = CascadeType.ALL,
+          orphanRemoval = true)
+  @JoinColumn(name = "profile_id", unique = true)
   private BinaryContent profile;     // BinaryContent
-  @OneToOne(mappedBy = "user")
+
+  @OneToOne(mappedBy = "user",
+          cascade = CascadeType.ALL,
+          orphanRemoval = true)
   private UserStatus status;
 
   public User(String username, String email, String password, BinaryContent profile, UserStatus status) {

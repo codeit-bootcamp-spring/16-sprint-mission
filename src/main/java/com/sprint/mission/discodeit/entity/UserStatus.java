@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -19,9 +20,10 @@ import java.util.UUID;
 @Getter
 public class UserStatus extends BaseUpdatableEntity {
 
-  @OneToOne
+  @OneToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "user_id", nullable = false, unique = true)
   private User user;
+
   @Column(nullable = false)
   private Instant lastActiveAt;
 

@@ -13,10 +13,13 @@ import lombok.NoArgsConstructor;
 public class BinaryContent extends Base {
   @Column(nullable = false, length = 255)
   private String fileName;
+
   @Column(nullable = false)
   private Long size;
+
   @Column(nullable = false, length = 100)
   private String contentType;
+
   @Column(nullable = false)
   private byte[] bytes;
 

@@ -18,13 +18,14 @@ import java.util.UUID;
 @NoArgsConstructor
 @Getter
 public class Channel extends BaseUpdatableEntity {
-
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 10)
   private ChannelType type;
-  @Column(nullable = true, length = 100)
+
+  @Column(length = 100)
   private String name;
-  @Column(nullable = true, length = 500)
+
+  @Column(length = 500)
   private String description;
 
   public Channel(ChannelType type, String name, String description) {

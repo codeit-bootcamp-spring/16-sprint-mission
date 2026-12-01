@@ -1,10 +1,14 @@
 package com.sprint.mission.discodeit.entity;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -16,17 +20,24 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Getter
 public class Message extends BaseUpdatableEntity {
-  @Column(nullable = true)
+  @Column(columnDefinition = "text")
   private String content;
-  @ManyToOne
+
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "channel_id", nullable = false)
   private Channel channel;
-  @ManyToOne
-  @JoinColumn(name = "author_id", nullable = true)
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "author_id")
   private User author;
-  @OneToMany
-  @JoinColumn(name = "message_id", nullable = false)
-  private List<BinaryContent> attachments;
+
+  @OneToMany(cascade = CascadeType.ALL,
+          orphanRemoval = true)
+  @JoinTable(name = "message_attachments",
+          joinColumns = @JoinColumn(name = "message_id"),
+          inverseJoinColumns = @JoinColumn(name = "attachment_id")
+  )
+  private List<BinaryContent> attachments = new ArrayList<>();
 
   public Message(List<BinaryContent> attachments, User author, Channel channel, String content) {
     this.attachments = attachments;

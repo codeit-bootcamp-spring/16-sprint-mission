@@ -20,9 +20,9 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public abstract class Base {
     @Id
-    private final UUID id;
+    private UUID id;
     @CreatedDate
-    private final Instant createdAt;
+    private Instant createdAt;
 
     public Base() {
         this.id = UUID.randomUUID();
