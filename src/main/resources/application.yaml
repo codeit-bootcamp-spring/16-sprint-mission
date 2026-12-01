@@ -8,6 +8,7 @@ spring:
     password: discodeit1234                     # 실행 환경 변수에서 DB 비밀번호 읽기
 
   jpa:
+    open-in-view: false                          # 지연 로딩은 서비스 트랜잭션 안에서 처리
     hibernate:
       ddl-auto: none                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
     properties:

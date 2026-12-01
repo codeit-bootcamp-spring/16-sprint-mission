@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.entity.UserStatus;
 
 import java.time.Instant;
@@ -18,7 +19,7 @@ public interface UserStatusService {
 
     void update(UserStatusUpdateRequest request);
 
-    UserStatus updateByUserId(UUID userId, Instant lastActiveAt);
+    UserStatusResponse updateByUserId(UUID userId, Instant lastActiveAt);
 
     void delete(UUID id);
 }

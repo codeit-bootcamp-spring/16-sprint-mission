@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -73,7 +74,7 @@ public class BasicUserStatusService implements UserStatusService {
     }
 
     @Override
-    public UserStatus updateByUserId(UUID userId, Instant lastActiveAt) {
+    public UserStatusResponse updateByUserId(UUID userId, Instant lastActiveAt) {
         if (userId == null || lastActiveAt == null) {
             throw new IllegalArgumentException("사용자 ID와 마지막 접속 시각은 필수입니다.");
         }
@@ -83,7 +84,7 @@ public class BasicUserStatusService implements UserStatusService {
                         "사용자 상태를 찾을 수 없습니다. userId: " + userId));
         userStatus.updateLastActiveAt(lastActiveAt);
         userStatusRepository.flush();
-        return userStatus;
+        return UserStatusResponse.from(userStatus);
     }
 
     @Override

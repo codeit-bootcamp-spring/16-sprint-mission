@@ -144,7 +144,7 @@ public class UserController implements UserApi {
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody StatusUpdateBody request
     ) {
-        return ResponseEntity.ok(UserStatusResponse.from(userStatusService.updateByUserId(userId, request.newLastActiveAt())));
+        return ResponseEntity.ok(userStatusService.updateByUserId(userId, request.newLastActiveAt()));
     }
 
 }

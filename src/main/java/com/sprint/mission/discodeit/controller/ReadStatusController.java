@@ -4,7 +4,6 @@ import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateBody;
 import com.sprint.mission.discodeit.dto.response.ReadStatusResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
-import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import com.sprint.mission.discodeit.controller.api.ReadStatusApi;
 import jakarta.validation.Valid;
@@ -30,15 +29,15 @@ public class ReadStatusController implements ReadStatusApi {
     public ResponseEntity<ReadStatusResponse> create(
             @Valid @RequestBody ReadStatusCreateRequest request
     ) {
-        ReadStatus readStatus = readStatusService.create(request);
+        ReadStatusResponse readStatus = readStatusService.create(request);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
-                .buildAndExpand(readStatus.getId())
+                .buildAndExpand(readStatus.id())
                 .toUri();
 
         return ResponseEntity.created(location)
-                .body(ReadStatusResponse.from(readStatus));
+                .body(readStatus);
     }
 
     @PatchMapping(value = "/{readStatusId}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -52,11 +51,7 @@ public class ReadStatusController implements ReadStatusApi {
                 request.newLastReadAt()
         );
 
-        readStatusService.update(serviceRequest);
-
-        ReadStatus readStatus = readStatusService.findById(readStatusId);
-
-        return ResponseEntity.ok(ReadStatusResponse.from(readStatus));
+        return ResponseEntity.ok(readStatusService.update(serviceRequest));
     }
 
     @GetMapping
@@ -64,9 +59,7 @@ public class ReadStatusController implements ReadStatusApi {
     public ResponseEntity<List<ReadStatusResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId
     ) {
-        List<ReadStatus> readStatuses = readStatusService.findAllByUserId(userId);
-
-        return ResponseEntity.ok(readStatuses.stream().map(ReadStatusResponse::from).toList());
+        return ResponseEntity.ok(readStatusService.findAllByUserId(userId));
     }
 
 }

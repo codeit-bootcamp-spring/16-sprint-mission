@@ -87,7 +87,7 @@ class ChannelLastMessageTest {
         assertThrows(ResourceNotFoundException.class,
                 () -> binaries.findMetadataById(user.profileId()));
 
-        UUID statusId = statuses.updateByUserId(user.id(), Instant.now()).getId();
+        UUID statusId = statuses.updateByUserId(user.id(), Instant.now()).id();
         entityManager.clear();
         statuses.delete(statusId);
         entityManager.flush();

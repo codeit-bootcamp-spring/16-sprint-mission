@@ -1,15 +1,23 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.ReadStatusController;
+import com.sprint.mission.discodeit.controller.UserController;
+import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.service.UserService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,12 +28,30 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 @SpringBootTest
 class DiscodeitApplicationTests {
 
 	@PersistenceContext
 	private EntityManager entityManager;
+
+	@Autowired
+	private UserService users;
+
+	@Autowired
+	private ChannelService channels;
+
+	@Autowired
+	private ReadStatusController readStatusController;
+
+	@Autowired
+	private UserController userController;
 
 	@Test
 	void contextLoads() {
@@ -120,6 +146,47 @@ class DiscodeitApplicationTests {
 		entityManager.clear();
 		assertNull(entityManager.find(Message.class, message.getId()));
 		assertNotNull(entityManager.find(BinaryContent.class, attachment.getId()));
+	}
+
+	@Test
+	void statusEndpointsReturnDtosAfterServiceTransactionsClose() throws Exception {
+		String username = "status-" + UUID.randomUUID();
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", null));
+		UUID channelId = null;
+		try {
+			channelId = channels.createPublic(new PublicChannelCreateRequest("status test", "test")).id();
+			var mvc = standaloneSetup(readStatusController, userController).build();
+			var created = mvc.perform(post("/api/readStatuses")
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"userId":"%s","channelId":"%s","lastReadAt":"2025-01-01T00:00:00Z"}
+							""".formatted(user.id(), channelId)))
+					.andExpect(status().isCreated())
+					.andExpect(jsonPath("$.channelId").value(channelId.toString()))
+					.andReturn();
+
+			String location = created.getResponse().getHeader("Location");
+			assertNotNull(location);
+			mvc.perform(patch(java.net.URI.create(location))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"newLastReadAt\":\"2025-01-02T00:00:00Z\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.lastReadAt").value("2025-01-02T00:00:00Z"));
+			mvc.perform(get("/api/readStatuses").param("userId", user.id().toString()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[0].userId").value(user.id().toString()))
+					.andExpect(jsonPath("$[0].lastReadAt").value("2025-01-02T00:00:00Z"));
+			mvc.perform(patch("/api/users/{id}/userStatus", user.id())
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"newLastActiveAt\":\"2025-01-03T00:00:00Z\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.userId").value(user.id().toString()));
+		} finally {
+			if (channelId != null) {
+				channels.delete(channelId);
+			}
+			users.delete(user.id());
+		}
 	}
 
 }
