@@ -17,6 +17,7 @@ import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,40 +31,46 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ChannelRepository channelRepository;
 
     @Override
-    public ReadStatusResponseDto createReadStatus(ReadStatusCreateRequestDto dto) {
+    @Transactional
+    public ReadStatusResponseDto createReadStatus(
+            ReadStatusCreateRequestDto dto
+    ) {
         UUID userId = dto.userId();
         UUID channelId = dto.channelId();
 
-        findUserEntity(userId);
+        User user = findUserEntity(userId);
         Channel channel = findChannelEntity(channelId);
 
-        if (channel.getType() == ChannelType.PRIVATE
-                && readStatusRepository
+        boolean exists = readStatusRepository
                 .findByUserIdAndChannelId(userId, channelId)
-                .isEmpty()
-        ) {
-            throw new BusinessLogicException(ExceptionCode.USER_NOT_PARTICIPANT);
+                .isPresent();
+
+        if (channel.getType() == ChannelType.PRIVATE && !exists) {
+            throw new BusinessLogicException(
+                    ExceptionCode.USER_NOT_PARTICIPANT
+            );
         }
 
-        if (readStatusRepository
-                .findByUserIdAndChannelId(userId, channelId)
-                .isPresent()
-        ) {
-            throw new BusinessLogicException(ExceptionCode.READ_STATUS_ALREADY_EXISTS);
+        if (exists) {
+            throw new BusinessLogicException(
+                    ExceptionCode.READ_STATUS_ALREADY_EXISTS
+            );
         }
 
         ReadStatus readStatus = new ReadStatus(
-                userId,
-                channelId,
+                user,
+                channel,
                 dto.lastReadAt()
         );
 
-        ReadStatus savedReadStatus = readStatusRepository.save(readStatus);
+        ReadStatus savedReadStatus =
+                readStatusRepository.save(readStatus);
 
         return toResponseDto(savedReadStatus);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ReadStatusResponseDto findReadStatus(UUID readStatusId) {
         ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
@@ -71,7 +78,10 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
-    public List<ReadStatusResponseDto> findAllReadStatusesByUserId(UUID userId) {
+    @Transactional(readOnly = true)
+    public List<ReadStatusResponseDto> findAllReadStatusesByUserId(
+            UUID userId
+    ) {
         findUserEntity(userId);
 
         return readStatusRepository.findByUserId(userId)
@@ -81,6 +91,7 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional
     public ReadStatusResponseDto updateReadStatus(
             UUID readStatusId,
             ReadStatusUpdateRequestDto dto
@@ -89,34 +100,41 @@ public class BasicReadStatusService implements ReadStatusService {
 
         readStatus.updateLastReadAt(dto.newLastReadAt());
 
-        ReadStatus savedReadStatus = readStatusRepository.save(readStatus);
-
-        return toResponseDto(savedReadStatus);
+        return toResponseDto(readStatus);
     }
 
     @Override
+    @Transactional
     public void deleteReadStatus(UUID readStatusId) {
-        findReadStatusEntity(readStatusId);
+        ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
-        readStatusRepository.deleteById(readStatusId);
+        readStatusRepository.delete(readStatus);
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.USER_NOT_FOUND, userId));
+                        new BusinessLogicException(
+                                ExceptionCode.USER_NOT_FOUND,
+                                userId
+                        ));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.CHANNEL_NOT_FOUND, channelId));
+                        new BusinessLogicException(
+                                ExceptionCode.CHANNEL_NOT_FOUND,
+                                channelId
+                        ));
     }
 
     private ReadStatus findReadStatusEntity(UUID readStatusId) {
         return readStatusRepository.findById(readStatusId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.READ_STATUS_NOT_FOUND));
+                        new BusinessLogicException(
+                                ExceptionCode.READ_STATUS_NOT_FOUND
+                        ));
     }
 
     private ReadStatusResponseDto toResponseDto(ReadStatus readStatus) {
@@ -124,8 +142,8 @@ public class BasicReadStatusService implements ReadStatusService {
                 .id(readStatus.getId())
                 .createdAt(readStatus.getCreatedAt())
                 .updatedAt(readStatus.getUpdatedAt())
-                .userId(readStatus.getUserId())
-                .channelId(readStatus.getChannelId())
+                .userId(readStatus.getUser().getId())
+                .channelId(readStatus.getChannel().getId())
                 .lastReadAt(readStatus.getLastReadAt())
                 .build();
     }

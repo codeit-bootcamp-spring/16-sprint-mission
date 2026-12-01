@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.MessageType;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -22,6 +23,7 @@ import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -37,10 +39,10 @@ public class BasicMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final DataCleanupService dataCleanupService;
 
     @Override
+    @Transactional
     public MessageResponseDto createMessage(
             MessageCreateRequestDto dto,
             List<MultipartFile> attachments
@@ -65,7 +67,7 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        List<UUID> attachmentIds = new ArrayList<>();
+        List<BinaryContent> binaryContents = new ArrayList<>();
 
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {
@@ -73,26 +75,21 @@ public class BasicMessageService implements MessageService {
                     continue;
                 }
 
-                BinaryContent binaryContent =
-                        new BinaryContent(
-                                attachment.getOriginalFilename(),
-                                attachment.getContentType(),
-                                attachment.getBytes()
-                        );
+                BinaryContent binaryContent = new BinaryContent(
+                        attachment.getOriginalFilename(),
+                        attachment.getContentType(),
+                        attachment.getBytes()
+                );
 
-                BinaryContent savedAttachment =
-                        binaryContentRepository.save(binaryContent);
-
-                attachmentIds.add(savedAttachment.getId());
+                binaryContents.add(binaryContent);
             }
         }
 
         Message message = new Message(
-                dto.getContent(),
-                channel.getId(),
-                user.getId(),
-                attachmentIds,
-                MessageType.USER
+                content,
+                channel,
+                user,
+                binaryContents
         );
 
         Message savedMessage = messageRepository.save(message);
@@ -101,6 +98,7 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public MessageResponseDto findMessage(UUID messageId) {
         Message message = findMessageEntity(messageId);
 
@@ -108,6 +106,7 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<MessageResponseDto> findAllMessagesByChannelId(UUID channelId) {
         findChannelEntity(channelId);
 
@@ -118,6 +117,7 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional
     public MessageResponseDto updateMessage(
             UUID messageId,
             MessageUpdateRequestDto dto
@@ -126,12 +126,11 @@ public class BasicMessageService implements MessageService {
 
         message.updateContent(dto.getNewContent());
 
-        Message updatedMessage = messageRepository.save(message);
-
-        return toResponseDto(updatedMessage);
+        return toResponseDto(message);
     }
 
     @Override
+    @Transactional
     public void deleteMessage(UUID messageId) {
         dataCleanupService.deleteMessageData(messageId);
     }
@@ -160,9 +159,11 @@ public class BasicMessageService implements MessageService {
                 .createdAt(message.getCreatedAt())
                 .updatedAt(message.getUpdatedAt())
                 .content(message.getContent())
-                .channelId(message.getChannelId())
-                .authorId(message.getAuthorId())
-                .attachmentIds(message.getAttachmentIds())
+                .channelId(message.getChannel().getId())
+                .authorId(message.getAuthor().getId())
+                .attachmentIds(message.getAttachments().stream()
+                        .map(BaseEntity::getId)
+                        .toList())
                 .build();
     }
 }
