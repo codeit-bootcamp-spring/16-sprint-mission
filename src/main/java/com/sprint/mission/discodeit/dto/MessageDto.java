@@ -6,11 +6,11 @@ import java.util.UUID;
 
 public record MessageDto(
         UUID id,
-        String content,
-        UserDto author,
-        UUID channelId,
-        List<BinaryContentDto> attachments,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String content,
+        UUID channelId,
+        UserDto author,
+        List<BinaryContentDto> attachments
 ) {
 }

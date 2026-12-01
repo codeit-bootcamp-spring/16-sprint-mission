@@ -50,8 +50,7 @@ public class BasicAuthService implements AuthService {
 
         // 프로필 이미지가 존재하는 경우에만 ID를 가져온다.
         UUID profileId = profile != null
-                ? profile.getId()
-                : null;
+                ? profile.getId() : null;
 
         // 로그인에 성공한 유저 정보를 AuthUserDto로 변환하여 반환한다.
         // 비밀번호는 외부에 노출하지 않도록 DTO에 포함하지 않는다.

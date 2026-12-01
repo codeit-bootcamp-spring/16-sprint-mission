@@ -117,13 +117,10 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = find(readStatusId);
 
         // 2. 영속 상태의 엔티티에서 마지막 읽음 시각을 변경한다.
+        // 변경 감지를 통해 트랜잭션 커밋 시 수정 사항이 반영된다.
         readStatus.updateLastReadAt(request.newLastReadAt());
 
-        // 3. 변경 감지를 통해 수정 사항을 데이터베이스에 반영한다.
-        // 수정 시각(updatedAt)이 갱신된 후 DTO로 변환하기 위해 flush한다.
-        readStatusRepository.flush();
-
-        // 4. 수정된 읽음 상태를 DTO로 변환하여 반환한다.
+        // 3. 수정된 읽음 상태를 DTO로 변환하여 반환한다.
         return toDto(readStatus);
     }
 
@@ -143,8 +140,6 @@ public class BasicReadStatusService implements ReadStatusService {
     private ReadStatusDto toDto(ReadStatus readStatus) {
         return new ReadStatusDto(
                 readStatus.getId(),
-                readStatus.getCreatedAt(),
-                readStatus.getUpdatedAt(),
                 readStatus.getUser().getId(),
                 readStatus.getChannel().getId(),
                 readStatus.getLastReadAt()

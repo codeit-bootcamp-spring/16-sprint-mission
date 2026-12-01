@@ -8,8 +8,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(name = "ReadStatusDto")
 public record ReadStatusDto(
         UUID id,
-        Instant createdAt,
-        Instant updatedAt,
         UUID userId,
         UUID channelId,
         Instant lastReadAt

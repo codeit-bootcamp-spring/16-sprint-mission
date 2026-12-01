@@ -250,19 +250,20 @@ public class BasicMessageService implements MessageService {
                                 binaryContent.getId(),
                                 binaryContent.getFileName(),
                                 binaryContent.getSize(),
-                                binaryContent.getContentType()
+                                binaryContent.getContentType(),
+                                binaryContent.getBytes()
                         ))
                         .toList();
 
         // 4. 메시지 정보를 DTO로 변환하여 반환한다.
         return new MessageDto(
                 message.getId(),
-                message.getContent(),
-                author,
-                message.getChannel().getId(),
-                attachments,
                 message.getCreatedAt(),
-                message.getUpdatedAt()
+                message.getUpdatedAt(),
+                message.getContent(),
+                message.getChannel().getId(),
+                author,
+                attachments
         );
     }
 }

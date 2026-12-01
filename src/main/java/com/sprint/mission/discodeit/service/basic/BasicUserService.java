@@ -241,7 +241,8 @@ public class BasicUserService implements UserService {
                     binaryContent.getId(),
                     binaryContent.getFileName(),
                     binaryContent.getSize(),
-                    binaryContent.getContentType()
+                    binaryContent.getContentType(),
+                    binaryContent.getBytes()
             );
         }
 
