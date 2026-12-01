@@ -15,10 +15,8 @@ import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -94,33 +92,11 @@ public class BasicMessageService implements MessageService {
 
     @Transactional(readOnly = true)
     @Override
-    public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest) {
+    public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest, Pageable pageable) {
         UUID channelId = pageRequest.channelId();
         Instant cursor = pageRequest.cursor() != null ? pageRequest.cursor() : Instant.now();
-        int size = pageRequest.pageable().size();
-        int page = pageRequest.pageable().page();
-        List<String> sortParams = pageRequest.pageable().sort();
+        int size = pageable.getPageSize();
 
-        // StringToCollectionConverter에 의해 ["createdAt", "desc"]로 쪼개지는 현상 방지
-        if (sortParams.size() == 2 && !sortParams.get(0).contains(",")) {
-            sortParams = List.of(String.join(",", sortParams));
-        }
-
-        List<Sort.Order> orders = sortParams
-                .stream()
-                .map(str -> {
-                    String[] splitStr = str.split(",");
-                    String property = splitStr[0];
-                    String direction = splitStr[1];
-
-                    Sort.Direction sortDirection = "desc".equalsIgnoreCase(direction)
-                            ? Sort.Direction.DESC
-                            : Sort.Direction.ASC;
-                    return new Sort.Order(sortDirection, property);
-                })
-                .toList();
-
-        Pageable pageable = PageRequest.of(0, size, Sort.by(orders));
         Slice<Message> slice = this.messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
         Instant nextCursor = null;
         if (slice.hasNext()) {

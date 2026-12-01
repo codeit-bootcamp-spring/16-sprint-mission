@@ -1,6 +1,5 @@
 package com.sprint.mission.discodeit.dto.message;
 
-import com.sprint.mission.discodeit.dto.PageableRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
@@ -13,10 +12,6 @@ public record MessagePageRequest(
         UUID channelId,
 
         @Schema(description = "페이징 커서 정보")
-        Instant cursor,
-
-        @NotNull
-        @Schema(description = "페이징 정보")
-        PageableRequest pageable
+        Instant cursor
 ) {
 }
