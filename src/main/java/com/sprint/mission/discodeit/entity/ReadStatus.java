@@ -26,7 +26,7 @@ public class ReadStatus extends BaseUpdatableEntity {
     public ReadStatus(User user, Channel channel) {
         this.user = user;
         this.channel = channel;
-        this.lastReadAt = this.getCreatedAt();
+        this.lastReadAt = Instant.now();
     }
 
     public void update(Instant newLastReadAt) {
