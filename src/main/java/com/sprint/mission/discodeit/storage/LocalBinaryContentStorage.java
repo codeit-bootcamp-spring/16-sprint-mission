@@ -4,7 +4,8 @@ import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -25,18 +26,19 @@ import java.util.UUID;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(prefix = "discodeit.storage", name = "type", havingValue = "local")
 public class LocalBinaryContentStorage implements BinaryContentStorage {
 
-    private final Path directory;
+    private final Path root;
 
-    public LocalBinaryContentStorage(@Value("${discodeit.storage.directory}") Path directory) {
-        this.directory = directory.toAbsolutePath().normalize();
+    public LocalBinaryContentStorage(@Value("${discodeit.storage.local.root-path}") Path root) {
+        this.root = root.toAbsolutePath().normalize();
     }
 
     @PostConstruct
     public void init() {
         try {
-            Files.createDirectories(directory);
+            Files.createDirectories(root);
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
         }
@@ -71,7 +73,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     @Override
     public InputStream get(UUID id) {
         try {
-            return load(id).getInputStream();
+            return Files.newInputStream(resolvePath(id));
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
         }
@@ -79,7 +81,6 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
     @Override
     public ResponseEntity<Resource> download(BinaryContentDto content) {
-        Resource resource = load(content.id());
         boolean previewImage = Set.of("image/png", "image/jpeg", "image/gif", "image/webp")
                 .contains(content.contentType());
         ContentDisposition disposition = (previewImage
@@ -91,15 +92,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                 .contentLength(content.size())
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(resource);
-    }
-
-    private Resource load(UUID id) {
-        Path file = resolvePath(id);
-        if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
-            throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id);
-        }
-        return new FileSystemResource(file);
+                .body(new InputStreamResource(get(content.id())));
     }
 
     @Override
@@ -116,7 +109,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     }
 
     private Path resolvePath(UUID id) {
-        return directory.resolve(id.toString());
+        return root.resolve(id.toString());
     }
 
     private void delete(Path file) {

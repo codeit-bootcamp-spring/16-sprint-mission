@@ -21,7 +21,9 @@ spring:
 
 discodeit:
   storage:
-    directory: ${DISCODEIT_STORAGE_DIRECTORY:.discodeit/binary-storage}
+    type: local
+    local:
+      root-path: ${DISCODEIT_STORAGE_DIRECTORY:.discodeit/binary-storage}
 
 springdoc:
   swagger-ui:

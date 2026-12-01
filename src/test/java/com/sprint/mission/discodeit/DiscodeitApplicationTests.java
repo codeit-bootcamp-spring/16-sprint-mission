@@ -20,6 +20,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -28,6 +30,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -72,6 +75,9 @@ class DiscodeitApplicationTests {
 
 	@Autowired
 	private BinaryContentService binaryContents;
+
+	@Value("${discodeit.storage.local.root-path}")
+	private Path storageRoot;
 
 	@Test
 	void contextLoads() {
@@ -238,10 +244,15 @@ class DiscodeitApplicationTests {
 	void binaryContentStoresMetadataInPostgresAndRemovesFileAfterCommit() throws Exception {
 		byte[] bytes = {1, 2, 3};
 		var metadata = binaryContents.create(new BinaryContentCreateRequest("file.txt", "text/plain", bytes));
-		var path = ((org.springframework.core.io.Resource) binaryContents.download(metadata.getId()).getBody()).getFile().toPath();
+		Path path = storageRoot.resolve(metadata.getId().toString());
 		try {
 			assertEquals(bytes.length, binaryContents.findMetadataById(metadata.getId()).size());
-			assertArrayEquals(bytes, Files.readAllBytes(path));
+			assertTrue(Files.isRegularFile(path));
+			Resource resource = (Resource) binaryContents.download(metadata.getId()).getBody();
+			assertNotNull(resource);
+			try (var stream = resource.getInputStream()) {
+				assertArrayEquals(bytes, stream.readAllBytes());
+			}
 		} finally {
 			binaryContents.delete(metadata.getId());
 		}
