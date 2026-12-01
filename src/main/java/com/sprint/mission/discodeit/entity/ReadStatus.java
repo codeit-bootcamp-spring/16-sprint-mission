@@ -2,21 +2,20 @@ package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.Getter;
 
 @Getter
 public class ReadStatus extends BaseUpdatableEntity {
 
-  private UUID userId;
-  private UUID channelId;
+  private User user;
+  private Channel channel;
   private Instant lastReadAt;
 
-  public ReadStatus(UUID userId, UUID channelId, Instant lastReadAt) {
-    this.userId = userId;
-    this.channelId = channelId;
-    this.lastReadAt = lastReadAt;
-  }
+public ReadStatus(User user, Channel channel, Instant lastReadAt){
+  this.user = user;
+  this.channel = channel;
+  this.lastReadAt = lastReadAt;
+}
 
   public void update(Instant newLastReadAt) {
     if (newLastReadAt != null && !newLastReadAt.equals(this.lastReadAt)) {
