@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AuthLoginRequestDto {
+public class LoginRequest {
 
     @Schema(example = "user1234")
     @NotBlank(message = "사용자 이름은 필수입니다.")
