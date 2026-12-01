@@ -56,18 +56,22 @@ public class BasicChannelService implements ChannelService {
                 })
                 .toList();
          */
+        // 중복되는 User의 ID값을 받을 수 있기 때문에 중복을 제거합니다.
+        List<UUID> participantIds = request.participantIds().stream()
+                .distinct()
+                .toList();
 
         // User 목록을 일괄 조회하는 방식으로 SQL 쿼리 수를 줄입니다.
-        List<User> users = this.userRepository.findAllByIdIn(request.participantIds());
+        List<User> users = this.userRepository.findAllByIdIn(participantIds);
         List<ReadStatus> readStatuses = new ArrayList<>();
+
+        if (users.size() != participantIds.size()) {
+            throw new UserNotFoundException("요청한 참여자 중 존재하지 않는 사용자가 있습니다.");
+        }
 
         for (User user : users) {
             ReadStatus readStatus = new ReadStatus(user, privateChannelPersisted);
             readStatuses.add(readStatus);
-        }
-
-        if (users.size() != readStatuses.size()) {
-            throw new UserNotFoundException("요청한 참여자 중 존재하지 않는 사용자가 있습니다.");
         }
 
         this.readStatusRepository.saveAll(readStatuses);
