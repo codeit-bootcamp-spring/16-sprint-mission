@@ -39,11 +39,17 @@ public class BasicUserStatusService implements UserStatusService {
 
     @Override
     public UserStatusListResponse findAll() {
-        List<UserStatus> userStatuses = this.userStatusRepository.findAll();
+        /*
+        UserStatusDto에 필요한 값들은 id, userId, lastActiveAt입니다.
+        따라서 User엔티티를 로딩할 필요가 없습니다.
+         */
+        List<UserStatusDto> userStatusDtos = this.userStatusRepository.findAllDtos();
 
+        /*
         List<UserStatusDto> userStatusDtos = userStatuses.stream()
                 .map(this.userStatusMapper::toDto)
                 .toList();
+         */
 
         return new UserStatusListResponse(userStatusDtos);
     }
