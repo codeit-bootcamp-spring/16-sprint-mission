@@ -3,16 +3,18 @@ package com.sprint.mission.discodeit.mapper;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Slice;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
 
-@Component
-public class PageResponseMapper {
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
+public interface PageResponseMapper {
 
-    public <T> PageResponse<T> fromSlice(Slice<T> slice) {
+    default <T> PageResponse<T> fromSlice(Slice<T> slice) {
         return from(slice, null);
     }
 
-    public <T> PageResponse<T> fromPage(Page<T> page) {
+    default <T> PageResponse<T> fromPage(Page<T> page) {
         return from(page, page.getTotalElements());
     }
 

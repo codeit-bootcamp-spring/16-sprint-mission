@@ -1,32 +1,28 @@
 package com.sprint.mission.discodeit.mapper;
 
-import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.UserDto;
-import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
+import org.mapstruct.InjectionStrategy;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
-@Component
-@RequiredArgsConstructor
-public class UserMapper {
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR,
+        uses = BinaryContentMapper.class, injectionStrategy = InjectionStrategy.CONSTRUCTOR, imports = UserStatus.class)
+public interface UserMapper {
+    @Mapping(target = "online", source = "status", qualifiedByName = "online")
+    UserDto toDto(User user);
 
-    private final BinaryContentMapper binaryContentMapper;
+    @Mapping(target = "online", expression = "java(UserStatus.isOnline(user.getLastActiveAt()))")
+    @Mapping(target = "profile", source = "user", qualifiedByName = "summaryProfile")
+    UserDto toDto(UserRepository.UserSummary user);
 
-    public UserDto toDto(User user) {
-        BinaryContent content = user.getProfile();
-        BinaryContentDto profile = content == null ? null : binaryContentMapper.toDto(content);
-        UserStatus status = user.getStatus();
-        return new UserDto(user.getId(), user.getUsername(), user.getEmail(), profile,
-                status != null && status.isOnline(), user.getCreatedAt(), user.getUpdatedAt());
-    }
-
-    public UserDto toDto(UserRepository.UserSummary user) {
-        BinaryContentDto profile = user.getProfileId() == null ? null
-                : binaryContentMapper.toDto(user.getProfileId(), user.getFileName(), user.getSize(), user.getContentType());
-        return new UserDto(user.getId(), user.getUsername(), user.getEmail(), profile,
-                UserStatus.isOnline(user.getLastActiveAt()), user.getCreatedAt(), user.getUpdatedAt());
+    @Named("online")
+    default boolean isOnline(UserStatus status) {
+        return status != null && status.isOnline();
     }
 }

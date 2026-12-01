@@ -5,7 +5,7 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -26,8 +26,8 @@ class StorageReadFailureTest {
         UUID fileId = UUID.randomUUID();
         var repository = mock(BinaryContentRepository.class);
         when(repository.findMetadataById(fileId)).thenThrow(new DataAccessResourceFailureException("read failed"));
-        var service = new BasicBinaryContentService(repository, mock(LocalBinaryContentStorage.class), new BinaryContentMapper());
-        var mvc = standaloneSetup(new BinaryContentController(service, new BinaryContentMapper(), mock(BinaryContentStorage.class)))
+        var service = new BasicBinaryContentService(repository, mock(LocalBinaryContentStorage.class), new BinaryContentMapperImpl());
+        var mvc = standaloneSetup(new BinaryContentController(service, new BinaryContentMapperImpl(), mock(BinaryContentStorage.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 

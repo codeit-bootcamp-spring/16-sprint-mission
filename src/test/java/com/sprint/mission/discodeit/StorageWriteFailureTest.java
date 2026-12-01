@@ -9,7 +9,7 @@ import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
@@ -35,7 +35,7 @@ class StorageWriteFailureTest {
         var binaryRepository = mock(BinaryContentRepository.class);
         var storage = mock(LocalBinaryContentStorage.class);
         doThrow(new IllegalStateException("write failed")).when(storage).put(any(), any());
-        var binaryService = new BasicBinaryContentService(binaryRepository, storage, new BinaryContentMapper());
+        var binaryService = new BasicBinaryContentService(binaryRepository, storage, new BinaryContentMapperImpl());
         var userService = new BasicUserService(mock(UserRepository.class), binaryService,
                 mock(UserDtoReader.class), mock(UserMapper.class));
         var mvc = standaloneSetup(new UserController(

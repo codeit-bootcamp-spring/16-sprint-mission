@@ -85,7 +85,13 @@ public class BasicMessageService implements MessageService {
         }
 
         Message message = new Message(request.content(), author, channel, attachments);
-        return messageMapper.toDto(messageRepository.saveAndFlush(message));
+        Message saved = messageRepository.saveAndFlush(message);
+        UUID authorId = saved.getAuthorId();
+        UserDto authorDto = authorId == null ? null : userDtoReader.findById(authorId);
+        List<BinaryContentDto> attachmentDtos = saved.getAttachments().stream()
+                .map(binaryContentMapper::toDto)
+                .toList();
+        return messageMapper.toDto(saved, authorDto, attachmentDtos);
     }
 
     @Override

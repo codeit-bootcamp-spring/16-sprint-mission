@@ -6,7 +6,7 @@ import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,7 +32,7 @@ class BinaryContentStreamingTest {
     @Test
     void metadataUsesProjectionAndPreservesRequestedOrder() {
         var storage = mock(LocalBinaryContentStorage.class);
-        var service = new BasicBinaryContentService(repository, storage, new BinaryContentMapper());
+        var service = new BasicBinaryContentService(repository, storage, new BinaryContentMapperImpl());
         var file = new BinaryContent("first.png", "image/png", 1);
         var second = new BinaryContent("second.txt", "text/plain", 1);
         var missing = UUID.randomUUID();
@@ -56,7 +56,7 @@ class BinaryContentStreamingTest {
         Files.write(directory.resolve(file.getId().toString()), bytes);
         when(repository.findMetadataById(file.getId())).thenReturn(Optional.of(BinaryContentMetadata.from(file)));
         var storage = new LocalBinaryContentStorage(directory);
-        var mapper = new BinaryContentMapper();
+        var mapper = new BinaryContentMapperImpl();
         var service = new BasicBinaryContentService(repository, storage, mapper);
         var mvc = standaloneSetup(new BinaryContentController(service, mapper, storage))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();

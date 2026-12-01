@@ -3,22 +3,29 @@ package com.sprint.mission.discodeit.mapper;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
-import org.springframework.stereotype.Component;
+import com.sprint.mission.discodeit.repository.UserRepository;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
 import java.util.UUID;
 
-@Component
-public class BinaryContentMapper {
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface BinaryContentMapper {
+    @Mapping(target = "bytes", ignore = true)
+    BinaryContentDto toDto(BinaryContent content);
 
-    public BinaryContentDto toDto(BinaryContent content) {
-        return toDto(content.getId(), content.getFileName(), content.getSize(), content.getContentType());
-    }
+    @Mapping(target = "bytes", ignore = true)
+    BinaryContentDto toDto(BinaryContentMetadata metadata);
 
-    public BinaryContentDto toDto(BinaryContentMetadata metadata) {
-        return toDto(metadata.id(), metadata.fileName(), metadata.size(), metadata.contentType());
-    }
+    @Mapping(target = "bytes", ignore = true)
+    BinaryContentDto toDto(UUID id, String fileName, Long size, String contentType);
 
-    BinaryContentDto toDto(UUID id, String fileName, Long size, String contentType) {
-        return new BinaryContentDto(id, fileName, size, contentType, null);
+    @Named("summaryProfile")
+    default BinaryContentDto toProfile(UserRepository.UserSummary user) {
+        UUID profileId = user.getProfileId();
+        return profileId == null ? null : toDto(profileId, user.getFileName(), user.getSize(), user.getContentType());
     }
 }

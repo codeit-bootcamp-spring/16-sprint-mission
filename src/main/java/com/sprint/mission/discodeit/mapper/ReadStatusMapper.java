@@ -2,13 +2,11 @@ package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
 
-@Component
-public class ReadStatusMapper {
-
-    public ReadStatusDto toDto(ReadStatus status) {
-        return new ReadStatusDto(status.getId(), status.getCreatedAt(), status.getUpdatedAt(),
-                status.getUserId(), status.getChannelId(), status.getLastReadAt());
-    }
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface ReadStatusMapper {
+    ReadStatusDto toDto(ReadStatus status);
 }

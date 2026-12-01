@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
+import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -79,7 +80,14 @@ public class BasicChannelService implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public ChannelDto findById(UUID id) {
-        return channelMapper.toDto(findChannelOrThrow(id));
+        Channel channel = findChannelOrThrow(id);
+        List<UUID> participants = channel.getType() == ChannelType.PRIVATE
+                ? readStatusRepository.findAllByChannel_Id(id).stream().map(ReadStatus::getUserId).toList()
+                : List.of();
+        Instant latest = messageRepository.findFirstByChannel_IdOrderByCreatedAtDesc(id)
+                .map(Message::getCreatedAt)
+                .orElse(null);
+        return channelMapper.toDto(channel, latest, participants, userDtoReader.findByIds(participants));
     }
 
     @Override

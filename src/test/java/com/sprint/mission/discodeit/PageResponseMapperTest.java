@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapperImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PageResponseMapperTest {
 
-    private final PageResponseMapper mapper = new PageResponseMapper();
+    private final PageResponseMapper mapper = new PageResponseMapperImpl();
 
     @Test
     void mapsSliceWithoutTotal() {
