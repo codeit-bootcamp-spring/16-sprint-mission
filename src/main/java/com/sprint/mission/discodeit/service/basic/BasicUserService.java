@@ -11,6 +11,7 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,10 +31,11 @@ public class BasicUserService implements UserService {
   //
   private final BinaryContentRepository binaryContentRepository;
   private final UserStatusRepository userStatusRepository;
+  private final UserMapper userMapper;
 
   @Override
-  public User create(UserCreateRequest userCreateRequest,
-                     Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
+  public UserDto create(UserCreateRequest userCreateRequest,
+                        Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     String username = userCreateRequest.username();
     String email = userCreateRequest.email();
 
@@ -63,13 +65,13 @@ public class BasicUserService implements UserService {
     UserStatus userStatus = new UserStatus(createdUser, now);
     userStatusRepository.save(userStatus);
 
-    return createdUser;
+    return userMapper.toDto(createdUser);
   }
 
   @Override
   public UserDto find(UUID userId) {
     return userRepository.findById(userId)
-            .map(this::toDto)
+            .map(userMapper::toDto)
             .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
   }
 
@@ -77,13 +79,13 @@ public class BasicUserService implements UserService {
   public List<UserDto> findAll() {
     return userRepository.findAll()
             .stream()
-            .map(this::toDto)
+            .map(userMapper::toDto)
             .toList();
   }
 
   @Override
-  public User update(UUID userId, UserUpdateRequest userUpdateRequest,
-                     Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
+  public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
+                        Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     User user = userRepository.findById(userId)
             .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
 
@@ -113,7 +115,7 @@ public class BasicUserService implements UserService {
     String newPassword = userUpdateRequest.newPassword();
     user.update(newUsername, newEmail, newPassword, nullableProfile);
 
-    return userRepository.save(user);
+    return userMapper.toDto(userRepository.save(user));
   }
 
   @Override
@@ -128,19 +130,4 @@ public class BasicUserService implements UserService {
     userRepository.deleteById(userId);
   }
 
-  private UserDto toDto(User user) {
-    Boolean online = userStatusRepository.findByUserId(user.getId())
-            .map(UserStatus::isOnline)
-            .orElse(null);
-
-    return new UserDto(
-            user.getId(),
-            user.getCreatedAt(),
-            user.getUpdatedAt(),
-            user.getUsername(),
-            user.getEmail(),
-            Optional.ofNullable(user.getProfile()).map(BinaryContent::getId).orElse(null),
-            online
-    );
-  }
 }
