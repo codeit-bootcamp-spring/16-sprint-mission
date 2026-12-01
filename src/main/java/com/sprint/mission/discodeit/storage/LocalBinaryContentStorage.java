@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
@@ -32,11 +33,19 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         this.directory = directory.toAbsolutePath().normalize();
     }
 
-    @Override
-    public UUID put(UUID id, byte[] data) {
-        Path file = directory.resolve(id.toString());
+    @PostConstruct
+    public void init() {
         try {
             Files.createDirectories(directory);
+        } catch (IOException exception) {
+            throw new IllegalStateException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
+        }
+    }
+
+    @Override
+    public UUID put(UUID id, byte[] data) {
+        Path file = resolvePath(id);
+        try {
             Files.createFile(file);
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 파일을 만들 수 없습니다: " + id, exception);
@@ -86,7 +95,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     }
 
     private Resource load(UUID id) {
-        Path file = directory.resolve(id.toString());
+        Path file = resolvePath(id);
         if (!Files.isRegularFile(file) || !Files.isReadable(file)) {
             throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id);
         }
@@ -101,9 +110,13 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                ids.forEach(id -> delete(directory.resolve(id.toString())));
+                ids.forEach(id -> delete(resolvePath(id)));
             }
         });
+    }
+
+    private Path resolvePath(UUID id) {
+        return directory.resolve(id.toString());
     }
 
     private void delete(Path file) {
