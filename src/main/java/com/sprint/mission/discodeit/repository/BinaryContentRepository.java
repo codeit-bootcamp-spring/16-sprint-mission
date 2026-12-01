@@ -9,5 +9,4 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface BinaryContentRepository extends JpaRepository<BinaryContent, UUID> {
-//  findAllByIdIn -> findAllById로 바꾸기;
 }

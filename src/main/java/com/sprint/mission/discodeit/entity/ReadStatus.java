@@ -28,7 +28,7 @@ public class ReadStatus extends BaseUpdatableEntity {
   @Column(nullable = false)
   private Instant lastReadAt;
 
-  public ReadStatus(Channel channel, Instant lastReadAt, User user) {
+  public ReadStatus(User user, Channel channel, Instant lastReadAt) {
     this.channel = channel;
     this.lastReadAt = lastReadAt;
     this.user = user;
