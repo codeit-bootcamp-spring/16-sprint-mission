@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.entity.ChannelType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record ChannelDto(
@@ -18,7 +19,7 @@ public record ChannelDto(
         @Schema(example = "매주 위클리 페이퍼 토픽을 제공하는 채널입니다.")
         String description,
 
-        UserDto participants,
+        List<UserDto> participants,
 
         Instant lastMessageAt
 ) {
