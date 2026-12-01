@@ -13,6 +13,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class BasicMessageService implements MessageService {
   //
   private final ChannelRepository channelRepository;
   private final UserRepository userRepository;
+  private final BinaryContentStorage binaryContentStorage;
 
   @Override
   public MessageDto create(MessageCreateRequest messageCreateRequest,
@@ -47,13 +49,20 @@ public class BasicMessageService implements MessageService {
             .map(attachmentRequest -> new BinaryContent(
                     attachmentRequest.fileName(),
                     (long) attachmentRequest.bytes().length,
-                    attachmentRequest.contentType(),
-                    attachmentRequest.bytes()))
+                    attachmentRequest.contentType()))
             .toList();
 
     String content = messageCreateRequest.content();
     Message message = new Message(content, channel, author, attachments);
-    return messageMapper.toDto(messageRepository.save(message));
+    Message createdMessage = messageRepository.save(message);
+
+    for (int i = 0; i < attachments.size(); i++) {
+      binaryContentStorage.put(
+              attachments.get(i).getId(),
+              binaryContentCreateRequests.get(i).bytes());
+    }
+
+    return messageMapper.toDto(createdMessage);
   }
 
   @Override

@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class BasicUserService implements UserService {
 
   private final UserRepository userRepository;
   private final UserMapper userMapper;
+  private final BinaryContentStorage binaryContentStorage;
 
   @Override
   public UserDto create(UserCreateRequest userCreateRequest,
@@ -45,15 +47,18 @@ public class BasicUserService implements UserService {
             .map(profileRequest -> new BinaryContent(
                     profileRequest.fileName(),
                     (long) profileRequest.bytes().length,
-                    profileRequest.contentType(),
-                    profileRequest.bytes()))
+                    profileRequest.contentType()))
             .orElse(null);
     String password = userCreateRequest.password();
 
     User user = new User(username, email, password, nullableProfile);
     new UserStatus(user, Instant.now());
+    User createdUser = userRepository.save(user);
 
-    return userMapper.toDto(userRepository.save(user));
+    optionalProfileCreateRequest.ifPresent(profileRequest ->
+            binaryContentStorage.put(createdUser.getProfile().getId(), profileRequest.bytes()));
+
+    return userMapper.toDto(createdUser);
   }
 
   @Override
@@ -90,12 +95,16 @@ public class BasicUserService implements UserService {
             .map(profileRequest -> new BinaryContent(
                     profileRequest.fileName(),
                     (long) profileRequest.bytes().length,
-                    profileRequest.contentType(),
-                    profileRequest.bytes()))
+                    profileRequest.contentType()))
             .orElse(null);
 
     String newPassword = userUpdateRequest.newPassword();
     user.update(newUsername, newEmail, newPassword, nullableProfile);
+
+    optionalProfileCreateRequest.ifPresent(profileRequest -> {
+      userRepository.flush();
+      binaryContentStorage.put(user.getProfile().getId(), profileRequest.bytes());
+    });
 
     return userMapper.toDto(user);
   }

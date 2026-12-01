@@ -5,7 +5,6 @@ CREATE TABLE binary_contents
     file_name    varchar(255) NOT NULL,
     size         bigint       NOT NULL,
     content_type varchar(100) NOT NULL,
-    bytes        bytea        NOT NULL
 );
 
 CREATE TABLE users

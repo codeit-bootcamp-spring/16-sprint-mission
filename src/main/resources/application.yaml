@@ -21,3 +21,9 @@ spring:
 logging:
   level:
     org.hibernate.orm.jdbc.bind: trace
+
+discodeit:
+  storage:
+    type: local
+    local:
+      root-path: .discodeit/storage
