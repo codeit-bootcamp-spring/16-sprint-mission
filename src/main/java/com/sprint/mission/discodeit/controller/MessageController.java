@@ -8,6 +8,8 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
+import com.sprint.mission.discodeit.dto.response.MessagePageResponse;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -18,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -88,12 +91,22 @@ public class MessageController implements MessageApi {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping
+    @GetMapping(params = "page")
     @Override
-    public ResponseEntity<List<MessageDto>> findAllByChannelId(
-            @RequestParam("channelId") UUID channelId
+    public ResponseEntity<MessagePageResponse> findAllByChannelId(
+            @RequestParam("channelId") UUID channelId,
+            @RequestParam("page") int page
     ) {
-        return ResponseEntity.ok(messageService.findAllByChannelId(channelId));
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, page));
     }
 
+    @Hidden
+    @GetMapping(params = "!page")
+    public ResponseEntity<List<MessageDto>> findRecentMessages(
+            @RequestParam("channelId") UUID channelId
+    ) {
+        List<MessageDto> messages = new ArrayList<>(messageService.findAllByChannelId(channelId, 0).content());
+        Collections.reverse(messages);
+        return ResponseEntity.ok(messages);
+    }
 }

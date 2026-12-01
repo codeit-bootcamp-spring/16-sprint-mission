@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.request.MessagePart;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
+import com.sprint.mission.discodeit.dto.response.MessagePageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
@@ -45,9 +46,7 @@ public interface MessageApi {
     @ApiResponse(responseCode = "200", description = "처리 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "잘못된 요청",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<List<MessageDto>> findAllByChannelId(
-            UUID channelId
-    );
+    ResponseEntity<MessagePageResponse> findAllByChannelId(UUID channelId, int page);
 
     @Operation(
             summary = "메시지 생성",

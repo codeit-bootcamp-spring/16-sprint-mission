@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.response.MessagePageResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -22,6 +23,9 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +41,9 @@ import java.util.stream.Collectors;
 @Transactional
 @RequiredArgsConstructor
 public class BasicMessageService implements MessageService {
+
+    private static final int MESSAGE_PAGE_SIZE = 50;
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
@@ -80,14 +87,21 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MessageDto> findAllByChannelId(UUID channelId) {
+    public MessagePageResponse findAllByChannelId(UUID channelId, int page) {
+        if (page < 0) {
+            throw new IllegalArgumentException("page는 0 이상이어야 합니다.");
+        }
         if (!channelRepository.existsById(channelId)) {
             throw new IllegalArgumentException("Not Found channel id: " + channelId);
         }
-        List<Message> messages = messageRepository.findAllByChannel_IdOrderByCreatedAtAsc(channelId);
-        if (messages.isEmpty()) {
-            return List.of();
-        }
+
+        Slice<Message> slice = messageRepository.findByChannel_Id(
+                channelId, PageRequest.of(page, MESSAGE_PAGE_SIZE, NEWEST_FIRST));
+        List<MessageDto> content = slice.isEmpty() ? List.of() : toMessageDtos(slice.getContent());
+        return new MessagePageResponse(content, slice.getNumber(), slice.getSize(), slice.hasNext());
+    }
+
+    private List<MessageDto> toMessageDtos(List<Message> messages) {
 
         var attachmentsByMessage = messageRepository.findAttachmentIds(messages.stream().map(Message::getId).toList())
                 .stream()

@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.ReadStatusController;
 import com.sprint.mission.discodeit.controller.UserController;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
@@ -32,10 +33,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -229,7 +232,7 @@ class DiscodeitApplicationTests {
 
 			assertThrows(DataIntegrityViolationException.class, () -> messages.create(
 					new MessageCreateRequest("test", savedChannelId, user.id(), List.of(validFile, invalidFile))));
-			assertTrue(messages.findAllByChannelId(savedChannelId).isEmpty());
+			assertTrue(messages.findAllByChannelId(savedChannelId, 0).content().isEmpty());
 			assertEquals(0, jdbc.queryForObject(
 					"select count(*) from binary_contents where file_name = ?", Integer.class, validName));
 		} finally {
@@ -257,6 +260,45 @@ class DiscodeitApplicationTests {
 			binaryContents.delete(metadata.getId());
 		}
 		assertFalse(Files.exists(path));
+	}
+
+	@Test
+	@Transactional
+	void messagePagesReturnFiftyNewestFirstAndKeepTheLegacyArray() throws Exception {
+		UUID channelId = channels.createPublic(new PublicChannelCreateRequest("pagination", "test")).id();
+		entityManager.flush();
+		var baseTime = OffsetDateTime.parse("2025-01-01T00:00:00Z");
+		UUID[] ids = new UUID[52];
+		for (int i = 0; i < ids.length; i++) {
+			ids[i] = UUID.randomUUID();
+			jdbc.update("insert into messages (id, created_at, content, channel_id) values (?, ?, ?, ?)",
+					ids[i], baseTime.plusSeconds(i), "message " + i, channelId);
+		}
+		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(51), ids[50]);
+		String newestId = java.util.stream.Stream.of(ids[50], ids[51]).map(UUID::toString)
+				.max(String::compareTo).orElseThrow();
+		var mvc = standaloneSetup(new MessageController(messages))
+				.setControllerAdvice(new com.sprint.mission.discodeit.exception.GlobalExceptionHandler()).build();
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "0"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(50)))
+				.andExpect(jsonPath("$.content[0].id").value(newestId))
+				.andExpect(jsonPath("$.content[49].id").value(ids[2].toString()))
+				.andExpect(jsonPath("$.hasNext").value(true))
+				.andExpect(jsonPath("$.totalElements").doesNotHaveJsonPath());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(ids[1].toString()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "-1"))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(50)))
+				.andExpect(jsonPath("$[0].id").value(ids[2].toString()))
+				.andExpect(jsonPath("$[49].id").value(newestId));
 	}
 
 }

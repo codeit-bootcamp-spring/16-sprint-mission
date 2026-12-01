@@ -54,15 +54,15 @@ class ChannelLastMessageTest {
 
         var latest = channels.findAllByUserId(user.id()).stream()
                 .filter(item -> item.id().equals(channel.id())).findFirst().orElseThrow();
-        var stored = messages.findAllByChannelId(channel.id());
-        assertEquals(List.of(first.id(), second.id()), stored.stream().map(MessageDto::id).toList());
-        assertEquals(stored.get(1).createdAt(), latest.lastMessageAt());
+        var stored = messages.findAllByChannelId(channel.id(), 0).content();
+        assertEquals(List.of(second.id(), first.id()), stored.stream().map(MessageDto::id).toList());
+        assertEquals(stored.get(0).createdAt(), latest.lastMessageAt());
         UUID attachmentId = first.attachmentIds().get(0);
-        assertEquals(List.of(attachmentId), stored.get(0).attachmentIds());
+        assertEquals(List.of(attachmentId), stored.get(1).attachmentIds());
         assertEquals(user.id(), stored.get(0).author().id());
         assertEquals(user.profileId(), stored.get(0).author().profile().id());
-        assertEquals("note.txt", stored.get(0).attachments().get(0).fileName());
-        assertNull(stored.get(0).attachments().get(0).bytes());
+        assertEquals("note.txt", stored.get(1).attachments().get(0).fileName());
+        assertNull(stored.get(1).attachments().get(0).bytes());
         assertEquals(user.id(), latest.participants().get(0).id());
         assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
         try (var stream = ((org.springframework.core.io.Resource) binaries.download(attachmentId).getBody()).getInputStream()) {
@@ -71,7 +71,7 @@ class ChannelLastMessageTest {
 
         assertEquals("edited", messages.update(new MessageUpdateRequest(first.id(), "edited")).content());
         messages.delete(second.id());
-        assertEquals(stored.get(0).createdAt(), channels.findById(channel.id()).lastMessageAt());
+        assertEquals(stored.get(1).createdAt(), channels.findById(channel.id()).lastMessageAt());
         channels.delete(channel.id());
         entityManager.flush();
         entityManager.clear();
