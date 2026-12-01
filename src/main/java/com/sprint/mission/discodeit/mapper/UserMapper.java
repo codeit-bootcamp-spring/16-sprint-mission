@@ -22,7 +22,7 @@ public class UserMapper {
         user.getUpdatedAt(),
         user.getUsername(),
         user.getEmail(),
-        user.getProfileId(),
+        user.getProfile().getId(),
         online);
   }
 }

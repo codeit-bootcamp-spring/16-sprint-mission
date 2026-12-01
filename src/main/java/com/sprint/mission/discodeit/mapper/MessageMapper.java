@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.response.MessageDto;
+import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Message;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,9 +14,9 @@ public class MessageMapper {
         message.getId(),
         message.getCreatedAt(),
         message.getUpdatedAt(),
-        message.getAuthorId(),
-        message.getChannelId(),
+        message.getAuthor() != null ? message.getAuthor().getId() : null,
+        message.getChannel().getId(),
         message.getContent(),
-        message.getAttachmentIds());
+        message.getAttachments().stream().map(BinaryContent::getId).toList());
   }
 }
