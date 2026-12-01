@@ -2,8 +2,11 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.BinaryContentApi;
 import com.sprint.mission.discodeit.dto.response.BinaryContentMetadataResponse;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +22,15 @@ import java.util.UUID;
 public class BinaryContentController implements BinaryContentApi {
 
     private final BinaryContentService binaryContentService;
+    private final BinaryContentMapper binaryContentMapper;
+    private final BinaryContentStorage binaryContentStorage;
+
+    @Override
+    @GetMapping("/{binaryContentId}/download")
+    public ResponseEntity<?> download(@PathVariable("binaryContentId") UUID binaryContentId) {
+        var metadata = binaryContentService.findMetadataById(binaryContentId);
+        return binaryContentStorage.download(binaryContentMapper.toDto(metadata));
+    }
 
     @Override
     @GetMapping("/{binaryContentId}")

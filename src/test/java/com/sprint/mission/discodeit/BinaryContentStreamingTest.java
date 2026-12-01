@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.controller.BinaryContentDownloadController;
+import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
@@ -55,8 +55,10 @@ class BinaryContentStreamingTest {
         var file = new BinaryContent("active.html", "text/html", bytes.length);
         Files.write(directory.resolve(file.getId().toString()), bytes);
         when(repository.findMetadataById(file.getId())).thenReturn(Optional.of(BinaryContentMetadata.from(file)));
-        var service = new BasicBinaryContentService(repository, new LocalBinaryContentStorage(directory), new BinaryContentMapper());
-        var mvc = standaloneSetup(new BinaryContentDownloadController(service))
+        var storage = new LocalBinaryContentStorage(directory);
+        var mapper = new BinaryContentMapper();
+        var service = new BasicBinaryContentService(repository, storage, mapper);
+        var mvc = standaloneSetup(new BinaryContentController(service, mapper, storage))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
 
         mvc.perform(get("/api/binaryContents/{id}/download", file.getId()))

@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.BinaryContentController;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
@@ -26,7 +27,7 @@ class StorageReadFailureTest {
         var repository = mock(BinaryContentRepository.class);
         when(repository.findMetadataById(fileId)).thenThrow(new DataAccessResourceFailureException("read failed"));
         var service = new BasicBinaryContentService(repository, mock(LocalBinaryContentStorage.class), new BinaryContentMapper());
-        var mvc = standaloneSetup(new BinaryContentController(service))
+        var mvc = standaloneSetup(new BinaryContentController(service, new BinaryContentMapper(), mock(BinaryContentStorage.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
