@@ -1,9 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -26,18 +24,28 @@ public class User extends BaseUpdatableEntity {
     @Column(nullable = false, length = 60)
     private String password;
 
-    @Column
-    private UUID profileId;     // BinaryContent
+    @OneToOne(fetch= FetchType.LAZY, cascade=CascadeType.ALL,orphanRemoval = true)
+    @JoinColumn(name="profile_id")
+    private BinaryContent profile;
 
-    public User(String username, String email, String password, UUID profileId) {
+    @OneToOne(mappedBy = "user",fetch =FetchType.LAZY,cascade=CascadeType.ALL,orphanRemoval = true)// BinaryContent
+    private UserStatus status;
+
+    public User(String username, String email, String password, BinaryContent profile) {
 
         this.username = username;
         this.email = email;
         this.password = password;
-        this.profileId = profileId;
+        this.profile=profile;
+    }
+    public void setStatus(UserStatus status){
+        this.status=status;
+        if(status !=null && status.getUser()!=this){
+            status.setUser(this);
+        }
     }
 
-    public void update(String newUsername, String newEmail, String newPassword, UUID newProfileId) {
+    public void update(String newUsername, String newEmail, String newPassword, BinaryContent newProfile) {
         if (newUsername != null && !newUsername.equals(this.username)) {
             this.username = newUsername;
         }
@@ -47,8 +55,8 @@ public class User extends BaseUpdatableEntity {
         if (newPassword != null && !newPassword.equals(this.password)) {
             this.password = newPassword;
         }
-        if (newProfileId != null && !newProfileId.equals(this.profileId)) {
-            this.profileId = newProfileId;
+        if (newProfile != null && !newProfile.equals(this.profile)) {
+            this.profile = newProfile;
         }
     }
 }

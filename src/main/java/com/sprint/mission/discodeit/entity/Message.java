@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,21 +20,23 @@ public class Message extends BaseUpdatableEntity {
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Column(nullable = false)
-    private UUID channelId;
+    @ManyToOne(fetch=FetchType.LAZY)
+    @JoinColumn(name="channel_id",nullable = false)
+    private Channel channel;
 
-    @Column(nullable = false)
-    private UUID authorId;
+    @ManyToOne
+    @JoinColumn(name="author_id",nullable = false)
+    private User author;
 
-    @ElementCollection
-    @CollectionTable(name = "message_attachments", joinColumns = @JoinColumn(name = "message_id"))
-    private List<UUID> attachmentIds;
+    @OneToMany(fetch = FetchType.LAZY,cascade = CascadeType.ALL,orphanRemoval = true)
+    @JoinTable(name="message_attachments",joinColumns=@JoinColumn(name="message_id"),inverseJoinColumns = @JoinColumn(name="attachment_id"))
+    private List<BinaryContent> attachments= new ArrayList<>();
 
-    public Message(String content, UUID channelId, UUID authorId, List<UUID> attachmentIds) {
+    public Message(String content, Channel channel, User author, List<BinaryContent> attachments) {
         this.content = content;
-        this.channelId = channelId;
-        this.authorId = authorId;
-        this.attachmentIds = attachmentIds;
+        this.channel = channel;
+        this.author = author;
+        this.attachments = attachments;
     }
 
     public void update(String newContent) {

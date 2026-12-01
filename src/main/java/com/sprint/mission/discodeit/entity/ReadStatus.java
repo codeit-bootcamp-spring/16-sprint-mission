@@ -1,11 +1,10 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import tools.jackson.databind.deser.impl.NullsAsEmptyProvider;
 
 import java.io.Serializable;
 import java.time.Instant;
@@ -14,21 +13,23 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor
 @Entity
-@Table(name="read_statuses")
+@Table(name="read_statuses",uniqueConstraints = @UniqueConstraint(columnNames = {"user_id","channel_id"}))
 public class ReadStatus extends BaseUpdatableEntity {
 
-    @Column(nullable = false)
-    private UUID userId;
+    @ManyToOne(fetch=FetchType.LAZY)
+    @JoinColumn(name="user_id",nullable = false)
+    private User user;
 
-    @Column(nullable = false)
-    private UUID channelId;
+    @ManyToOne(fetch=FetchType.LAZY)
+    @JoinColumn(name="channel_id", nullable = false)
+    private Channel channel;
 
     @Column(nullable = false)
     private Instant lastReadAt;
 
-    public ReadStatus(UUID userId, UUID channelId, Instant lastReadAt) {
-        this.userId = userId;
-        this.channelId = channelId;
+    public ReadStatus(User user, Channel channel, Instant lastReadAt) {
+        this.user = user;
+        this.channel = channel;
         this.lastReadAt = lastReadAt;
     }
 
