@@ -1,20 +1,20 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface UserRepository {
+public interface UserRepository extends JpaRepository<User, UUID> {
 
-    void save(User user);
+    Optional<User> findByUsername(String username);
 
-    Optional<User> findById(UUID id);
+    boolean existsByUsernameIgnoreCase(String username);
 
-    List<User> findAll();
+    boolean existsByEmailIgnoreCase(String email);
 
-    boolean existsById(UUID id);
+    boolean existsByUsernameIgnoreCaseAndIdNot(String username, UUID userId);
 
-    boolean deleteById(UUID id);
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID userId);
 }

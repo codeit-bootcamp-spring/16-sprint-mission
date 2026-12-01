@@ -1,22 +1,17 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ReadStatusRepository {
+public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
 
-    void save(ReadStatus readStatus);
+    Optional<ReadStatus> findByUser_IdAndChannel_Id(UUID userId, UUID channelId);
 
-    Optional<ReadStatus> findById(UUID id);
+    List<ReadStatus> findAllByUser_Id(UUID userId);
 
-    List<ReadStatus> findAll();
-
-    boolean existsById(UUID id);
-
-    Optional<ReadStatus> findByUserIdAndChannelId(UUID userId, UUID channelId);
-
-    boolean deleteById(UUID id);
+    List<ReadStatus> findAllByChannel_Id(UUID channelId);
 }
