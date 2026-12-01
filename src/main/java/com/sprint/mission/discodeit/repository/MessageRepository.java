@@ -1,24 +1,20 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Message;
-
-import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
-public interface MessageRepository {
+public interface MessageRepository extends JpaRepository<Message, UUID> {
+    @EntityGraph(attributePaths = {"author"})
+    Slice<Message> findByChannel_Id(UUID channelId, Pageable pageable);
 
-    Message save(Message entity);
-
-    Message findById(UUID id);
-
-    List<Message> findAll();
-
-    void delete(UUID id);
-
-    default List<Message> findAllByChannelId(UUID channelId) {
-        return findAll().stream()
-                .filter(message ->
-                        message.getChannelId().equals(channelId))
-                .toList();
-    }
+    @Query("SELECT MAX(m.createdAt) FROM Message m WHERE m.channel.id = :channelId")
+    Instant findLastMessageAt(@Param("channelId") UUID channelId);
 }
