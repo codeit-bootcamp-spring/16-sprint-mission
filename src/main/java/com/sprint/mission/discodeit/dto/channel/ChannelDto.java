@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.dto.channel;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.ChannelType;
 
 import java.time.Instant;
@@ -12,6 +12,7 @@ import lombok.Builder;
 
 @Builder
 public record ChannelDto(
+
         UUID id,
         ChannelType type,
 
@@ -21,7 +22,7 @@ public record ChannelDto(
         @Schema(example = "채널 설명 예시입니다.")
         String description,
 
-        List<UUID> participantIds,
+        List<UserDto> participantIds,
         Instant lastMessageAt
 ) {
 }

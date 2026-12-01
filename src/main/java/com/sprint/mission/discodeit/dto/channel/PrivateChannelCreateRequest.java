@@ -1,20 +1,18 @@
 package com.sprint.mission.discodeit.dto.channel;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
-import lombok.AllArgsConstructor;
+import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.UUID;
 
-@Getter
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder
-public class PrivateChannelCreateRequestDto {
+public record PrivateChannelCreateRequest(
 
-    @NotEmpty(message = "참여자는 최소 한 명 이상이어야 합니다.")
-    private List<UUID> participantIds;
+        @Schema(description = "비공개 채널 참여자 ID 목록")
+        @NotEmpty(message = "참여자는 최소 한 명 이상이어야 합니다.")
+        List<@NotNull UUID> participantIds
+) {
 }
