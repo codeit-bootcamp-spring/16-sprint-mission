@@ -23,27 +23,12 @@ public class Channel extends BaseUpdatableEntity {
   @Column(length = 10, nullable = false)
   private ChannelType type;
 
-  //  private final Set<UUID> users = new HashSet<>();
-  //  private final List<UUID> messages = new ArrayList<>();
-
   public Channel(ChannelType type, String name, String description) {
     if (type == ChannelType.PUBLIC) validateName(name);
     this.type = type;
     this.name = name;
     this.description = description;
   }
-
-  //  public Set<UUID> getUsers() {
-  //    return Collections.unmodifiableSet(users);
-  //  }
-  //
-  //  public List<UUID> getMessages() {
-  //    return Collections.unmodifiableList(messages);
-  //  }
-  //
-  //  public boolean hasUser(UUID userId) {
-  //    return users.contains(userId);
-  //  }
 
   public void update(String name, String description) {
     if (name != null) {
@@ -54,26 +39,6 @@ public class Channel extends BaseUpdatableEntity {
       this.description = description;
     }
   }
-
-  //  public void addUser(UUID userId) {
-  //    if (!users.add(userId)) {
-  //      throw new IllegalArgumentException("이미 가입된 채널입니다.");
-  //    }
-  //  }
-  //
-  //  public void removeUser(UUID userId) {
-  //    if (!users.remove(userId)) {
-  //      throw new IllegalArgumentException("채널 멤버가 아닙니다.");
-  //    }
-  //  }
-  //
-  //  public void addMessage(UUID messageId) {
-  //    messages.add(messageId);
-  //  }
-  //
-  //  public void removeMessage(UUID messageId) {
-  //    messages.remove(messageId);
-  //  }
 
   @Override
   public String toString() {

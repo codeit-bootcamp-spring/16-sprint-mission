@@ -26,9 +26,6 @@ public class User extends BaseUpdatableEntity {
   @JoinColumn(name = "profile_id", unique = true)
   private BinaryContent profile;
 
-  //  private final Set<UUID> channels = new HashSet<>();
-  //  private final List<UUID> messages = new ArrayList<>();
-
   public User(String username, String email, String password, BinaryContent profile) {
     validate(username, email, password);
     this.username = username;
@@ -36,18 +33,6 @@ public class User extends BaseUpdatableEntity {
     this.password = password;
     this.profile = profile;
   }
-
-  //  public Set<UUID> getChannels() {
-  //    return Collections.unmodifiableSet(channels);
-  //  }
-  //
-  //  public List<UUID> getMessages() {
-  //    return Collections.unmodifiableList(messages);
-  //  }
-  //
-  //  public boolean hasChannel(UUID channelId) {
-  //    return channels.contains(channelId);
-  //  }
 
   public void update(String username, String email, String password) {
     validate(username, email, password);
@@ -59,26 +44,6 @@ public class User extends BaseUpdatableEntity {
   public void updateProfile(BinaryContent profile) {
     this.profile = profile;
   }
-
-  //  public void addChannel(UUID channelId) {
-  //    if (!channels.add(channelId)) {
-  //      throw new IllegalArgumentException("이미 가입된 채널입니다.");
-  //    }
-  //  }
-  //
-  //  public void removeChannel(UUID channelId) {
-  //    if (!channels.remove(channelId)) {
-  //      throw new IllegalArgumentException("가입하지 않은 채널입니다.");
-  //    }
-  //  }
-
-  //  public void addMessage(UUID messageId) {
-  //    messages.add(messageId);
-  //  }
-  //
-  //  public void removeMessage(UUID messageId) {
-  //    messages.remove(messageId);
-  //  }
 
   @Override
   public String toString() {
