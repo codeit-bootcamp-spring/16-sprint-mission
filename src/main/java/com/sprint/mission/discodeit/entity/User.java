@@ -78,4 +78,14 @@ public class User extends BaseUpdatableEntity {
 
         this.profile = profile;
     }
+
+    public void createStatus() {
+        if (this.status == null) {
+            this.status = new UserStatus(this);
+        }
+    }
+
+    public void deleteStatus() {
+        this.status = null;
+    }
 }

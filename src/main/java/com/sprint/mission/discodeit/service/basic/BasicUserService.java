@@ -18,10 +18,10 @@ import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -35,11 +35,11 @@ public class BasicUserService implements UserService {
     private final DataCleanupService dataCleanupService;
 
     @Override
+    @Transactional(rollbackFor = IOException.class)
     public UserResponseDto createUser(
             UserCreateRequestDto dto,
             MultipartFile profile
     ) throws IOException {
-
         validateUsernameDuplicate(dto.getUsername(), null);
         validateEmailDuplicate(dto.getEmail(), null);
 
@@ -49,47 +49,39 @@ public class BasicUserService implements UserService {
                 dto.getEmail()
         );
 
-        if (profile != null) {
-            BinaryContent binaryContent =
-                    new BinaryContent(
-                            profile.getOriginalFilename(),
-                            profile.getContentType(),
-                            profile.getBytes()
-                    );
+        if (profile != null && !profile.isEmpty()) {
+            BinaryContent binaryContent = new BinaryContent(
+                    profile.getOriginalFilename(),
+                    profile.getContentType(),
+                    profile.getBytes()
+            );
 
-            BinaryContent savedContent =
-                    binaryContentRepository.save(binaryContent);
-
-            user.changeProfileId(savedContent.getId());
+            user.changeProfile(binaryContent);
         }
 
         User savedUser = userRepository.save(user);
-
-        UserStatus userStatus = new UserStatus(savedUser.getId());
-        userStatusRepository.save(userStatus);
 
         return toResponseDto(savedUser);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDto findUser(UUID userId) {
         User user = findUserEntity(userId);
+
         return toUserDto(user);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
-        List<User> users = userRepository.findAll();
-        List<UserDto> result = new ArrayList<>();
-
-        for (User user : users) {
-            result.add(toUserDto(user));
-        }
-
-        return result;
+        return userRepository.findAll().stream()
+                .map(this::toUserDto)
+                .toList();
     }
 
     @Override
+    @Transactional(rollbackFor = IOException.class)
     public UserResponseDto updateUser(
             UUID userId,
             UserUpdateRequestDto dto,
@@ -111,8 +103,6 @@ public class BasicUserService implements UserService {
             user.changePassword(dto.getNewPassword());
         }
 
-        UUID oldProfileId = user.getProfileId();
-
         if (profile != null && !profile.isEmpty()) {
             BinaryContent newProfile = new BinaryContent(
                     profile.getOriginalFilename(),
@@ -120,20 +110,14 @@ public class BasicUserService implements UserService {
                     profile.getBytes()
             );
 
-            BinaryContent savedProfile = binaryContentRepository.save(newProfile);
-            user.changeProfileId(savedProfile.getId());
+            user.changeProfile(newProfile);
         }
 
-        User savedUser = userRepository.save(user);
-
-        if (profile != null && !profile.isEmpty() && oldProfileId != null) {
-            binaryContentRepository.deleteById(oldProfileId);
-        }
-
-        return toResponseDto(savedUser);
+        return toResponseDto(user);
     }
 
     @Override
+    @Transactional
     public void deleteUser(UUID userId) {
         dataCleanupService.deleteUserData(userId);
     }
@@ -183,7 +167,7 @@ public class BasicUserService implements UserService {
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .password(user.getPassword())
-                .profileId(user.getProfileId())
+                .profileId(user.getProfile().getId())
                 .build();
     }
 
@@ -198,7 +182,7 @@ public class BasicUserService implements UserService {
                 .updatedAt(user.getUpdatedAt())
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .profileId(user.getProfileId())
+                .profileId(user.getProfile().getId())
                 .online(online)
                 .build();
     }
