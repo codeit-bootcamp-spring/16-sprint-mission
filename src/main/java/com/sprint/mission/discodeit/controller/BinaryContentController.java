@@ -37,7 +37,7 @@ public class BinaryContentController implements BinaryContentApi {
     public List<BinaryContent> findAllByIds(
             @RequestParam List<UUID> binaryContentIds
     ) {
-        return binaryContentService.findAllByIdIn(binaryContentIds);
+        return binaryContentService.findAllById(binaryContentIds);
     }
 }
 

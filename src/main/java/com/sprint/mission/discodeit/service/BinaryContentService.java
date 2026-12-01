@@ -9,7 +9,7 @@ public interface BinaryContentService {
 
     BinaryContent find(UUID binaryContentId);
 
-    List<BinaryContent> findAllByIdIn(
+    List<BinaryContent> findAllById(
             List<UUID> binaryContentIds
     );
 }
