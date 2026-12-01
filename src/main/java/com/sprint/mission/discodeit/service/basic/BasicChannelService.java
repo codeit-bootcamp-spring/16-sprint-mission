@@ -223,6 +223,11 @@ public class BasicChannelService implements ChannelService {
         return this.channelMapper.toDto(channel);
     }
 
+    /*
+    실제 서비스에서 메시지가 수십만~수백만 개 쌓인 채널이라면,
+    한 트랜잭션에서 전부 삭제하기보다 채널을 먼저 삭제 상태로 표시하고
+    백그라운드에서 데이터를 일정량씩 나누어 삭제하는 방식도 고려할 수 있습니다.
+     */
     @Override
     @Transactional
     public void delete(UUID channelId) {
