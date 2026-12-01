@@ -1,6 +1,9 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.controller.UserController;
+import jakarta.validation.Validator;
+import tools.jackson.databind.json.JsonMapper;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -13,6 +16,7 @@ import com.sprint.mission.discodeit.service.basic.BasicUserService;
 import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 
 import java.nio.charset.StandardCharsets;
 
@@ -36,11 +40,12 @@ class StorageWriteFailureTest {
                 mock(UserDtoReader.class), mock(UserMapper.class));
         var mvc = standaloneSetup(new UserController(
                 userService,
-                mock(UserStatusService.class)
+                mock(UserStatusService.class),
+                new MultipartJsonReader(JsonMapper.builder().build(), mock(Validator.class))
         )).setControllerAdvice(new GlobalExceptionHandler()).build();
 
-        var user = new MockMultipartFile(
-                "userCreateRequest", "", "application/json",
+        var user = new MockPart(
+                "userCreateRequest",
                 """
                 {
                   "username": "storage-write-test",
@@ -55,7 +60,7 @@ class StorageWriteFailureTest {
                 "profile", "avatar.png", "image/png", new byte[]{1}
         );
 
-        mvc.perform(multipart("/api/users").file(user).file(profile))
+        mvc.perform(multipart("/api/users").part(user).file(profile))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message")
                         .value("저장소에서 데이터를 처리하지 못했습니다."));

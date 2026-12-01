@@ -1,8 +1,7 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.dto.request.RegistrationPart;
+import jakarta.servlet.http.Part;
 import com.sprint.mission.discodeit.dto.request.StatusUpdateBody;
-import com.sprint.mission.discodeit.dto.request.UpdatePart;
 import com.sprint.mission.discodeit.dto.request.UserCreateMultipartBody;
 import com.sprint.mission.discodeit.dto.request.UserUpdateMultipartRequest;
 import com.sprint.mission.discodeit.dto.response.UserResponse;
@@ -18,6 +17,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindException;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
@@ -43,9 +43,9 @@ public interface UserApi {
     @ApiResponse(responseCode = "413", description = "파일 또는 요청 전체 용량 제한 초과",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<UserResponse> create(
-            RegistrationPart request,
+            Part jsonPart,
             MultipartFile profile
-    ) throws IOException;
+    ) throws IOException, BindException;
 
     @Hidden
     ResponseEntity<UserDto> update(
@@ -96,7 +96,7 @@ public interface UserApi {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<UserResponse> updateWithProfile(
             UUID userId,
-            UpdatePart request,
+            Part jsonPart,
             MultipartFile profile
-    ) throws IOException;
+    ) throws IOException, BindException;
 }

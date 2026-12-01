@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -37,8 +39,9 @@ class RequestValidationTest {
 
     RequestValidationTest() {
         validator.afterPropertiesSet();
-        mvc = standaloneSetup(new AuthController(auth), new UserController(users, userStatuses),
-                new ChannelController(channels), new MessageController(messages), new ReadStatusController(reads))
+        var reader = new MultipartJsonReader(JsonMapper.builder().build(), validator);
+        mvc = standaloneSetup(new AuthController(auth), new UserController(users, userStatuses, reader),
+                new ChannelController(channels), new MessageController(messages, reader), new ReadStatusController(reads))
                 .setValidator(validator)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
@@ -48,8 +51,18 @@ class RequestValidationTest {
         validator.close();
     }
 
-    private MockMultipartFile json(String part, String body) {
-        return new MockMultipartFile(part, "", "application/json", body.getBytes(StandardCharsets.UTF_8));
+    private MockPart messagePart(String body) {
+        return new MockPart("messageCreateRequest", body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MockPart registrationPart(String body) {
+        return new MockPart("userCreateRequest", body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MockPart updatePart(String body) {
+        var part = new MockPart("userUpdateRequest", body.getBytes(StandardCharsets.UTF_8));
+        part.getHeaders().setContentType(MediaType.TEXT_PLAIN);
+        return part;
     }
 
     private void invalid(RequestBuilder request) throws Exception {
@@ -63,16 +76,43 @@ class RequestValidationTest {
 
     @Test
     void registrationRejectsBlankFieldsAndMalformedEmailWithoutEchoingPassword() throws Exception {
-        invalid(multipart("/api/users").file(json("userCreateRequest",
+        invalid(multipart("/api/users").part(registrationPart(
                 """
                 {"username":"   ","email":"not-email","password":"secret-password"}
                 """)));
-        mvc.perform(multipart("/api/users").file(json("userCreateRequest",
+        mvc.perform(multipart("/api/users").part(registrationPart(
                         """
                         {"username":"   ","email":"not-email","password":"secret-password"}
                         """)))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("secret-password"))));
+        verifyNoInteractions(users);
+    }
+
+    @Test
+    void registrationAcceptsPlainJsonPartWithOptionalProfile() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(users.create(any())).thenReturn(new UserDto(id, "test", "test@example.com", null,
+                true, Instant.now(), Instant.now()));
+        MockPart user = registrationPart("""
+                {"username":"test","email":"test@example.com","password":"valid-password"}
+                """);
+        user.getHeaders().setContentType(MediaType.TEXT_PLAIN);
+
+        mvc.perform(multipart("/api/users").part(user)
+                        .file(new MockMultipartFile("profile", "avatar.png", "image/png", new byte[]{1})))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(id.toString()));
+        ArgumentCaptor<UserCreateRequest> captor = ArgumentCaptor.forClass(UserCreateRequest.class);
+        verify(users).create(captor.capture());
+        assertEquals("test", captor.getValue().username());
+        assertNotNull(captor.getValue().profileImage());
+    }
+
+    @Test
+    void registrationRejectsMalformedJsonBeforeCallingService() throws Exception {
+        mvc.perform(multipart("/api/users").part(registrationPart("{invalid")))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(users);
     }
 
@@ -87,7 +127,7 @@ class RequestValidationTest {
 
     @Test
     void messageCreationRequiresIdsButAllowsFileOnlyMessages() throws Exception {
-        invalid(multipart("/api/messages").file(json("messageCreateRequest", "{\"content\":\"hello\"}")));
+        invalid(multipart("/api/messages").part(messagePart("{\"content\":\"hello\"}")));
         verifyNoInteractions(messages);
 
         UUID channelId = UUID.randomUUID();
@@ -96,7 +136,7 @@ class RequestValidationTest {
                 "", channelId, new UserDto(authorId, "test", "test@example.com", null, true,
                         Instant.now(), Instant.now()), List.of()));
         mvc.perform(multipart("/api/messages")
-                        .file(json("messageCreateRequest",
+                        .part(messagePart(
                                 """
                                 {"content":"","channelId":"%s","authorId":"%s"}
                                 """.formatted(channelId, authorId)))
@@ -120,9 +160,9 @@ class RequestValidationTest {
     @Test
     void partialUpdatesRejectPresentBlankValuesAndBadEmail() throws Exception {
         String id = UUID.randomUUID().toString();
-        invalid(multipart("/api/users/" + id).file(json("userUpdateRequest", "{\"newUsername\":\"   \"}"))
+        invalid(multipart("/api/users/" + id).part(updatePart("{\"newUsername\":\"   \"}"))
                 .with(request -> { request.setMethod("PATCH"); return request; }));
-        invalid(multipart("/api/users/" + id).file(json("userUpdateRequest", "{\"newEmail\":\"broken\"}"))
+        invalid(multipart("/api/users/" + id).part(updatePart("{\"newEmail\":\"broken\"}"))
                 .with(request -> { request.setMethod("PATCH"); return request; }));
         invalid(patch("/api/users/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"broken\"}"));
         invalid(patch("/api/channels/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"newName\":\"\"}"));
@@ -135,7 +175,7 @@ class RequestValidationTest {
         when(users.update(any())).thenReturn(new UserDto(id, "test", "test@example.com",
                 null, true, Instant.now(), Instant.now()));
         mvc.perform(multipart("/api/users/" + id)
-                        .file(json("userUpdateRequest", "{}"))
+                        .part(updatePart("{}"))
                         .file(new MockMultipartFile("profile", "profile.png", "image/png", new byte[]{1}))
                         .with(request -> { request.setMethod("PATCH"); return request; }))
                 .andExpect(status().isOk());

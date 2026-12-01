@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.MessageController;
+import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.controller.ReadStatusController;
 import com.sprint.mission.discodeit.controller.UserController;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
@@ -58,6 +59,9 @@ class DiscodeitApplicationTests {
 
 	@PersistenceContext
 	private EntityManager entityManager;
+
+	@Autowired
+	private MultipartJsonReader multipartJsonReader;
 
 	@Autowired
 	private UserService users;
@@ -278,7 +282,7 @@ class DiscodeitApplicationTests {
 		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(51), ids[50]);
 		String newestId = java.util.stream.Stream.of(ids[50], ids[51]).map(UUID::toString)
 				.max(String::compareTo).orElseThrow();
-		var mvc = standaloneSetup(new MessageController(messages))
+		var mvc = standaloneSetup(new MessageController(messages, multipartJsonReader))
 				.setControllerAdvice(new com.sprint.mission.discodeit.exception.GlobalExceptionHandler()).build();
 
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "0"))

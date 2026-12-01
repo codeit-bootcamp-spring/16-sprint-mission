@@ -2,7 +2,6 @@ package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.request.MessageCreateMultipartBody;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
-import com.sprint.mission.discodeit.dto.request.MessagePart;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.dto.response.*;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
@@ -16,6 +15,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.servlet.http.Part;
+import org.springframework.validation.BindException;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -69,7 +71,7 @@ public interface MessageApi {
     @ApiResponse(responseCode = "500", description = "파일 읽기 또는 저장소 처리 실패",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     ResponseEntity<MessageDto> create(
-            MessagePart request,
+            Part jsonPart,
             List<MultipartFile> attachments
-    ) throws IOException;
+    ) throws IOException, BindException;
 }

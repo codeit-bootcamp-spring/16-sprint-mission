@@ -1,17 +1,22 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.MessageController;
+import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.MessageService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -27,18 +32,35 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 class MessageMultipartBindingTest {
 
     private final MessageService service = mock(MessageService.class);
-    private final MockMvc mvc = standaloneSetup(new MessageController(service))
-            .setControllerAdvice(new GlobalExceptionHandler()).build();
+    private final LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+    private final MockMvc mvc;
     private final UUID channelId = UUID.randomUUID();
     private final UUID authorId = UUID.randomUUID();
     private final UUID messageId = UUID.randomUUID();
 
-    private MockMultipartFile jsonPart(String content) {
+    MessageMultipartBindingTest() {
+        validator.afterPropertiesSet();
+        var reader = new MultipartJsonReader(JsonMapper.builder().build(), validator);
+        mvc = standaloneSetup(new MessageController(service, reader))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @AfterEach
+    void closeValidator() {
+        validator.close();
+    }
+
+    private MockPart jsonPart(String content) {
         String json = """
                 {"content":"%s","channelId":"%s","authorId":"%s"}
                 """.formatted(content, channelId, authorId);
-        return new MockMultipartFile("messageCreateRequest", "", "application/json",
-                json.getBytes(StandardCharsets.UTF_8));
+        return rawPart(json);
+    }
+
+    private MockPart rawPart(String json) {
+        var part = new MockPart("messageCreateRequest", json.getBytes(StandardCharsets.UTF_8));
+        part.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        return part;
     }
 
     private void mockCreate() {
@@ -55,7 +77,7 @@ class MessageMultipartBindingTest {
         when(service.create(any())).thenReturn(new MessageDto(messageId, Instant.now(), Instant.now(),
                 "hello", channelId, author, List.of(attachment)));
 
-        mvc.perform(multipart("/api/messages").file(jsonPart("hello")))
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.author.id").value(authorId.toString()))
                 .andExpect(jsonPath("$.authorId").value(authorId.toString()))
@@ -71,7 +93,7 @@ class MessageMultipartBindingTest {
     @Test
     void bindsJsonPartWithoutAttachments() throws Exception {
         mockCreate();
-        mvc.perform(multipart("/api/messages").file(jsonPart("hello")))
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/messages/" + messageId))
                 .andExpect(jsonPath("$.id").value(messageId.toString()));
@@ -86,7 +108,7 @@ class MessageMultipartBindingTest {
     @Test
     void keepsFileOnlyMessageAndMultipleAttachments() throws Exception {
         mockCreate();
-        mvc.perform(multipart("/api/messages").file(jsonPart(""))
+        mvc.perform(multipart("/api/messages").part(jsonPart(""))
                         .file(new MockMultipartFile("attachments", "one.png", "image/png", new byte[]{1, 2}))
                         .file(new MockMultipartFile("attachments", "two.txt", "text/plain", new byte[]{3})))
                 .andExpect(status().isCreated());
@@ -102,27 +124,29 @@ class MessageMultipartBindingTest {
     @Test
     void invalidJsonReturns400BeforeServiceRuns() throws Exception {
         mvc.perform(multipart("/api/messages")
-                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
-                                "{broken".getBytes(StandardCharsets.UTF_8))))
+                        .part(rawPart("{broken")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_JSON"));
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         verifyNoInteractions(service);
     }
 
     @Test
-    void wrongPartTypeReturns415BeforeServiceRuns() throws Exception {
-        mvc.perform(multipart("/api/messages")
-                        .file(new MockMultipartFile("messageCreateRequest", "", MediaType.TEXT_PLAIN_VALUE,
-                                "{}".getBytes(StandardCharsets.UTF_8))))
-                .andExpect(status().isUnsupportedMediaType());
-        verifyNoInteractions(service);
+    void acceptsSwaggerJsonPartWithPlainTextContentType() throws Exception {
+        mockCreate();
+        var part = jsonPart("hello");
+        part.getHeaders().setContentType(MediaType.TEXT_PLAIN);
+
+        mvc.perform(multipart("/api/messages").part(part))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(messageId.toString()));
+        verify(service).create(argThat(request -> request.content().equals("hello")
+                && request.channelId().equals(channelId) && request.authorId().equals(authorId)));
     }
 
     @Test
     void nullJsonReturns400BeforeServiceRuns() throws Exception {
         mvc.perform(multipart("/api/messages")
-                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
-                                "null".getBytes(StandardCharsets.UTF_8))))
+                        .part(rawPart("null")))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(service);
     }
@@ -135,7 +159,7 @@ class MessageMultipartBindingTest {
                 throw new java.io.IOException("private disk details");
             }
         };
-        mvc.perform(multipart("/api/messages").file(jsonPart("hello")).file(unreadable))
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello")).file(unreadable))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
                 .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
@@ -145,7 +169,7 @@ class MessageMultipartBindingTest {
     @Test
     void emptyOrBlankContentWithoutAttachmentsReturns400() throws Exception {
         for (String content : List.of("", "   ")) {
-            mvc.perform(multipart("/api/messages").file(jsonPart(content)))
+            mvc.perform(multipart("/api/messages").part(jsonPart(content)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                     .andExpect(jsonPath("$.message").value("메시지 내용 또는 첨부 파일은 필수입니다."));
@@ -157,8 +181,7 @@ class MessageMultipartBindingTest {
     void omittedContentAndEmptyFilePlaceholderReturn400() throws Exception {
         String json = "{\"channelId\":\"%s\",\"authorId\":\"%s\"}".formatted(channelId, authorId);
         mvc.perform(multipart("/api/messages")
-                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
-                                json.getBytes(StandardCharsets.UTF_8)))
+                        .part(rawPart(json))
                         .file(new MockMultipartFile("attachments", "", "application/octet-stream", new byte[0])))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
@@ -168,7 +191,7 @@ class MessageMultipartBindingTest {
     @Test
     void emptyPlaceholderDoesNotCreateAnAttachmentForTextMessage() throws Exception {
         mockCreate();
-        mvc.perform(multipart("/api/messages").file(jsonPart("hello"))
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
                         .file(new MockMultipartFile("attachments", "", "application/octet-stream", new byte[0])))
                 .andExpect(status().isCreated());
         ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);
@@ -181,8 +204,7 @@ class MessageMultipartBindingTest {
         mockCreate();
         String json = "{\"channelId\":\"%s\",\"authorId\":\"%s\"}".formatted(channelId, authorId);
         mvc.perform(multipart("/api/messages")
-                        .file(new MockMultipartFile("messageCreateRequest", "", "application/json",
-                                json.getBytes(StandardCharsets.UTF_8)))
+                        .part(rawPart(json))
                         .file(new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1})))
                 .andExpect(status().isCreated());
         ArgumentCaptor<MessageCreateRequest> captor = ArgumentCaptor.forClass(MessageCreateRequest.class);

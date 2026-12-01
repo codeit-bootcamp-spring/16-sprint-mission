@@ -1,11 +1,15 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.controller.UserController;
+import jakarta.validation.Validator;
+import tools.jackson.databind.json.JsonMapper;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
@@ -24,12 +28,13 @@ class ProfileReadFailureTest {
         // 실제 컨트롤러와 예외 처리기를 테스트 요청에 연결합니다.
         MockMvc mvc = standaloneSetup(new UserController(
                 mock(UserService.class),
-                mock(UserStatusService.class)
+                mock(UserStatusService.class),
+                new MultipartJsonReader(JsonMapper.builder().build(), mock(Validator.class))
         )).setControllerAdvice(new GlobalExceptionHandler()).build();
 
         // Postman에서 보내던 form-data의 userCreateRequest 파트입니다.
-        MockMultipartFile user = new MockMultipartFile(
-                "userCreateRequest", "", "application/json",
+        MockPart user = new MockPart(
+                "userCreateRequest",
                 """
                 {
                   "username": "profile-error-test",
@@ -50,7 +55,7 @@ class ProfileReadFailureTest {
         };
 
         // 회원가입 요청을 보내고 응답 상태와 메시지를 확인합니다.
-        mvc.perform(multipart("/api/users").file(user).file(profile))
+        mvc.perform(multipart("/api/users").part(user).file(profile))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
     }
