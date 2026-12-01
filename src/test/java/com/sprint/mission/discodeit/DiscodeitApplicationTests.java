@@ -238,7 +238,7 @@ class DiscodeitApplicationTests {
 	void binaryContentStoresMetadataInPostgresAndRemovesFileAfterCommit() throws Exception {
 		byte[] bytes = {1, 2, 3};
 		var metadata = binaryContents.create(new BinaryContentCreateRequest("file.txt", "text/plain", bytes));
-		var path = binaryContents.download(metadata.getId()).resource().getFile().toPath();
+		var path = ((org.springframework.core.io.Resource) binaryContents.download(metadata.getId()).getBody()).getFile().toPath();
 		try {
 			assertEquals(bytes.length, binaryContents.findMetadataById(metadata.getId()).size());
 			assertArrayEquals(bytes, Files.readAllBytes(path));

@@ -3,7 +3,7 @@ package com.sprint.mission.discodeit.service;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
-import com.sprint.mission.discodeit.dto.BinaryContentDownload;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,5 +24,5 @@ public interface BinaryContentService {
 
     List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids);
 
-    BinaryContentDownload download(UUID id);
+    ResponseEntity<?> download(UUID id);
 }

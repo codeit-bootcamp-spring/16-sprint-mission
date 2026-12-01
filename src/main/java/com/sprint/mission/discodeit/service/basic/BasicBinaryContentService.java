@@ -6,8 +6,9 @@ import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
-import com.sprint.mission.discodeit.dto.BinaryContentDownload;
-import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import org.springframework.http.ResponseEntity;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +25,8 @@ import java.util.stream.Collectors;
 public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
-    private final LocalBinaryContentStorage binaryContentStorage;
+    private final BinaryContentStorage binaryContentStorage;
+    private final BinaryContentMapper binaryContentMapper;
 
     @Override
     public BinaryContent create(BinaryContentCreateRequest request) {
@@ -37,7 +39,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         }
 
         BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), data.length);
-        binaryContentStorage.store(binaryContent.getId(), data);
+        binaryContentStorage.put(binaryContent.getId(), data);
         return binaryContentRepository.save(binaryContent);
     }
 
@@ -111,8 +113,8 @@ public class BasicBinaryContentService implements BinaryContentService {
 
     @Override
     @Transactional(readOnly = true)
-    public BinaryContentDownload download(UUID id) {
+    public ResponseEntity<?> download(UUID id) {
         BinaryContentMetadata metadata = findMetadataById(id);
-        return new BinaryContentDownload(metadata, binaryContentStorage.load(id));
+        return binaryContentStorage.download(binaryContentMapper.toDto(metadata));
     }
 }

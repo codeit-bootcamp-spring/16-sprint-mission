@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import org.springframework.http.ResponseEntity;
 
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 public interface BinaryContentStorage {
@@ -16,4 +17,6 @@ public interface BinaryContentStorage {
 
     // 파일 메타데이터를 바탕으로 다운로드 응답을 반환합니다.
     ResponseEntity<?> download(BinaryContentDto binaryContentDto);
+
+    void deleteAfterCommit(List<UUID> ids);
 }

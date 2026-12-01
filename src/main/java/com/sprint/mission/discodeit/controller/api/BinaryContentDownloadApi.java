@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
@@ -21,7 +20,7 @@ public interface BinaryContentDownloadApi {
             content = @Content(schema = @Schema(type = "string", format = "binary")))
     @ApiResponse(responseCode = "404", description = "파일 없음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<Resource> download(UUID binaryContentId);
+    ResponseEntity<?> download(UUID binaryContentId);
 
     @Operation(summary = "파일 메타데이터 조회", description = "파일 바이트 없이 이름, 크기, 타입과 다운로드 주소를 반환합니다.")
     @ApiResponse(responseCode = "200", description = "메타데이터 조회 성공", useReturnTypeSchema = true)
