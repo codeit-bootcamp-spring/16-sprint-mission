@@ -14,6 +14,7 @@ import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -25,13 +26,13 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
+@Transactional(readOnly = true)
 public class BasicUserService implements UserService {
     private final UserRepository userRepository;
-    private final BinaryContentRepository binaryContentRepository;
-    private final UserStatusRepository userStatusRepository;
     private final ReadStatusRepository readStatusRepository;
 
     @Override
+    @Transactional
     public User create(UserCreateRequest userCreateRequest, MultipartFile profile) {
         String username = userCreateRequest.username();
         String email = userCreateRequest.email();
@@ -42,27 +43,10 @@ public class BasicUserService implements UserService {
         if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("User with username " + username + " already exists");
         }
-
-        UUID nullableProfileId = null;
-        if (profile != null && !profile.isEmpty()) {
-            try {
-                String fileName = profile.getOriginalFilename();
-                String contentType = profile.getContentType();
-                byte[] bytes = profile.getBytes();
-                BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length, contentType, bytes);
-                nullableProfileId = binaryContentRepository.save(binaryContent).getId();
-            } catch (IOException e) {
-                throw new RuntimeException("회원가입 프로필 저장 실패", e);
-            }
-        }
-
-        User user = new User(username, email, userCreateRequest.password(), nullableProfileId);
-        User createdUser = userRepository.save(user);
-
-        UserStatus userStatus = new UserStatus(createdUser.getId(), Instant.now());
-        userStatusRepository.save(userStatus);
-
-        return createdUser;
+        BinaryContent profileContent=createProfile(profile);
+        User user= new User(username,email,userCreateRequest.password(),profileContent);
+        new UserStatus(user,Instant.now());
+        return userRepository.save(user);
     }
 
     @Override
@@ -78,6 +62,7 @@ public class BasicUserService implements UserService {
     }
 
     @Override
+    @Transactional
     public User update(UUID userId, UserUpdateRequest userUpdateRequest, MultipartFile profile) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
@@ -91,49 +76,42 @@ public class BasicUserService implements UserService {
         if (newUsername != null && !newUsername.equals(user.getUsername()) && userRepository.existsByUsername(newUsername)) {
             throw new IllegalArgumentException("User with username " + newUsername + " already exists");
         }
-
-        UUID nullableProfileId = user.getProfileId();
-        if (profile != null && !profile.isEmpty()) {
-            try {
-                if (user.getProfileId() != null) {
-                    binaryContentRepository.deleteById(user.getProfileId());
-                }
-                String fileName = profile.getOriginalFilename();
-                String contentType = profile.getContentType();
-                byte[] bytes = profile.getBytes();
-                BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length, contentType, bytes);
-                nullableProfileId = binaryContentRepository.save(binaryContent).getId();
-            } catch (IOException e) {
-                throw new RuntimeException("프로필 수정 실패", e);
-            }
-        }
-
-        user.update(newUsername, newEmail, userUpdateRequest.newPassword(), nullableProfileId);
-        return userRepository.save(user);
+        BinaryContent newProfileContent= createProfile(profile);
+        user.update(newUsername,newEmail,userUpdateRequest.newPassword(),newProfileContent);
+        return user;
     }
 
     @Override
+    @Transactional
     public void delete(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
 
-        if (user.getProfileId() != null) {
-            binaryContentRepository.deleteById(user.getProfileId());
-        }
-
         readStatusRepository.deleteAllByUserId(userId);
-        userStatusRepository.deleteByUserId(userId);
-        userRepository.deleteById(userId);
+        userRepository.delete(user);
+    }
+
+    private BinaryContent createProfile(MultipartFile profile) {
+        if (profile == null || profile.isEmpty()) {
+            return null;
+        }
+        try {
+            byte[] bytes = profile.getBytes();
+            return new BinaryContent(profile.getOriginalFilename(), (long) bytes.length, profile.getContentType(), bytes);
+        } catch (IOException e) {
+            throw new RuntimeException("프로필 파일 처리 중 오류가 발생했습니다.", e);
+        }
     }
 
     private UserDto toDto(User user) {
-        Boolean online = userStatusRepository.findByUserId(user.getId())
-                .map(UserStatus::isOnline)
-                .orElse(null);
-
         return new UserDto(
-                user.getId(), user.getCreatedAt(), user.getUpdatedAt(),
-                user.getUsername(), user.getEmail(), user.getProfileId(), online
+                user.getId(),
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getProfileId(),
+                user.isOnline()
         );
     }
 }

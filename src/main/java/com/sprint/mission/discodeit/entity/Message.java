@@ -9,6 +9,7 @@ import java.io.Serializable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Getter
@@ -43,5 +44,24 @@ public class Message extends BaseUpdatableEntity {
         if (newContent != null && !newContent.equals(this.content)) {
             this.content = newContent;
         }
+    }
+    public UUID getChannelId() {
+        return Optional.ofNullable(this.channel)
+                .map(Channel::getId)
+                .orElse(null);
+    }
+
+    public UUID getAuthorId() {
+        return Optional.ofNullable(this.author)
+                .map(User::getId)
+                .orElse(null);
+    }
+
+    public List<UUID> getAttachmentIds() {
+        return Optional.ofNullable(this.attachments)
+                .orElseGet(List::of)
+                .stream()
+                .map(BinaryContent::getId)
+                .toList();
     }
 }

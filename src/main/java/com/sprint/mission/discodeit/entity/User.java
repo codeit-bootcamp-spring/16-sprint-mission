@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Getter
@@ -58,5 +59,16 @@ public class User extends BaseUpdatableEntity {
         if (newProfile != null && !newProfile.equals(this.profile)) {
             this.profile = newProfile;
         }
+    }
+    public UUID getProfileId() {
+        return Optional.ofNullable(this.profile)
+                .map(BinaryContent::getId)
+                .orElse(null);
+    }
+
+    public Boolean isOnline() {
+        return Optional.ofNullable(this.status)
+                .map(UserStatus::isOnline)
+                .orElse(null);
     }
 }

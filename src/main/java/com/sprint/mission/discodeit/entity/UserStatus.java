@@ -8,16 +8,17 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Getter
 @NoArgsConstructor
 @Entity
-@Table(name="user_statuses")
+@Table(name = "user_statuses")
 public class UserStatus extends BaseUpdatableEntity {
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="user_id",nullable = false,unique = true)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
     @Column(nullable = false)
@@ -26,12 +27,13 @@ public class UserStatus extends BaseUpdatableEntity {
     public UserStatus(User user, Instant lastActiveAt) {
         this.user = user;
         this.lastActiveAt = lastActiveAt;
+        if (user != null && user.getStatus() != this) {
+            user.setStatus(this);
+        }
     }
-    public void setUser(User user){
-        this.user=user;
+    public void setUser(User user) {
+        this.user = user;
     }
-
-
     public void update(Instant lastActiveAt) {
         if (lastActiveAt != null && !lastActiveAt.equals(this.lastActiveAt)) {
             this.lastActiveAt = lastActiveAt;
@@ -40,7 +42,12 @@ public class UserStatus extends BaseUpdatableEntity {
 
     public Boolean isOnline() {
         Instant instantFiveMinutesAgo = Instant.now().minus(Duration.ofMinutes(5));
-
         return lastActiveAt.isAfter(instantFiveMinutesAgo);
+    }
+
+    public UUID getUserId() {
+        return Optional.ofNullable(this.user)
+                .map(User::getId)
+                .orElse(null);
     }
 }
