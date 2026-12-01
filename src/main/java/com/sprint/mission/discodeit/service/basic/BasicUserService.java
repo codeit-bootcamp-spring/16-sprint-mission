@@ -11,6 +11,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.request.users.UserCreateRequest;
 import com.sprint.mission.discodeit.request.users.UserUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,9 @@ public class BasicUserService implements UserService {
     // 사용자 정보의 DTO 변환을 담당하는 Mapper
     private final UserMapper userMapper;
 
+    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
+    private final BinaryContentStorage binaryContentStorage;
+
     // 사용자 및 프로필 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
     @Override
@@ -52,13 +56,12 @@ public class BasicUserService implements UserService {
             throw new IllegalArgumentException("중복된 이메일입니다.");
         }
 
-        // 3. 프로필 이미지가 전달된 경우 저장
+        // 3. 프로필 이미지가 전달된 경우
+        // 메타 정보와 실제 바이너리 데이터를 각각 저장한다.
         BinaryContent profileContent = null;
 
         if (profile != null && !profile.isEmpty()) {
-            profileContent = binaryContentRepository.save(
-                    createBinaryContent(profile)
-            );
+            profileContent = createBinaryContent(profile);
         }
 
         // 4. 비밀번호를 BCrypt 방식으로 암호화하고 사용자 생성
@@ -81,18 +84,39 @@ public class BasicUserService implements UserService {
         return userMapper.toDto(savedUser);
     }
 
-    // MultipartFile을 BinaryContent 객체로 변환한다.
+    // 프로필 이미지의 메타 정보와 실제 바이너리 데이터를 각각 저장한다.
     private BinaryContent createBinaryContent(MultipartFile file) {
 
         try {
-            return new BinaryContent(
+            // 1. 프로필 이미지의 실제 바이너리 데이터를 읽는다.
+            byte[] bytes = file.getBytes();
+
+            // 2. 파일의 메타 정보만 가진 BinaryContent 엔티티를 생성한다.
+            BinaryContent binaryContent = new BinaryContent(
                     file.getOriginalFilename(),
                     file.getContentType(),
-                    file.getSize(),
-                    file.getBytes()
+                    file.getSize()
             );
+
+            // 3. 프로필 이미지의 메타 정보를 데이터베이스에 저장한다.
+            BinaryContent savedBinaryContent =
+                    binaryContentRepository.save(binaryContent);
+
+            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
+            // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
+            binaryContentStorage.put(
+                    savedBinaryContent.getId(),
+                    bytes
+            );
+
+            // 5. 저장된 BinaryContent 엔티티를 반환한다.
+            return savedBinaryContent;
+
         } catch (IOException ioException) {
-            throw new FileProcessingException("프로필 파일을 읽을 수 없습니다.", ioException);
+            throw new FileProcessingException(
+                    "프로필 파일을 읽을 수 없습니다.",
+                    ioException
+            );
         }
     }
 
@@ -168,15 +192,13 @@ public class BasicUserService implements UserService {
             // 기존 프로필 이미지 객체를 확인한다.
             BinaryContent oldProfile = targetUser.getProfile();
 
-            // 새로운 프로필 이미지 객체를 생성하고 저장한다.
-            BinaryContent newProfile = binaryContentRepository.save(
-                    createBinaryContent(profile)
-            );
+            // 새로운 프로필 이미지의 메타 정보와 실제 데이터를 저장한다.
+            BinaryContent newProfile = createBinaryContent(profile);
 
             // 사용자 객체의 프로필 참조를 변경한다.
             targetUser.changeProfile(newProfile);
 
-            // 기존 프로필 이미지가 존재하면 삭제한다.
+            // 기존 프로필 이미지가 존재하면 메타 정보를 삭제한다.
             if (oldProfile != null) {
 
                 // 기존 프로필을 삭제하기 전에 변경된 외래 키를 DB에 반영한다.
@@ -212,7 +234,7 @@ public class BasicUserService implements UserService {
         // 기존 메시지는 유지되며 author_id만 NULL로 변경된다.
         userRepository.delete(user);
 
-        // 4. 프로필 이미지가 존재하면 별도로 삭제한다.
+        // 4. 프로필 이미지가 존재하면 메타 정보를 별도로 삭제한다.
         if (profile != null) {
 
             // 사용자 삭제를 먼저 데이터베이스에 반영한다.

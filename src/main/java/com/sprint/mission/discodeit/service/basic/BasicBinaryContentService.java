@@ -1,14 +1,13 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
-import com.sprint.mission.discodeit.request.binary.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.request.binary.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.service.BinaryContentService;
-
-import lombok.RequiredArgsConstructor;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +16,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +29,9 @@ public class BasicBinaryContentService implements BinaryContentService {
     // 바이너리 콘텐츠의 DTO 변환을 담당하는 Mapper
     private final BinaryContentMapper binaryContentMapper;
 
+    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
+    private final BinaryContentStorage binaryContentStorage;
+
     // 바이너리 콘텐츠 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
     @Override
@@ -37,15 +41,21 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContent binaryContent = new BinaryContent(
                 request.fileName(),
                 request.contentType(),
-                request.size(),
-                request.bytes()
+                request.size()
         );
 
-        // 2. 생성한 엔티티를 저장한다.
+        // 2. 생성한 바이너리 콘텐츠의 메타 정보를 데이터베이스에 저장한다.
         BinaryContent savedBinaryContent =
                 binaryContentRepository.save(binaryContent);
 
-        // 3. Mapper를 통해 저장된 엔티티를 DTO로 변환하여 반환한다.
+        // 3. 저장된 BinaryContent의 ID를 키로 사용하여
+        // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
+        binaryContentStorage.put(
+                savedBinaryContent.getId(),
+                request.bytes()
+        );
+
+        // 4. Mapper를 통해 저장된 메타 정보를 DTO로 변환하여 반환한다.
         return binaryContentMapper.toDto(savedBinaryContent);
     }
 

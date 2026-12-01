@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.exceptions.FileProcessingException;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -16,6 +17,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.request.messages.MessageCreateRequest;
 import com.sprint.mission.discodeit.request.messages.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.type.ChannelType;
 
 import org.springframework.stereotype.Service;
@@ -41,9 +43,13 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
+    private final BinaryContentRepository binaryContentRepository;
 
     // 메시지 정보의 DTO 변환을 담당하는 Mapper
     private final MessageMapper messageMapper;
+
+    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
+    private final BinaryContentStorage binaryContentStorage;
 
     // 메시지 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -73,10 +79,10 @@ public class BasicMessageService implements MessageService {
                     "비공개 채널 참여자만 메시지를 보낼 수 있습니다.");
         }
 
-        // 4. 첨부파일을 저장할 BinaryContent 객체 목록을 생성한다.
+        // 4. 첨부파일의 BinaryContent 엔티티 목록을 생성한다.
         List<BinaryContent> binaryContents = new ArrayList<>();
 
-        // 5. 전달받은 첨부파일을 BinaryContent 객체로 변환한다.
+        // 5. 첨부파일의 메타 정보와 실제 바이너리 데이터를 저장한다.
         if (attachments != null) {
 
             for (MultipartFile attachment : attachments) {
@@ -109,23 +115,41 @@ public class BasicMessageService implements MessageService {
                 binaryContents
         );
 
-        // 8. 메시지를 저장한다.
-        // 영속성 전이를 통해 첨부파일도 함께 저장된다.
+        // 8. 메시지와 저장된 첨부파일 간의 연관 관계를 저장한다.
         Message savedMessage = messageRepository.save(message);
 
         // 9. Mapper를 통해 저장된 메시지를 DTO로 변환하여 반환한다.
         return messageMapper.toDto(savedMessage);
     }
 
-    // MultipartFile을 BinaryContent 객체로 변환한다.
+    // 첨부파일의 메타 정보와 실제 바이너리 데이터를 각각 저장한다.
     private BinaryContent createBinaryContent(MultipartFile file) {
+
         try {
-            return new BinaryContent(
+            // 1. 첨부파일의 실제 바이너리 데이터를 읽는다.
+            byte[] bytes = file.getBytes();
+
+            // 2. 파일의 메타 정보만 가진 BinaryContent 엔티티를 생성한다.
+            BinaryContent binaryContent = new BinaryContent(
                     file.getOriginalFilename(),
                     file.getContentType(),
-                    file.getSize(),
-                    file.getBytes()
+                    file.getSize()
             );
+
+            // 3. 첨부파일의 메타 정보를 데이터베이스에 저장한다.
+            BinaryContent savedBinaryContent =
+                    binaryContentRepository.save(binaryContent);
+
+            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
+            // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
+            binaryContentStorage.put(
+                    savedBinaryContent.getId(),
+                    bytes
+            );
+
+            // 5. 저장된 BinaryContent 엔티티를 반환한다.
+            return savedBinaryContent;
+
         } catch (IOException ioException) {
             throw new FileProcessingException(
                     "첨부파일을 읽을 수 없습니다.",
@@ -225,7 +249,7 @@ public class BasicMessageService implements MessageService {
                                 "삭제할 메시지를 찾을 수 없습니다."));
 
         // 2. 조회한 메시지 엔티티를 삭제한다.
-        // 영속성 전이를 통해 연결된 첨부파일도 함께 삭제된다.
+        // 영속성 전이를 통해 연결된 첨부파일의 메타 정보도 함께 삭제된다.
         messageRepository.delete(targetMessage);
     }
 }
