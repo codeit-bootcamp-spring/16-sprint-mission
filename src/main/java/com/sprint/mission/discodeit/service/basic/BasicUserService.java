@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -29,6 +30,7 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final UserDtoReader userDtoReader;
+    private final UserMapper userMapper;
 
 
     @Override
@@ -68,7 +70,7 @@ public class BasicUserService implements UserService {
                 profile
         );
         new UserStatus(user, Instant.now());
-        return userDtoReader.findById(userRepository.save(user).getId());
+        return userMapper.toDto(userRepository.saveAndFlush(user));
     }
 
     @Override

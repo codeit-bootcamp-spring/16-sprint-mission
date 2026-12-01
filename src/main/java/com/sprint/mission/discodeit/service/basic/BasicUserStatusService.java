@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -24,6 +25,7 @@ public class BasicUserStatusService implements UserStatusService {
 
     private final UserStatusRepository userStatusRepository;
     private final UserRepository userRepository;
+    private final UserStatusMapper userStatusMapper;
 
     @Override
     public UserStatus create(UserStatusCreateRequest request) {
@@ -85,7 +87,7 @@ public class BasicUserStatusService implements UserStatusService {
                         "사용자 상태를 찾을 수 없습니다. userId: " + userId));
         userStatus.updateLastActiveAt(lastActiveAt);
         userStatusRepository.flush();
-        return UserStatusDto.from(userStatus);
+        return userStatusMapper.toDto(userStatus);
     }
 
     @Override

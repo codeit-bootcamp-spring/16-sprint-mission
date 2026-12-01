@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.UserController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -27,7 +28,7 @@ class StorageWriteFailureTest {
     void returns500WhenProfileCannotBeSaved() throws Exception {
         var binaryRepository = mock(BinaryContentRepository.class);
         when(binaryRepository.save(any())).thenThrow(new DataAccessResourceFailureException("write failed"));
-        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository, mock(UserDtoReader.class));
+        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository, mock(UserDtoReader.class), mock(UserMapper.class));
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class)

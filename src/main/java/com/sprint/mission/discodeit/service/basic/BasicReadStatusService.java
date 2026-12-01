@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -26,6 +27,7 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final ReadStatusMapper readStatusMapper;
 
     @Override
     public ReadStatusDto create(ReadStatusCreateRequest request) {
@@ -51,7 +53,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = new ReadStatus(
                 user, channel, request.lastReadAt()
         );
-        return ReadStatusDto.from(readStatusRepository.save(readStatus));
+        return readStatusMapper.toDto(readStatusRepository.save(readStatus));
     }
 
     private ReadStatus findById(UUID id) {
@@ -64,7 +66,7 @@ public class BasicReadStatusService implements ReadStatusService {
     @Transactional(readOnly = true)
     public List<ReadStatusDto> findAllByUserId(UUID userId) {
         return readStatusRepository.findAllByUser_Id(userId).stream()
-                .map(ReadStatusDto::from)
+                .map(readStatusMapper::toDto)
                 .toList();
     }
 
@@ -80,7 +82,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = findById(request.id());
         readStatus.updateLastReadAt(request.lastReadAt());
         readStatusRepository.flush();
-        return ReadStatusDto.from(readStatus);
+        return readStatusMapper.toDto(readStatus);
 
     }
 

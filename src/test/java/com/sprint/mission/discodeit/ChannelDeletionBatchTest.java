@@ -2,6 +2,8 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -23,7 +25,7 @@ class ChannelDeletionBatchTest {
         var channels = mock(ChannelRepository.class);
         var binaries = mock(BinaryContentRepository.class);
         var service = new BasicMessageService(messages, mock(UserRepository.class), channels,
-                binaries, mock(ReadStatusRepository.class), mock(UserDtoReader.class));
+                binaries, mock(ReadStatusRepository.class), mock(UserDtoReader.class), mock(BinaryContentMapper.class), mock(MessageMapper.class));
         var channel = new Channel("channel", "test");
         var first = new Message("first", null, channel);
         var second = new Message("second", null, channel);

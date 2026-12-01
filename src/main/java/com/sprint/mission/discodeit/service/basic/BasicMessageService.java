@@ -7,12 +7,13 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -42,6 +43,8 @@ public class BasicMessageService implements MessageService {
     private final BinaryContentRepository binaryContentRepository;
     private final ReadStatusRepository readStatusRepository;
     private final UserDtoReader userDtoReader;
+    private final BinaryContentMapper binaryContentMapper;
+    private final MessageMapper messageMapper;
 
     @Override
     public MessageDto create(MessageCreateRequest request) {
@@ -71,12 +74,7 @@ public class BasicMessageService implements MessageService {
 
         List<BinaryContent> savedAttachments = binaryContentRepository.saveAll(attachments);
         Message message = new Message(request.content(), author, channel, savedAttachments);
-        Message saved = messageRepository.saveAndFlush(message);
-        List<BinaryContentDto> attachmentDtos = savedAttachments.stream()
-                .map(BinaryContentMetadata::from)
-                .map(BinaryContentDto::fromMetadata)
-                .toList();
-        return toDto(saved, userDtoReader.findById(author.getId()), attachmentDtos);
+        return messageMapper.toDto(messageRepository.saveAndFlush(message));
     }
 
     @Override
@@ -104,7 +102,7 @@ public class BasicMessageService implements MessageService {
                     UUID authorId = message.getAuthorId();
                     UserDto author = authorId == null ? null : authors.get(authorId);
                     List<UUID> ids = attachmentsByMessage.getOrDefault(message.getId(), List.of());
-                    return toDto(message, author, resolveAttachments(ids, attachments));
+                    return messageMapper.toDto(message, author, resolveAttachments(ids, attachments));
                 })
                 .toList();
     }
@@ -126,7 +124,7 @@ public class BasicMessageService implements MessageService {
                 .toList();
         UUID authorId = message.getAuthorId();
         UserDto author = authorId == null ? null : userDtoReader.findByIds(List.of(authorId)).get(authorId);
-        return toDto(message, author, resolveAttachments(attachmentIds, findAttachmentDtos(attachmentIds)));
+        return messageMapper.toDto(message, author, resolveAttachments(attachmentIds, findAttachmentDtos(attachmentIds)));
     }
 
     @Override
@@ -168,16 +166,11 @@ public class BasicMessageService implements MessageService {
             return Map.of();
         }
         return binaryContentRepository.findAllMetadataByIds(ids).stream()
-                .map(BinaryContentDto::fromMetadata)
+                .map(binaryContentMapper::toDto)
                 .collect(Collectors.toMap(BinaryContentDto::id, Function.identity()));
     }
 
     private List<BinaryContentDto> resolveAttachments(List<UUID> ids, Map<UUID, BinaryContentDto> attachments) {
         return ids.stream().map(attachments::get).filter(Objects::nonNull).toList();
-    }
-
-    private MessageDto toDto(Message message, UserDto author, List<BinaryContentDto> attachments) {
-        return new MessageDto(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
-                message.getContent(), message.getChannelId(), author, attachments);
     }
 }

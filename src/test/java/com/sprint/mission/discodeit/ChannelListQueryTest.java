@@ -4,6 +4,9 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -25,8 +28,9 @@ class ChannelListQueryTest {
     private final ReadStatusRepository statuses = mock(ReadStatusRepository.class);
     private final MessageRepository messages = mock(MessageRepository.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final BasicChannelService service =
-            new BasicChannelService(channels, statuses, messages, users, mock(MessageService.class), new UserDtoReader(users));
+    private final UserDtoReader userDtoReader = new UserDtoReader(users, new UserMapper(new BinaryContentMapper()));
+    private final BasicChannelService service = new BasicChannelService(channels, statuses, messages,
+            users, mock(MessageService.class), userDtoReader, new ChannelMapper(messages, statuses, userDtoReader));
 
     @Test
     void batchesLatestTimesAndParticipantsForVisibleChannels() {

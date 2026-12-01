@@ -1,9 +1,8 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.UserDto;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,31 +18,25 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserDtoReader {
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    UserDto findById(UUID id) {
+    public UserDto findById(UUID id) {
         return userRepository.findSummariesByIds(List.of(id)).stream()
                 .findFirst()
-                .map(this::toDto)
+                .map(userMapper::toDto)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
     }
 
     List<UserDto> findAll() {
-        return userRepository.findAllSummaries().stream().map(this::toDto).toList();
+        return userRepository.findAllSummaries().stream().map(userMapper::toDto).toList();
     }
 
-    Map<UUID, UserDto> findByIds(Collection<UUID> ids) {
+    public Map<UUID, UserDto> findByIds(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         return userRepository.findSummariesByIds(ids).stream()
-                .map(this::toDto)
+                .map(userMapper::toDto)
                 .collect(Collectors.toMap(UserDto::id, Function.identity()));
-    }
-
-    private UserDto toDto(UserRepository.UserSummary user) {
-        BinaryContentDto profile = user.getProfileId() == null ? null
-                : new BinaryContentDto(user.getProfileId(), user.getFileName(), user.getSize(), user.getContentType(), null);
-        return new UserDto(user.getId(), user.getUsername(), user.getEmail(), profile,
-                UserStatus.isOnline(user.getLastActiveAt()), user.getCreatedAt(), user.getUpdatedAt());
     }
 }
