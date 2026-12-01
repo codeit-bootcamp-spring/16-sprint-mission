@@ -13,12 +13,4 @@ public abstract class BaseUpdatableEntity extends BaseEntity {
 
     @LastModifiedDate
     private Instant updatedAt;
-
-    public BaseUpdatableEntity() {
-        this.updatedAt = getCreatedAt();
-    }
-
-    public void update() {
-        this.updatedAt = Instant.now();
-    }
 }
