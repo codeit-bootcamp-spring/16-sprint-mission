@@ -34,9 +34,9 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentStorage storage;
     private final MessageMapper messageMapper;
     private final PageableMapper pageableMapper;
-    private BinaryContentStorage storage;
 
     @Override
     public MessageDto create(MessageCreateRequest createRequest,
@@ -58,14 +58,13 @@ public class BasicMessageService implements MessageService {
                 Long size = attachment.getSize();
                 String contentType = attachment.getContentType();
                 BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
+                this.binaryContentRepository.save(binaryContent);
 
                 try {
                     this.storage.put(binaryContent.getId(), attachment.getBytes());
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
-
-                this.binaryContentRepository.save(binaryContent);
                 message.addAttachment(binaryContent);
             });
         }

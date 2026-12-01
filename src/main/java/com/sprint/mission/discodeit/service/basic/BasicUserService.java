@@ -26,8 +26,8 @@ public class BasicUserService implements UserService {
     private final BinaryContentRepository binaryContentRepository;
     private final UserStatusRepository userStatusRepository;
     private final ReadStatusRepository readStatusRepository;
+    private final BinaryContentStorage storage;
     private final UserMapper mapper;
-    private BinaryContentStorage storage;
 
     @Override
     public UserDto create(UserCreateRequest createRequest, MultipartFile profileImage) {
@@ -49,13 +49,13 @@ public class BasicUserService implements UserService {
                     profileImage.getOriginalFilename(),
                     profileImage.getSize(),
                     profileImage.getContentType());
+            this.binaryContentRepository.save(binaryContent);
+
             try {
                 this.storage.put(binaryContent.getId(), profileImage.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-
-            this.binaryContentRepository.save(binaryContent);
             user.setProfile(binaryContent);
         }
         this.userRepository.save(user);
@@ -107,14 +107,13 @@ public class BasicUserService implements UserService {
             Long size = profileImage.getSize();
             String contentType = profileImage.getContentType();
             BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
+            this.binaryContentRepository.save(binaryContent);
 
             try {
                 this.storage.put(binaryContent.getId(), profileImage.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-
-            this.binaryContentRepository.save(binaryContent);
             user.setProfile(binaryContent);
         }
         return mapper.toDto(user);

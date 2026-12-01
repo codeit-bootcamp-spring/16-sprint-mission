@@ -20,22 +20,21 @@ import java.util.*;
 public class BinaryContentService {
     private final BinaryContentRepository binaryContentRepository;
     private final UserRepository userRepository;
+    private final BinaryContentStorage storage;
     private final BinaryContentMapper mapper;
-    private BinaryContentStorage storage;
 
     public BinaryContentDto create(MultipartFile createRequest) {
         String fileName = createRequest.getOriginalFilename();
         Long size = createRequest.getSize();
         String contentType = createRequest.getContentType();
         BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
+        this.binaryContentRepository.save(binaryContent);
 
         try {
             this.storage.put(binaryContent.getId(), createRequest.getBytes());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-
-        this.binaryContentRepository.save(binaryContent);
         return mapper.toDto(binaryContent);
     }
 

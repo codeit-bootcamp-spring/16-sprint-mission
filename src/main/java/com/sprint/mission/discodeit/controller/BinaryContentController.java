@@ -20,7 +20,7 @@ import java.util.UUID;
 @RequestMapping("api/binaryContents")
 public class BinaryContentController implements BinaryContentControllerDocs {
     private final BinaryContentService binaryContentService;
-    private BinaryContentStorage storage;
+    private final BinaryContentStorage storage;
 
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<List<BinaryContentDto>> findAllFilesByIds(@RequestParam("binaryContentIds") @NotNull List<@NotNull UUID> binaryContentIds) {
