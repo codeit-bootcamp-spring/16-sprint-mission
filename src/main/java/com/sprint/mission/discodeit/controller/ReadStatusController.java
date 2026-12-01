@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,10 +50,9 @@ public class ReadStatusController {
             @ApiResponse(responseCode = "404", description = "사용자나 채널을 찾을 수 없음",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public ReadStatus createReadStatus(@RequestBody ReadStatusCreateRequest request){
-        return readStatusService.create(request);
+    public ResponseEntity<ReadStatus> createReadStatus(@RequestBody ReadStatusCreateRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(readStatusService.create(request));
     }
 
     @Operation(summary = "읽음 상태 수정", description = "읽음 상태 ID로 기록을 찾아 마지막으로 읽은 시각을 갱신하고 읽음 상태 반환")

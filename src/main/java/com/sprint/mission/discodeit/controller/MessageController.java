@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -53,12 +54,12 @@ public class MessageController {
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"채널을 찾을 수 없음\"}")))
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public MessageResponse create(@RequestPart("messageCreateRequest") MessageCreateRequest request,
+    public ResponseEntity<MessageResponse> create(@RequestPart("messageCreateRequest") MessageCreateRequest request,
                                   @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments) {
         Message message = messageService.create(request, attachments);
-        return new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
+        MessageResponse response = new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
                 message.getComment(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "메시지 목록 조회", description = "채널 ID로 해당 채널에 등록된 메시지 목록 반환")
@@ -97,8 +98,8 @@ public class MessageController {
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = CustomErrorResponse.class)))
     })
     @DeleteMapping("/{messageId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable("messageId") UUID messageId) {
+    public ResponseEntity<Void> delete(@PathVariable("messageId") UUID messageId) {
         messageService.delete(messageId);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,10 +47,9 @@ public class ChannelController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"409\",\"message\":\"사용 중인 채널명\"}")))
     })
-    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/public")
-    public Channel createPublic(@RequestBody PublicChannelRequest request){
-        return channelService.createPublic(request);
+    public ResponseEntity<Channel> createPublic(@RequestBody PublicChannelRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPublic(request));
     }
 
     @Operation(summary = "비공개 채널 생성", description = "지정한 사용자를 참여자로 등록하고 생성된 비공개 채널 정보 반환")
@@ -65,10 +65,9 @@ public class ChannelController {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"유저를 찾을 수 없음\"}")))
     })
-    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/private")
-    public Channel createPrivate(@RequestBody PrivateChannelRequest request){
-        return channelService.createPrivate(request);
+    public ResponseEntity<Channel> createPrivate(@RequestBody PrivateChannelRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPrivate(request));
     }
 
     @Operation(summary = "공개 채널 수정", description = "채널 ID로 공개 채널을 찾아 이름과 설명을 수정하고 수정된 채널 정보 반환")
@@ -107,9 +106,9 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"채널을 찾을 수 없음\"}")))
     })
     @DeleteMapping("/{channelId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID channelId){
+    public ResponseEntity<Void> delete(@PathVariable UUID channelId){
         channelService.delete(channelId);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "채널 목록 조회", description = "공개 채널과 해당 사용자가 참여한 비공개 채널을 목록으로 반환")
