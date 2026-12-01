@@ -1,19 +1,18 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.data.MessageDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.entity.Channel;
-import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.dto.data.MessageDto;
-import com.sprint.mission.discodeit.mapper.MessageMapper;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,7 +31,6 @@ public class BasicMessageService implements MessageService {
   //
   private final ChannelRepository channelRepository;
   private final UserRepository userRepository;
-  private final BinaryContentRepository binaryContentRepository;
 
   @Override
   public MessageDto create(MessageCreateRequest messageCreateRequest,
@@ -46,15 +44,11 @@ public class BasicMessageService implements MessageService {
             .orElseThrow(() -> new NoSuchElementException("Author with id " + authorId + " does not exist"));
 
     List<BinaryContent> attachments = binaryContentCreateRequests.stream()
-            .map(attachmentRequest -> {
-              String fileName = attachmentRequest.fileName();
-              String contentType = attachmentRequest.contentType();
-              byte[] bytes = attachmentRequest.bytes();
-
-              BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length,
-                      contentType, bytes);
-              return binaryContentRepository.save(binaryContent);
-            })
+            .map(attachmentRequest -> new BinaryContent(
+                    attachmentRequest.fileName(),
+                    (long) attachmentRequest.bytes().length,
+                    attachmentRequest.contentType(),
+                    attachmentRequest.bytes()))
             .toList();
 
     String content = messageCreateRequest.content();
@@ -84,18 +78,14 @@ public class BasicMessageService implements MessageService {
             .orElseThrow(
                     () -> new NoSuchElementException("Message with id " + messageId + " not found"));
     message.update(newContent);
-    return messageMapper.toDto(messageRepository.save(message));
+    return messageMapper.toDto(message);
   }
 
   @Override
   public void delete(UUID messageId) {
-    Message message = messageRepository.findById(messageId)
-            .orElseThrow(
-                    () -> new NoSuchElementException("Message with id " + messageId + " not found"));
-
-    message.getAttachments()
-            .forEach(attachment -> binaryContentRepository.deleteById(attachment.getId()));
-
+    if (!messageRepository.existsById(messageId)) {
+      throw new NoSuchElementException("Message with id " + messageId + " not found");
+    }
     messageRepository.deleteById(messageId);
   }
 }
