@@ -2,6 +2,8 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.ReadStatusController;
 import com.sprint.mission.discodeit.controller.UserController;
+import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
+import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
@@ -11,13 +13,16 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.UserService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +33,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -48,10 +55,16 @@ class DiscodeitApplicationTests {
 	private ChannelService channels;
 
 	@Autowired
+	private MessageService messages;
+
+	@Autowired
 	private ReadStatusController readStatusController;
 
 	@Autowired
 	private UserController userController;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	@Test
 	void contextLoads() {
@@ -181,6 +194,31 @@ class DiscodeitApplicationTests {
 					.content("{\"newLastActiveAt\":\"2025-01-03T00:00:00Z\"}"))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.userId").value(user.id().toString()));
+		} finally {
+			if (channelId != null) {
+				channels.delete(channelId);
+			}
+			users.delete(user.id());
+		}
+	}
+
+	@Test
+	void attachmentWriteFailureRollsBackTheWholeMessageCreation() {
+		String username = "rollback-" + UUID.randomUUID();
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", null));
+		UUID channelId = null;
+		try {
+			UUID savedChannelId = channels.createPublic(new PublicChannelCreateRequest("rollback test", "test")).id();
+			channelId = savedChannelId;
+			String validName = UUID.randomUUID() + ".txt";
+			var validFile = new BinaryContentCreateRequest(validName, "text/plain", new byte[]{1});
+			var invalidFile = new BinaryContentCreateRequest("x".repeat(256), "text/plain", new byte[]{2});
+
+			assertThrows(DataIntegrityViolationException.class, () -> messages.create(
+					new MessageCreateRequest("test", savedChannelId, user.id(), List.of(validFile, invalidFile))));
+			assertTrue(messages.findAllByChannelId(savedChannelId).isEmpty());
+			assertEquals(0, jdbc.queryForObject(
+					"select count(*) from binary_contents where file_name = ?", Integer.class, validName));
 		} finally {
 			if (channelId != null) {
 				channels.delete(channelId);
