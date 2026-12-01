@@ -21,8 +21,3 @@ spring:
 logging:
   level:
     org.hibernate.orm.jdbc.bind: trace
-
-discodeit:
-  repository:
-    type: file   # jcf | file
-    file-directory: .discodeit
