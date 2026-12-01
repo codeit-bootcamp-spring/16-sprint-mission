@@ -22,7 +22,7 @@ class BinaryContentDeletionRecoveryTest {
 
     @Test
     void cleanupKeepsReferencedFilesAndCanBeRepeatedAfterDetaching() {
-        var file = files.save(new BinaryContent("shared.png", "image/png", new byte[]{1}));
+        var file = files.save(new BinaryContent("shared.png", "image/png", 1));
         String name = "file-" + UUID.randomUUID();
         var user = users.save(new User(name, name + "@example.com", "password", file));
 

@@ -40,7 +40,7 @@ class RestApiRoutesTest {
 
     @Test
     void fileJsonEndpointsReturnMetadataWithoutBase64() throws Exception {
-        BinaryContent file = new BinaryContent("one.png", "image/png", new byte[]{1, 2});
+        BinaryContent file = new BinaryContent("one.png", "image/png", 2);
         when(files.findMetadataById(file.getId())).thenReturn(BinaryContentMetadata.from(file));
         when(files.findAllMetadataByIdIn(List.of(file.getId()))).thenReturn(List.of(BinaryContentMetadata.from(file)));
 

@@ -19,6 +19,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,7 @@ public class BasicMessageService implements MessageService {
     private final UserDtoReader userDtoReader;
     private final BinaryContentMapper binaryContentMapper;
     private final MessageMapper messageMapper;
+    private final BinaryContentService binaryContentService;
 
     @Override
     public MessageDto create(MessageCreateRequest request) {
@@ -69,11 +71,10 @@ public class BasicMessageService implements MessageService {
             if (file == null) {
                 throw new IllegalArgumentException("Attachment request cannot be null.");
             }
-            attachments.add(new BinaryContent(file.fileName(), file.contentType(), file.data()));
+            attachments.add(binaryContentService.create(file));
         }
 
-        List<BinaryContent> savedAttachments = binaryContentRepository.saveAll(attachments);
-        Message message = new Message(request.content(), author, channel, savedAttachments);
+        Message message = new Message(request.content(), author, channel, attachments);
         return messageMapper.toDto(messageRepository.saveAndFlush(message));
     }
 
@@ -157,7 +158,7 @@ public class BasicMessageService implements MessageService {
 
         messageRepository.deleteAll(messages);
         if (!attachmentIds.isEmpty()) {
-            binaryContentRepository.deleteUnreferencedByIds(attachmentIds);
+            binaryContentService.deleteUnreferencedByIds(attachmentIds);
         }
     }
 

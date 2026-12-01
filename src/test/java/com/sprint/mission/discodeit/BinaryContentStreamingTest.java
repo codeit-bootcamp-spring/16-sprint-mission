@@ -6,7 +6,12 @@ import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
+import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,12 +25,15 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 
 class BinaryContentStreamingTest {
     private final BinaryContentRepository repository = mock(BinaryContentRepository.class);
-    private final BasicBinaryContentService service = new BasicBinaryContentService(repository);
+    @TempDir
+    Path directory;
 
     @Test
     void metadataUsesProjectionAndPreservesRequestedOrder() {
-        var file = new BinaryContent("first.png", "image/png", new byte[]{1});
-        var second = new BinaryContent("second.txt", "text/plain", new byte[]{2});
+        var storage = mock(LocalBinaryContentStorage.class);
+        var service = new BasicBinaryContentService(repository, storage);
+        var file = new BinaryContent("first.png", "image/png", 1);
+        var second = new BinaryContent("second.txt", "text/plain", 1);
         var missing = UUID.randomUUID();
         var firstMetadata = BinaryContentMetadata.from(file);
         var secondMetadata = BinaryContentMetadata.from(second);
@@ -37,13 +45,16 @@ class BinaryContentStreamingTest {
         assertEquals(List.of(firstMetadata, secondMetadata),
                 service.findAllMetadataByIdIn(List.of(file.getId(), missing, second.getId(), file.getId())));
         verify(repository, never()).findById(any());
+        verifyNoInteractions(storage);
     }
 
     @Test
     void downloadsOriginalBytesWithSafeContentDispositionAndMissingFileReturns404() throws Exception {
         byte[] bytes = {1, 2, 3};
-        var file = new BinaryContent("active.html", "text/html", bytes);
-        when(repository.findById(file.getId())).thenReturn(Optional.of(file));
+        var file = new BinaryContent("active.html", "text/html", bytes.length);
+        Files.write(directory.resolve(file.getId().toString()), bytes);
+        when(repository.findMetadataById(file.getId())).thenReturn(Optional.of(BinaryContentMetadata.from(file)));
+        var service = new BasicBinaryContentService(repository, new LocalBinaryContentStorage(directory));
         var mvc = standaloneSetup(new BinaryContentDownloadController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
 

@@ -7,7 +7,7 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.dto.BinaryContentDownload;
-import org.springframework.core.io.ByteArrayResource;
+import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,19 +24,20 @@ import java.util.stream.Collectors;
 public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
+    private final LocalBinaryContentStorage binaryContentStorage;
 
     @Override
     public BinaryContent create(BinaryContentCreateRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("바이너리 콘텐츠 생성 요청은 null일 수 없습니다.");
         }
-        if (request.fileName() == null || request.contentType() == null || request.data() == null) {
+        byte[] data = request.data();
+        if (request.fileName() == null || request.contentType() == null || data == null) {
             throw new IllegalArgumentException("파일 이름, 콘텐츠 타입, 데이터는 필수입니다.");
         }
 
-        BinaryContent binaryContent = new BinaryContent(
-                request.fileName(), request.contentType(), request.data()
-        );
+        BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), data.length);
+        binaryContentStorage.store(binaryContent.getId(), data);
         return binaryContentRepository.save(binaryContent);
     }
 
@@ -68,6 +69,21 @@ public class BasicBinaryContentService implements BinaryContentService {
     public void delete(UUID id) {
         findMetadataById(id);
         binaryContentRepository.deleteById(id);
+        binaryContentStorage.deleteAfterCommit(List.of(id));
+    }
+
+    @Override
+    public void deleteUnreferencedByIds(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        binaryContentRepository.deleteUnreferencedByIds(ids);
+        Set<UUID> remaining = binaryContentRepository.findAllById(ids).stream()
+                .map(BinaryContent::getId)
+                .collect(Collectors.toSet());
+        binaryContentStorage.deleteAfterCommit(ids.stream().distinct()
+                .filter(id -> !remaining.contains(id))
+                .toList());
     }
 
     @Override
@@ -96,8 +112,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     @Transactional(readOnly = true)
     public BinaryContentDownload download(UUID id) {
-        BinaryContent content = findById(id);
-        return new BinaryContentDownload(BinaryContentMetadata.from(content),
-                new ByteArrayResource(content.getData()));
+        BinaryContentMetadata metadata = findMetadataById(id);
+        return new BinaryContentDownload(metadata, binaryContentStorage.load(id));
     }
 }

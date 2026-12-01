@@ -19,6 +19,10 @@ spring:
     init:
       mode: never                                # 시작할 때 schema.sql을 다시 실행하지 않음
 
+discodeit:
+  storage:
+    directory: ${DISCODEIT_STORAGE_DIRECTORY:.discodeit/binary-storage}
+
 springdoc:
   swagger-ui:
     url: /v3/api-docs

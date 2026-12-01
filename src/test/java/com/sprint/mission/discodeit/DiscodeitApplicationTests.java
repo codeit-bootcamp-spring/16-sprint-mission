@@ -12,6 +12,7 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.UserService;
@@ -26,11 +27,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -65,6 +69,9 @@ class DiscodeitApplicationTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private BinaryContentService binaryContents;
 
 	@Test
 	void contextLoads() {
@@ -121,8 +128,8 @@ class DiscodeitApplicationTests {
 	@Transactional
 	void deletesFollowTheDatabaseForeignKeysAndKeepAttachmentFiles() {
 		String username = "delete-" + UUID.randomUUID();
-		BinaryContent profile = new BinaryContent("avatar.png", "image/png", new byte[]{1});
-		BinaryContent attachment = new BinaryContent("note.txt", "text/plain", new byte[]{2});
+		BinaryContent profile = new BinaryContent("avatar.png", "image/png", 1);
+		BinaryContent attachment = new BinaryContent("note.txt", "text/plain", 1);
 		User user = new User(username, username + "@example.com", "test-password", profile);
 		UserStatus status = new UserStatus(user, Instant.now());
 		Channel channel = new Channel("delete test", "test");
@@ -225,6 +232,20 @@ class DiscodeitApplicationTests {
 			}
 			users.delete(user.id());
 		}
+	}
+
+	@Test
+	void binaryContentStoresMetadataInPostgresAndRemovesFileAfterCommit() throws Exception {
+		byte[] bytes = {1, 2, 3};
+		var metadata = binaryContents.create(new BinaryContentCreateRequest("file.txt", "text/plain", bytes));
+		var path = binaryContents.download(metadata.getId()).resource().getFile().toPath();
+		try {
+			assertEquals(bytes.length, binaryContents.findMetadataById(metadata.getId()).size());
+			assertArrayEquals(bytes, Files.readAllBytes(path));
+		} finally {
+			binaryContents.delete(metadata.getId());
+		}
+		assertFalse(Files.exists(path));
 	}
 
 }

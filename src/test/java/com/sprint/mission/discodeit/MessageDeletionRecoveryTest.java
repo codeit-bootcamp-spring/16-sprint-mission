@@ -27,7 +27,7 @@ class MessageDeletionRecoveryTest {
     @Test
     void deletingMessagesPreservesSharedAttachmentUntilLastReferenceDisappears() {
         var channel = channels.save(new Channel("messages", "test"));
-        var file = files.save(new BinaryContent("shared.txt", "text/plain", new byte[]{1}));
+        var file = files.save(new BinaryContent("shared.txt", "text/plain", 1));
         var first = messages.save(new Message("first", null, channel, List.of(file)));
         var second = messages.saveAndFlush(new Message("second", null, channel, List.of(file)));
 

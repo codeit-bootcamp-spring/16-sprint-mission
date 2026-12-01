@@ -5,18 +5,19 @@ import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
+import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
 import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.charset.StandardCharsets;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,8 +28,11 @@ class StorageWriteFailureTest {
     @Test
     void returns500WhenProfileCannotBeSaved() throws Exception {
         var binaryRepository = mock(BinaryContentRepository.class);
-        when(binaryRepository.save(any())).thenThrow(new DataAccessResourceFailureException("write failed"));
-        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository, mock(UserDtoReader.class), mock(UserMapper.class));
+        var storage = mock(LocalBinaryContentStorage.class);
+        doThrow(new IllegalStateException("write failed")).when(storage).store(any(), any());
+        var binaryService = new BasicBinaryContentService(binaryRepository, storage);
+        var userService = new BasicUserService(mock(UserRepository.class), binaryService,
+                mock(UserDtoReader.class), mock(UserMapper.class));
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class)

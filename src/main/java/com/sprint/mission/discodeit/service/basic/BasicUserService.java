@@ -2,7 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.service.UserService;
@@ -28,7 +28,7 @@ import java.util.UUID;
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
-    private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentService binaryContentService;
     private final UserDtoReader userDtoReader;
     private final UserMapper userMapper;
 
@@ -55,12 +55,7 @@ public class BasicUserService implements UserService {
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            profile = new BinaryContent(
-                    profileRequest.fileName(),
-                    profileRequest.contentType(),
-                    profileRequest.data()
-            );
-            profile = binaryContentRepository.save(profile);
+            profile = binaryContentService.create(profileRequest);
         }
 
         User user = new User(
@@ -116,18 +111,13 @@ public class BasicUserService implements UserService {
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            profile = new BinaryContent(
-                    profileRequest.fileName(),
-                    profileRequest.contentType(),
-                    profileRequest.data()
-            );
-            profile = binaryContentRepository.save(profile);
+            profile = binaryContentService.create(profileRequest);
         }
 
         user.update(username, email, password, profile);
         userRepository.flush();
         if (profileRequest != null && oldProfileId != null) {
-            binaryContentRepository.deleteUnreferencedByIds(List.of(oldProfileId));
+            binaryContentService.deleteUnreferencedByIds(List.of(oldProfileId));
         }
 
         return userDtoReader.findById(user.getId());
@@ -141,7 +131,7 @@ public class BasicUserService implements UserService {
         UUID profileId = user.getProfileId();
         userRepository.delete(user);
         if (profileId != null) {
-            binaryContentRepository.deleteUnreferencedByIds(List.of(profileId));
+            binaryContentService.deleteUnreferencedByIds(List.of(profileId));
         }
     }
 

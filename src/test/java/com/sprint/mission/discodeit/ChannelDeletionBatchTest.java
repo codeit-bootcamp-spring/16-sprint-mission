@@ -9,6 +9,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.basic.BasicMessageService;
 import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
@@ -24,8 +25,9 @@ class ChannelDeletionBatchTest {
         var messages = mock(MessageRepository.class);
         var channels = mock(ChannelRepository.class);
         var binaries = mock(BinaryContentRepository.class);
+        var binaryContentService = mock(BinaryContentService.class);
         var service = new BasicMessageService(messages, mock(UserRepository.class), channels,
-                binaries, mock(ReadStatusRepository.class), mock(UserDtoReader.class), mock(BinaryContentMapper.class), mock(MessageMapper.class));
+                binaries, mock(ReadStatusRepository.class), mock(UserDtoReader.class), mock(BinaryContentMapper.class), mock(MessageMapper.class), binaryContentService);
         var channel = new Channel("channel", "test");
         var first = new Message("first", null, channel);
         var second = new Message("second", null, channel);
@@ -42,8 +44,8 @@ class ChannelDeletionBatchTest {
 
         verify(messages).findAllByChannel_IdOrderByCreatedAtAsc(channel.getId());
         verify(messages, never()).findAll();
-        var order = inOrder(messages, binaries);
+        var order = inOrder(messages, binaryContentService);
         order.verify(messages).deleteAll(batch);
-        order.verify(binaries).deleteUnreferencedByIds(List.of(fileId));
+        order.verify(binaryContentService).deleteUnreferencedByIds(List.of(fileId));
     }
 }

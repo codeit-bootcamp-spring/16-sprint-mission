@@ -18,6 +18,8 @@ public interface BinaryContentService {
 
     void delete(UUID id);
 
+    void deleteUnreferencedByIds(List<UUID> ids);
+
     BinaryContentMetadata findMetadataById(UUID id);
 
     List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids);

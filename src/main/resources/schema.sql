@@ -3,8 +3,7 @@ CREATE TABLE binary_contents (
          created_at   timestamptz NOT NULL,     -- NN. 파일 등록 시각
          file_name    varchar(255) NOT NULL,   -- NN. 원본 파일명
          size         bigint NOT NULL,         -- NN. 파일 크기(바이트)
-         content_type varchar(100) NOT NULL,   -- NN. MIME 타입
-         bytes        bytea NOT NULL           -- NN. 파일 데이터
+         content_type varchar(100) NOT NULL    -- NN. MIME 타입
 );
 
 CREATE TABLE users (
