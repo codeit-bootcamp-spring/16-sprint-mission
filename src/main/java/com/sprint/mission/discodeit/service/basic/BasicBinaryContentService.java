@@ -40,7 +40,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
   @Override
   public List<BinaryContent> findAllByIdIn(List<UUID> binaryContentIds) {
-    return binaryContentRepository.findAllByIdIn(binaryContentIds).stream()
+    return binaryContentRepository.findAllById(binaryContentIds).stream()
         .toList();
   }
 
