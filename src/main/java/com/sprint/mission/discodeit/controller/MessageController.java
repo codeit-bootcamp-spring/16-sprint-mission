@@ -8,7 +8,7 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
-import com.sprint.mission.discodeit.dto.response.MessagePageResponse;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -93,7 +93,7 @@ public class MessageController implements MessageApi {
 
     @GetMapping(params = "page")
     @Override
-    public ResponseEntity<MessagePageResponse> findAllByChannelId(
+    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId,
             @RequestParam("page") int page
     ) {

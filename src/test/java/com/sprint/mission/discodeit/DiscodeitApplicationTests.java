@@ -39,6 +39,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -286,7 +287,7 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.content[0].id").value(newestId))
 				.andExpect(jsonPath("$.content[49].id").value(ids[2].toString()))
 				.andExpect(jsonPath("$.hasNext").value(true))
-				.andExpect(jsonPath("$.totalElements").doesNotHaveJsonPath());
+				.andExpect(jsonPath("$.totalElements").value(nullValue()));
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "1"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content", hasSize(2)))

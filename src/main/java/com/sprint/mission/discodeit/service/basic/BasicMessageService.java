@@ -6,7 +6,7 @@ import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
-import com.sprint.mission.discodeit.dto.response.MessagePageResponse;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -87,7 +87,7 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public MessagePageResponse findAllByChannelId(UUID channelId, int page) {
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
         if (page < 0) {
             throw new IllegalArgumentException("page는 0 이상이어야 합니다.");
         }
@@ -98,7 +98,7 @@ public class BasicMessageService implements MessageService {
         Slice<Message> slice = messageRepository.findByChannel_Id(
                 channelId, PageRequest.of(page, MESSAGE_PAGE_SIZE, NEWEST_FIRST));
         List<MessageDto> content = slice.isEmpty() ? List.of() : toMessageDtos(slice.getContent());
-        return new MessagePageResponse(content, slice.getNumber(), slice.getSize(), slice.hasNext());
+        return new PageResponse<>(content, slice.getNumber(), slice.getSize(), slice.hasNext(), null);
     }
 
     private List<MessageDto> toMessageDtos(List<Message> messages) {
