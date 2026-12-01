@@ -1,141 +1,46 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.entity.*;
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
-import com.sprint.mission.discodeit.repository.*;
-import com.sprint.mission.discodeit.repository.file.FileMessageRepository;
-import com.sprint.mission.discodeit.repository.jcf.*;
-import com.sprint.mission.discodeit.service.basic.*;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.basic.BasicMessageService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Path;
-import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ChannelDeletionBatchTest {
-    @TempDir Path directory;
-
     @Test
-    void jcfChannelDeletionScansMessagesOnlyOnce() {
-        verifyBatchDeletion(new JCFMessageRepository());
-    }
+    void readsOnlyTargetMessagesAndCleansDistinctAttachmentsAfterDeletingThem() {
+        var messages = mock(MessageRepository.class);
+        var channels = mock(ChannelRepository.class);
+        var binaries = mock(BinaryContentRepository.class);
+        var service = new BasicMessageService(messages, mock(UserRepository.class), channels,
+                binaries, mock(ReadStatusRepository.class));
+        var channel = new Channel("channel", "test");
+        var first = new Message("first", null, channel);
+        var second = new Message("second", null, channel);
+        UUID fileId = UUID.randomUUID();
+        var attachment = mock(MessageRepository.AttachmentId.class);
+        when(attachment.getAttachmentId()).thenReturn(fileId);
+        var batch = List.of(first, second);
+        when(channels.existsById(channel.getId())).thenReturn(true);
+        when(messages.findAllByChannel_IdOrderByCreatedAtAsc(channel.getId())).thenReturn(batch);
+        when(messages.findAttachmentIds(List.of(first.getId(), second.getId())))
+                .thenReturn(List.of(attachment, attachment));
 
-    @Test
-    void fileChannelDeletionScansMessagesOnlyOnce() {
-        verifyBatchDeletion(new FileMessageRepository(directory));
-    }
+        service.deleteAllByChannelId(channel.getId());
 
-    private void verifyBatchDeletion(MessageRepository repository) {
-        var messages = newestFirst(repository);
-        var channels = new JCFChannelRepository();
-        var files = new JCFBinaryContentRepository();
-        var channel = new Channel("test", "test");
-        channels.save(channel);
-        List<UUID> messageIds = new ArrayList<>();
-        List<UUID> fileIds = new ArrayList<>();
-        for (int i = 0; i < 10; i++) {
-            var file = new BinaryContent("test.png", "image/png", new byte[]{1});
-            files.save(file);
-            var message = new Message("test", null, channel, List.of(file));
-            messages.save(message);
-            channel.updateLastMessageAt(message.getCreatedAt());
-            messageIds.add(message.getId());
-            fileIds.add(file.getId());
-        }
-        var unrelated = new Message("other channel", null, new Channel("other", "test"));
-        messages.save(unrelated);
-        var service = channelService(messages, channels, files);
-        clearInvocations(messages);
-
-        service.delete(channel.getId());
-
-        verify(messages, times(1)).findAll();
-        assertFalse(channels.existsById(channel.getId()));
-        messageIds.forEach(id -> assertFalse(messages.existsById(id)));
-        fileIds.forEach(id -> assertFalse(files.existsById(id)));
-        assertTrue(messages.existsById(unrelated.getId()));
-    }
-
-    @Test
-    void partialCleanupFailureKeepsCorrectLatestTimeAndRetryInformation() throws Exception {
-        var messages = newestFirst(new JCFMessageRepository());
-        var channels = new JCFChannelRepository();
-        var files = mock(BinaryContentRepository.class);
-        var channel = new Channel("test", "test");
-        channels.save(channel);
-        var first = new Message("older", null, channel);
-        var file = new BinaryContent("test.txt", "text/plain", new byte[0]);
-        var second = new Message("newer", null, channel, List.of(file));
-        var createdAt = BaseEntity.class.getDeclaredField("createdAt");
-        createdAt.setAccessible(true);
-        createdAt.set(first, Instant.parse("2026-11-29T00:00:00Z"));
-        createdAt.set(second, Instant.parse("2026-11-29T00:00:01Z"));
-        messages.save(first);
-        messages.save(second);
-        channel.updateLastMessageAt(second.getCreatedAt());
-        when(files.deleteById(file.getId())).thenThrow(new IllegalStateException("disk failed")).thenReturn(true);
-        var service = channelService(messages, channels, files);
-        clearInvocations(messages);
-
-        assertThrows(IllegalStateException.class, () -> service.delete(channel.getId()));
-        assertTrue(channels.existsById(channel.getId()));
-        assertEquals(first.getCreatedAt(), channel.getLastMessageAt());
-        assertTrue(messages.findById(second.getId()).orElseThrow().isDeletionPending());
-        assertFalse(messages.findById(first.getId()).orElseThrow().isDeletionPending());
-        verify(messages, times(1)).findAll();
-
-        service.delete(channel.getId());
-        verify(messages, times(2)).findAll();
-        assertFalse(channels.existsById(channel.getId()));
-        assertFalse(messages.existsById(first.getId()));
-        assertFalse(messages.existsById(second.getId()));
-        verify(files, times(2)).deleteById(file.getId());
-    }
-
-    @Test
-    void identicalTimestampsStillNeedOnlyOneScan() throws Exception {
-        var messages = spy(new JCFMessageRepository());
-        var channels = new JCFChannelRepository();
-        var files = new JCFBinaryContentRepository();
-        var channel = new Channel("test", "test");
-        channels.save(channel);
-        Instant timestamp = Instant.parse("2026-11-29T00:00:00Z");
-        var createdAt = BaseEntity.class.getDeclaredField("createdAt");
-        createdAt.setAccessible(true);
-        for (int i = 0; i < 10; i++) {
-            var message = new Message("same timestamp", null, channel);
-            createdAt.set(message, timestamp);
-            messages.save(message);
-        }
-        channel.updateLastMessageAt(timestamp);
-        clearInvocations(messages);
-
-        channelService(messages, channels, files).delete(channel.getId());
-
-        verify(messages, times(1)).findAll();
-        assertFalse(channels.existsById(channel.getId()));
-    }
-
-    private MessageRepository newestFirst(MessageRepository repository) {
-        var messages = spy(repository);
-        doAnswer(invocation -> {
-            @SuppressWarnings("unchecked")
-            var result = new ArrayList<Message>((List<Message>) invocation.callRealMethod());
-            result.sort(Comparator.comparing(Message::getCreatedAt).reversed());
-            return result;
-        }).when(messages).findAll();
-        return messages;
-    }
-
-    private BasicChannelService channelService(MessageRepository messages, ChannelRepository channels,
-                                                BinaryContentRepository files) {
-        var users = mock(UserRepository.class);
-        var statuses = mock(ReadStatusRepository.class);
-        return new BasicChannelService(channels, statuses, messages, users,
-                new BasicMessageService(messages, users, channels, files, statuses));
+        verify(messages).findAllByChannel_IdOrderByCreatedAtAsc(channel.getId());
+        verify(messages, never()).findAll();
+        var order = inOrder(messages, binaries);
+        order.verify(messages).deleteAll(batch);
+        order.verify(binaries).deleteUnreferencedByIds(List.of(fileId));
     }
 }

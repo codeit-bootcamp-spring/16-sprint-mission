@@ -12,11 +12,13 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class BasicReadStatusService implements ReadStatusService {
 
@@ -40,7 +42,7 @@ public class BasicReadStatusService implements ReadStatusService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "채널을 찾을 수 없습니다: " + request.channelId()));
 
-        if (readStatusRepository.findByUserIdAndChannelId(
+        if (readStatusRepository.findByUser_IdAndChannel_Id(
                 request.userId(), request.channelId()).isPresent()) {
             throw new IllegalArgumentException("해당 사용자의 채널 읽음 상태가 이미 존재합니다.");
         }
@@ -48,11 +50,11 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = new ReadStatus(
                 user, channel, request.lastReadAt()
         );
-        readStatusRepository.save(readStatus);
-        return readStatus;
+        return readStatusRepository.save(readStatus);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ReadStatus findById(UUID id) {
         return readStatusRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -60,10 +62,9 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReadStatus> findAllByUserId(UUID userId) {
-        return readStatusRepository.findAll().stream()
-                .filter(readStatus -> readStatus.getUserId().equals(userId))
-                .toList();
+        return readStatusRepository.findAllByUser_Id(userId);
     }
 
     @Override
@@ -77,14 +78,11 @@ public class BasicReadStatusService implements ReadStatusService {
 
         ReadStatus readStatus = findById(request.id());
         readStatus.updateLastReadAt(request.lastReadAt());
-        readStatusRepository.save(readStatus);
+
     }
 
     @Override
     public void delete(UUID id) {
-        findById(id);
-        if (!readStatusRepository.deleteById(id)) {
-            throw new IllegalArgumentException("읽음 상태를 찾을 수 없습니다: " + id);
-        }
+        readStatusRepository.delete(findById(id));
     }
 }

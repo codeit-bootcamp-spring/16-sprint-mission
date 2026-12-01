@@ -8,18 +8,18 @@ import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.dto.BinaryContentDownload;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.core.io.Resource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
 
@@ -37,11 +37,11 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContent binaryContent = new BinaryContent(
                 request.fileName(), request.contentType(), request.data()
         );
-        binaryContentRepository.save(binaryContent);
-        return binaryContent;
+        return binaryContentRepository.save(binaryContent);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BinaryContent findById(UUID id) {
         return binaryContentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -49,6 +49,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BinaryContent> findAllByIdIn(List<UUID> ids) {
         if (ids == null) {
             throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
@@ -60,21 +61,17 @@ public class BasicBinaryContentService implements BinaryContentService {
         Set<UUID> requestedIds = ids.stream()
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
-        return requestedIds.stream()
-                .map(binaryContentRepository::findById)
-                .flatMap(Optional::stream)
-                .toList();
+        return binaryContentRepository.findAllById(requestedIds);
     }
 
     @Override
     public void delete(UUID id) {
         findMetadataById(id);
-        if (!binaryContentRepository.deleteById(id)) {
-            throw new IllegalArgumentException("바이너리 콘텐츠를 찾을 수 없습니다: " + id);
-        }
+        binaryContentRepository.deleteById(id);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BinaryContentMetadata findMetadataById(UUID id) {
         return binaryContentRepository.findMetadataById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -82,27 +79,25 @@ public class BasicBinaryContentService implements BinaryContentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids) {
         if (ids == null) {
             throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
         }
-        return ids.stream()
-                .filter(id -> id != null)
-                .distinct()
-                .map(binaryContentRepository::findMetadataById)
-                .flatMap(Optional::stream)
-                .toList();
+        List<UUID> requested = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (requested.isEmpty()) {
+            return List.of();
+        }
+        var metadataById = binaryContentRepository.findAllMetadataByIds(requested).stream()
+                .collect(Collectors.toMap(BinaryContentMetadata::id, metadata -> metadata));
+        return requested.stream().map(metadataById::get).filter(Objects::nonNull).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BinaryContentDownload download(UUID id) {
-        BinaryContentMetadata metadata = findMetadataById(id);
-        Resource resource = binaryContentRepository.findFilePathById(id)
-                .<Resource>map(FileSystemResource::new)
-                .orElseGet(() -> new ByteArrayResource(findById(id).getData()));
-        if (!resource.isReadable()) {
-            throw new IllegalStateException("첨부 파일을 읽을 수 없습니다.");
-        }
-        return new BinaryContentDownload(metadata, resource);
+        BinaryContent content = findById(id);
+        return new BinaryContentDownload(BinaryContentMetadata.from(content),
+                new ByteArrayResource(content.getData()));
     }
 }

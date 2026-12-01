@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.exception;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -77,8 +78,8 @@ public class GlobalExceptionHandler {
                 "업로드된 파일을 읽지 못했습니다.", exception);
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException exception) {
+    @ExceptionHandler({IllegalStateException.class, DataAccessException.class})
+    public ResponseEntity<ErrorResponse> handleStorageFailure(RuntimeException exception) {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_PROCESSING_FAILED",
                 "저장소에서 데이터를 처리하지 못했습니다.", exception);
     }

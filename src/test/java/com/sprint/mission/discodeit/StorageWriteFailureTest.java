@@ -3,19 +3,18 @@ package com.sprint.mission.discodeit;
 import com.sprint.mission.discodeit.controller.UserController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
-import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,20 +23,10 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 class StorageWriteFailureTest {
 
     @Test
-    void returns500WhenProfileCannotBeSaved(@TempDir Path directory) throws Exception {
-        // 저장소를 만들면 임시 경로에 binary-contents 폴더가 생깁니다.
-        Path storagePath = directory.resolve("binary-contents");
-        var binaryRepository = new FileBinaryContentRepository(storagePath);
-
-        // 폴더를 옮기고 그 자리에 일반 파일을 만들어 쓰기를 실패시킵니다.
-        Files.move(storagePath, directory.resolve("binary-contents-backup"));
-        Files.createFile(storagePath);
-
-        var userService = new BasicUserService(
-                mock(UserRepository.class),
-                binaryRepository,
-                mock(UserStatusRepository.class)
-        );
+    void returns500WhenProfileCannotBeSaved() throws Exception {
+        var binaryRepository = mock(BinaryContentRepository.class);
+        when(binaryRepository.save(any())).thenThrow(new DataAccessResourceFailureException("write failed"));
+        var userService = new BasicUserService(mock(UserRepository.class), binaryRepository);
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class)

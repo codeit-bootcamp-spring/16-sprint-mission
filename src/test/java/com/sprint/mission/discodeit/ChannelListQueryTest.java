@@ -1,96 +1,62 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.entity.*;
-import com.sprint.mission.discodeit.repository.*;
-import com.sprint.mission.discodeit.service.basic.BasicChannelService;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.ChannelType;
+import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.service.basic.BasicMessageService;
+import com.sprint.mission.discodeit.service.basic.BasicChannelService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ChannelListQueryTest {
+    private final ChannelRepository channels = mock(ChannelRepository.class);
+    private final ReadStatusRepository statuses = mock(ReadStatusRepository.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
+    private final BasicChannelService service =
+            new BasicChannelService(channels, statuses, messages, mock(UserRepository.class), mock(MessageService.class));
 
     @Test
-    void loadsEachRepositoryOnceAndKeepsPrivacyAndRealLatestTime() {
-        var channels = mock(ChannelRepository.class);
-        var messages = mock(MessageRepository.class);
-        var statuses = mock(ReadStatusRepository.class);
-        var binaries = mock(BinaryContentRepository.class);
-        var users = mock(UserRepository.class);
-        var service = new BasicChannelService(channels, statuses, messages, users, mock(MessageService.class));
-        User user = new User("test", "test@example.com", "password");
-        UUID userId = user.getId();
-        List<Channel> allChannels = new ArrayList<>();
-        for (int i = 0; i < 50; i++) {
-            allChannels.add(new Channel("public-" + i, "test"));
-        }
-        Channel joined = new Channel(ChannelType.PRIVATE, null, null);
-        Channel hidden = new Channel(ChannelType.PRIVATE, null, null);
-        allChannels.add(joined);
-        allChannels.add(hidden);
-        ReadStatus member = new ReadStatus(user, joined, Instant.now());
-        Message first = new Message("first", null, allChannels.get(0));
-        Message second = new Message("second", null, allChannels.get(0));
-        Message unrelated = new Message("hidden", null, hidden);
-        when(channels.findAll()).thenReturn(allChannels);
-        when(statuses.findAll()).thenReturn(List.of(member));
-        when(messages.findAll()).thenReturn(List.of(first, second, unrelated));
+    void batchesLatestTimesAndParticipantsForVisibleChannels() {
+        var user = new User("reader", "reader@example.com", "password");
+        var publicChannel = new Channel("public", "test");
+        var privateChannel = new Channel(ChannelType.PRIVATE, null, null);
+        var status = new ReadStatus(user, privateChannel, Instant.now());
+        var channelIds = List.of(publicChannel.getId(), privateChannel.getId());
+        var latest = mock(MessageRepository.LatestMessage.class);
+        when(latest.getChannelId()).thenReturn(publicChannel.getId());
+        when(latest.getCreatedAt()).thenReturn(Instant.EPOCH);
+        when(channels.findAllByType(ChannelType.PUBLIC)).thenReturn(List.of(publicChannel));
+        when(statuses.findAllByUser_Id(user.getId())).thenReturn(List.of(status));
+        when(statuses.findAllByChannel_IdIn(List.of(privateChannel.getId()))).thenReturn(List.of(status));
+        when(messages.findLatestByChannelIds(argThat(ids -> List.copyOf(ids).equals(channelIds))))
+                .thenReturn(List.of(latest));
 
-        service.initializeLastMessageTimes();
-        clearInvocations(channels, statuses, messages);
-        var result = service.findAllByUserId(userId);
+        var result = service.findAllByUserId(user.getId());
 
-        assertEquals(51, result.size());
-        assertFalse(result.stream().anyMatch(channel -> channel.id().equals(hidden.getId())));
-        Instant latest = first.getCreatedAt().isAfter(second.getCreatedAt())
-                ? first.getCreatedAt() : second.getCreatedAt();
-        assertEquals(latest, result.get(0).lastMessageAt());
+        assertEquals(channelIds, result.stream().map(channel -> channel.id()).toList());
+        assertEquals(Instant.EPOCH, result.get(0).lastMessageAt());
         assertNull(result.get(1).lastMessageAt());
-        assertEquals(List.of(userId), result.get(50).participantUserIds());
-        assertTrue(result.get(0).participantUserIds().isEmpty());
-        verify(channels, times(1)).findAll();
-        verify(statuses, times(1)).findAll();
-        verifyNoInteractions(messages);
+        assertEquals(List.of(user.getId()), result.get(1).participantUserIds());
+        verify(messages).findLatestByChannelIds(anyCollection());
+        verifyNoMoreInteractions(messages);
+        verify(channels, never()).findAll();
+        verify(statuses, never()).findAll();
     }
 
     @Test
     void emptyChannelListDoesNotLoadMessages() {
-        var channels = mock(ChannelRepository.class);
-        var messages = mock(MessageRepository.class);
-        var statuses = mock(ReadStatusRepository.class);
-        when(channels.findAll()).thenReturn(List.of());
-        when(statuses.findAll()).thenReturn(List.of());
-        var service = new BasicChannelService(channels, statuses, messages,
-                mock(UserRepository.class), mock(MessageService.class));
-
         assertTrue(service.findAllByUserId(UUID.randomUUID()).isEmpty());
         verifyNoInteractions(messages);
-    }
-
-    @Test
-    void messageDeletionStillRemovesEveryAttachment() {
-        var messages = mock(MessageRepository.class);
-        var binaries = mock(BinaryContentRepository.class);
-        var firstFile = new BinaryContent("first.txt", "text/plain", new byte[0]);
-        var secondFile = new BinaryContent("second.txt", "text/plain", new byte[0]);
-        Message message = new Message("test", null, new Channel("other", "test"),
-                List.of(firstFile, secondFile));
-        when(messages.findById(message.getId())).thenReturn(Optional.of(message));
-        when(messages.deleteById(message.getId())).thenReturn(true);
-        var service = new BasicMessageService(messages, mock(UserRepository.class),
-                mock(ChannelRepository.class), binaries, mock(ReadStatusRepository.class));
-
-        service.delete(message.getId());
-
-        verify(binaries).deleteById(firstFile.getId());
-        verify(binaries).deleteById(secondFile.getId());
     }
 }

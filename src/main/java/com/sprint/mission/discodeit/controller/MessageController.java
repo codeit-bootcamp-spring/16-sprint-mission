@@ -6,7 +6,6 @@ import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
 import jakarta.validation.Valid;
@@ -76,11 +75,7 @@ public class MessageController implements MessageApi {
                 request.newContent()
         );
 
-        messageService.update(serviceRequest);
-
-        Message message = messageService.findById(messageId);
-
-        return ResponseEntity.ok(MessageDto.from(message));
+        return ResponseEntity.ok(messageService.update(serviceRequest));
     }
 
     @DeleteMapping(value = "/{messageId}")
@@ -98,9 +93,7 @@ public class MessageController implements MessageApi {
     public ResponseEntity<List<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId
     ) {
-        List<Message> messages = messageService.findAllByChannelId(channelId);
-
-        return ResponseEntity.ok(messages.stream().map(MessageDto::from).toList());
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId));
     }
 
 }

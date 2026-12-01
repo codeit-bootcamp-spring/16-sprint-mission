@@ -2,15 +2,15 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
-import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.springframework.dao.DataAccessResourceFailureException;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.UUID;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -19,13 +19,10 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 class StorageReadFailureTest {
 
     @Test
-    void returns500WhenStoredFileCannotBeRead(@TempDir Path directory) throws Exception {
+    void returns500WhenStoredFileCannotBeRead() throws Exception {
         UUID fileId = UUID.randomUUID();
-
-        // JUnit이 준비한 임시 폴더에 저장소가 읽을 수 없는 파일을 만듭니다.
-        Files.writeString(directory.resolve(fileId + ".ser"), "일반 텍스트");
-
-        var repository = new FileBinaryContentRepository(directory);
+        var repository = mock(BinaryContentRepository.class);
+        when(repository.findMetadataById(fileId)).thenThrow(new DataAccessResourceFailureException("read failed"));
         var service = new BasicBinaryContentService(repository);
         var mvc = standaloneSetup(new BinaryContentController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())

@@ -1,49 +1,37 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
+import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
+@Transactional
 class BinaryContentDeletionRecoveryTest {
-    @TempDir Path directory;
+    @Autowired BinaryContentRepository files;
+    @Autowired UserRepository users;
 
     @Test
-    void failedRawDeletionPreservesMetadataAndCanBeRetriedAfterReload() throws Exception {
-        var repository = new FileBinaryContentRepository(directory);
-        var file = new BinaryContent("test.png", "image/png", new byte[]{1, 2});
-        repository.save(file);
-        Path raw = repository.findFilePathById(file.getId()).orElseThrow();
-        Files.delete(raw);
-        Files.createDirectory(raw);
-        Path obstruction = Files.writeString(raw.resolve("blocked"), "blocked");
+    void cleanupKeepsReferencedFilesAndCanBeRepeatedAfterDetaching() {
+        var file = files.save(new BinaryContent("shared.png", "image/png", new byte[]{1}));
+        String name = "file-" + UUID.randomUUID();
+        var user = users.save(new User(name, name + "@example.com", "password", file));
 
-        assertThrows(IllegalStateException.class, () -> repository.deleteById(file.getId()));
-        assertTrue(Files.exists(directory.resolve(file.getId() + ".meta")));
+        files.deleteUnreferencedByIds(List.of(file.getId()));
+        assertTrue(files.existsById(file.getId()));
 
-        Files.delete(obstruction);
-        Files.delete(raw);
-        Files.write(raw, new byte[]{1, 2});
-        var reloaded = new FileBinaryContentRepository(directory);
-        assertTrue(reloaded.deleteById(file.getId()));
-        assertFalse(Files.exists(raw));
-        assertFalse(reloaded.existsById(file.getId()));
-        assertFalse(reloaded.deleteById(file.getId()));
-    }
-
-    @Test
-    void retryFinishesMetadataCleanupWhenRawFileIsAlreadyGone() throws Exception {
-        var repository = new FileBinaryContentRepository(directory);
-        var file = new BinaryContent("test.txt", "text/plain", new byte[]{1});
-        repository.save(file);
-        Files.delete(repository.findFilePathById(file.getId()).orElseThrow());
-
-        assertTrue(repository.deleteById(file.getId()));
-        assertFalse(repository.existsById(file.getId()));
+        user.update(user.getUsername(), user.getEmail(), user.getPassword(), null);
+        files.deleteUnreferencedByIds(List.of(file.getId()));
+        files.deleteUnreferencedByIds(List.of(file.getId()));
+        assertFalse(files.existsById(file.getId()));
     }
 }

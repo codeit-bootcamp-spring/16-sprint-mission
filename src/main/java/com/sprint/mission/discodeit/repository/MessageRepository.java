@@ -2,7 +2,11 @@ package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Message;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,4 +16,26 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     List<Message> findAllByChannel_IdOrderByCreatedAtAsc(UUID channelId);
 
     Optional<Message> findFirstByChannel_IdOrderByCreatedAtDesc(UUID channelId);
+
+    @Query("""
+            select m.channel.id as channelId, max(m.createdAt) as createdAt
+            from Message m where m.channel.id in :channelIds group by m.channel.id
+            """)
+    List<LatestMessage> findLatestByChannelIds(@Param("channelIds") Collection<UUID> channelIds);
+
+    @Query("""
+            select m.id as messageId, attachment.id as attachmentId
+            from Message m join m.attachments attachment where m.id in :messageIds
+            """)
+    List<AttachmentId> findAttachmentIds(@Param("messageIds") Collection<UUID> messageIds);
+
+    interface LatestMessage {
+        UUID getChannelId();
+        Instant getCreatedAt();
+    }
+
+    interface AttachmentId {
+        UUID getMessageId();
+        UUID getAttachmentId();
+    }
 }

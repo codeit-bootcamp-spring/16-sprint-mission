@@ -1,156 +1,105 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.dto.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
-import com.sprint.mission.discodeit.entity.*;
-import com.sprint.mission.discodeit.repository.*;
-import com.sprint.mission.discodeit.repository.file.*;
-import com.sprint.mission.discodeit.repository.jcf.*;
-import com.sprint.mission.discodeit.service.basic.BasicChannelService;
-import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.service.basic.BasicMessageService;
+import com.sprint.mission.discodeit.dto.*;
+import com.sprint.mission.discodeit.service.*;
+import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Path;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Executors;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
+@SpringBootTest
+@Transactional
 class ChannelLastMessageTest {
-
-    @TempDir
-    Path directory;
-
-    private final User user = new User("test", "test@example.com", "password");
-
-    private BasicMessageService messageService(MessageRepository messages, ChannelRepository channels,
-                                               BinaryContentRepository binaries) {
-        UserRepository users = mock(UserRepository.class);
-        when(users.findById(user.getId())).thenReturn(Optional.of(user));
-        return new BasicMessageService(messages, users, channels, binaries, mock(ReadStatusRepository.class));
-    }
-
-    private BasicChannelService channelService(ChannelRepository channels, MessageRepository messages) {
-        return new BasicChannelService(channels, mock(ReadStatusRepository.class), messages,
-                mock(UserRepository.class), mock(MessageService.class));
-    }
+    @Autowired UserService users;
+    @Autowired AuthService auth;
+    @Autowired ChannelService channels;
+    @Autowired MessageService messages;
+    @Autowired ReadStatusService reads;
+    @Autowired BinaryContentService binaries;
+    @Autowired UserStatusService statuses;
+    @PersistenceContext EntityManager entityManager;
 
     @Test
-    void latestTimestampTracksCreatesDeletesAndEmptyChannelInJcf() {
-        verifyLifecycle(new JCFChannelRepository(), new JCFMessageRepository());
-    }
+    void postgresServicesKeepPrivacyAndComputeLatestTimeAfterReloadAndDeletion() throws Exception {
+        String name = "jpa-" + UUID.randomUUID();
+        var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1});
+        var user = users.create(new UserCreateRequest(name, name + "@example.com", "password", profile));
+        var outsider = users.create(new UserCreateRequest(name + "-other", name + "-other@example.com", "password", null));
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(user.id(), auth.login(new AuthLoginRequest(name, "password")).id());
+        assertTrue(users.findById(user.id()).online());
 
-    @Test
-    void latestTimestampSurvivesFileRepositoryReload() {
-        var channels = new FileChannelRepository(directory.resolve("channels"));
-        var messages = new FileMessageRepository(directory.resolve("messages"));
-        verifyLifecycle(channels, messages);
-        var reloaded = new FileChannelRepository(directory.resolve("channels"));
-        assertNull(reloaded.findAll().get(0).getLastMessageAt());
-    }
+        var channel = channels.createPrivate(new PrivateChannelCreateRequest(List.of(user.id(), user.id())));
+        var publicChannel = channels.createPublic(new PublicChannelCreateRequest("public", "test"));
+        assertEquals(List.of(user.id()), channels.findById(channel.id()).participantUserIds());
+        assertEquals(1, reads.findAllByUserId(user.id()).size());
+        assertThrows(IllegalArgumentException.class,
+                () -> messages.create(new MessageCreateRequest("denied", channel.id(), outsider.id(), List.of())));
+        assertTrue(channels.findAllByUserId(outsider.id()).stream().noneMatch(item -> item.id().equals(channel.id())));
 
-    private void verifyLifecycle(ChannelRepository channels, MessageRepository messages) {
-        Channel channel = new Channel("test", "test");
-        channels.save(channel);
-        var service = messageService(messages, channels, new JCFBinaryContentRepository());
-        var first = service.create(new MessageCreateRequest("one", channel.getId(), user.getId(), List.of()));
-        assertEquals(first.createdAt(), channels.findById(channel.getId()).orElseThrow().getLastMessageAt());
-        var second = service.create(new MessageCreateRequest("two", channel.getId(), user.getId(), List.of()));
-        assertEquals(second.createdAt(), channels.findById(channel.getId()).orElseThrow().getLastMessageAt());
-        service.delete(second.id());
-        assertEquals(first.createdAt(), channels.findById(channel.getId()).orElseThrow().getLastMessageAt());
-        service.delete(first.id());
-        assertNull(channels.findById(channel.getId()).orElseThrow().getLastMessageAt());
-    }
+        var attachment = new BinaryContentCreateRequest("note.txt", "text/plain", new byte[]{2, 3});
+        var first = messages.create(new MessageCreateRequest("first", channel.id(), user.id(), List.of(attachment)));
+        var second = messages.create(new MessageCreateRequest("second", channel.id(), user.id(), List.of()));
+        entityManager.clear();
 
-    @Test
-    void startupRepairsExistingChannelAndPreservesUnrelatedTimestamps() {
-        var channels = new FileChannelRepository(directory.resolve("channels"));
-        var messages = new FileMessageRepository(directory.resolve("messages"));
-        Channel channel = new Channel("existing", "existing");
-        Channel empty = new Channel("empty", "empty");
-        empty.updateLastMessageAt(Instant.now());
-        channels.save(channel);
-        channels.save(empty);
-        Message message = new Message("existing message", user, channel);
-        messages.save(message);
-
-        var service = channelService(channels, messages);
-        service.initializeLastMessageTimes();
-        service.initializeLastMessageTimes();
-
-        Channel restored = channels.findById(channel.getId()).orElseThrow();
-        assertEquals(message.getCreatedAt(), restored.getLastMessageAt());
-        assertEquals(channel.getCreatedAt(), restored.getCreatedAt());
-        assertEquals(channel.getUpdatedAt(), restored.getUpdatedAt());
-        assertNull(channels.findById(empty.getId()).orElseThrow().getLastMessageAt());
-    }
-
-    @Test
-    void failedChannelUpdateRollsBackCreatedMessageAndAttachments() {
-        var channels = spy(new JCFChannelRepository());
-        var messages = new JCFMessageRepository();
-        var binaries = new JCFBinaryContentRepository();
-        Channel channel = new Channel("test", "test");
-        channels.save(channel);
-        doThrow(new IllegalStateException("save failed")).doCallRealMethod().when(channels).save(any());
-        var service = messageService(messages, channels, binaries);
-
-        assertThrows(IllegalStateException.class, () -> service.create(new MessageCreateRequest(
-                "failed", channel.getId(), user.getId(),
-                List.of(new BinaryContentCreateRequest("a.png", "image/png", new byte[]{1})))));
-        assertTrue(messages.findAll().isEmpty());
-        assertTrue(binaries.findAll().isEmpty());
-        assertNull(channel.getLastMessageAt());
-    }
-
-    @Test
-    void failedMessageDeletionPreservesPendingCleanup() {
-        var channels = new JCFChannelRepository();
-        var messages = spy(new JCFMessageRepository());
-        Channel channel = new Channel("test", "test");
-        channels.save(channel);
-        var service = messageService(messages, channels, new JCFBinaryContentRepository());
-        var created = service.create(new MessageCreateRequest("test", channel.getId(), user.getId(), List.of()));
-        doThrow(new IllegalStateException("delete failed")).when(messages).deleteById(created.id());
-
-        assertThrows(IllegalStateException.class, () -> service.delete(created.id()));
-        assertTrue(messages.existsById(created.id()));
-        assertTrue(messages.findById(created.id()).orElseThrow().isDeletionPending());
-        assertNull(channel.getLastMessageAt());
-    }
-
-    @Test
-    void concurrentCreatesKeepTheMaximumTimestamp() throws Exception {
-        var channels = new JCFChannelRepository();
-        var messages = new JCFMessageRepository();
-        Channel channel = new Channel("test", "test");
-        channels.save(channel);
-        var service = messageService(messages, channels, new JCFBinaryContentRepository());
-        var executor = Executors.newFixedThreadPool(4);
-        try {
-            List<Callable<Void>> tasks = new ArrayList<>();
-            for (int i = 0; i < 20; i++) {
-                tasks.add(() -> {
-                    service.create(new MessageCreateRequest("concurrent", channel.getId(), user.getId(), List.of()));
-                    return null;
-                });
-            }
-            for (var result : executor.invokeAll(tasks)) {
-                result.get();
-            }
-        } finally {
-            executor.shutdownNow();
+        var latest = channels.findAllByUserId(user.id()).stream()
+                .filter(item -> item.id().equals(channel.id())).findFirst().orElseThrow();
+        var stored = messages.findAllByChannelId(channel.id());
+        assertEquals(List.of(first.id(), second.id()), stored.stream().map(MessageDto::id).toList());
+        assertEquals(stored.get(1).createdAt(), latest.lastMessageAt());
+        UUID attachmentId = first.attachmentIds().get(0);
+        assertEquals(List.of(attachmentId), stored.get(0).attachmentIds());
+        assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
+        try (var stream = binaries.download(attachmentId).resource().getInputStream()) {
+            assertArrayEquals(new byte[]{2, 3}, stream.readAllBytes());
         }
-        assertEquals(20, messages.findAll().size());
-        Instant latest = messages.findAll().stream().map(Message::getCreatedAt).max(Instant::compareTo).orElseThrow();
-        assertEquals(latest, channel.getLastMessageAt());
+
+        assertEquals("edited", messages.update(new MessageUpdateRequest(first.id(), "edited")).content());
+        messages.delete(second.id());
+        assertEquals(stored.get(0).createdAt(), channels.findById(channel.id()).lastMessageAt());
+        channels.delete(channel.id());
+        entityManager.flush();
+        entityManager.clear();
+        assertTrue(reads.findAllByUserId(user.id()).isEmpty());
+        assertNull(channels.findById(publicChannel.id()).lastMessageAt());
+        assertThrows(ResourceNotFoundException.class,
+                () -> binaries.findMetadataById(attachmentId));
+    }
+
+    @Test
+    void userProfileAndStatusLifecycleUsesJpa() {
+        String name = "jpa-" + UUID.randomUUID();
+        var profile = new BinaryContentCreateRequest("old.png", "image/png", new byte[]{1});
+        var user = users.create(new UserCreateRequest(name, name + "@example.com", "password", profile));
+        var replacement = new BinaryContentCreateRequest("new.png", "image/png", new byte[]{2});
+        var updated = users.update(new UserUpdateRequest(user.id(), null, null, null, replacement));
+        assertNotEquals(user.profileId(), updated.profileId());
+        assertThrows(ResourceNotFoundException.class,
+                () -> binaries.findMetadataById(user.profileId()));
+
+        UUID statusId = statuses.updateByUserId(user.id(), Instant.now()).getId();
+        entityManager.clear();
+        statuses.delete(statusId);
+        entityManager.flush();
+        assertFalse(users.findById(user.id()).online());
+        statuses.create(new UserStatusCreateRequest(user.id(), Instant.now()));
+        assertTrue(users.findById(user.id()).online());
+
+        users.delete(user.id());
+        entityManager.flush();
+        assertThrows(ResourceNotFoundException.class,
+                () -> users.findById(user.id()));
+        assertThrows(ResourceNotFoundException.class,
+                () -> binaries.findMetadataById(updated.profileId()));
     }
 }

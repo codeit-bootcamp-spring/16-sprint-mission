@@ -9,10 +9,12 @@ import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class BasicAuthService implements AuthService {
 
@@ -21,9 +23,7 @@ public class BasicAuthService implements AuthService {
 
     @Override
     public AuthUserDto login(AuthLoginRequest request) {
-        User user = userRepository.findAll().stream()
-                .filter(candidate -> candidate.getUsername().equals(request.username()))
-                .findFirst()
+        User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User with username " + request.username() + " not found"
                 ));
