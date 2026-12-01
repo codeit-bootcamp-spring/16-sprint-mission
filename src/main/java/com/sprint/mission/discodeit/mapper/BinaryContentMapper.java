@@ -3,25 +3,13 @@ package com.sprint.mission.discodeit.mapper;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
 
-@Component
-public class BinaryContentMapper {
+// MapStruct를 사용하여 Entity와 DTO 간의 변환 구현체를 자동으로 생성한다.
+// componentModel을 spring으로 설정하여 생성된 구현체를 Spring Bean으로 등록한다.
+@Mapper(componentModel = "spring")
+public interface BinaryContentMapper {
 
-    // BinaryContent 엔티티를 BinaryContentDto로 변환한다.
-    public BinaryContentDto toDto(BinaryContent binaryContent) {
-
-        // 바이너리 콘텐츠가 존재하지 않으면 null을 반환한다.
-        if (binaryContent == null) {
-            return null;
-        }
-
-        return new BinaryContentDto(
-                binaryContent.getId(),
-                binaryContent.getFileName(),
-                binaryContent.getSize(),
-                binaryContent.getContentType(),
-                binaryContent.getBytes()
-        );
-    }
+    // BinaryContent 엔티티의 메타 정보를 BinaryContentDto로 변환한다.
+    BinaryContentDto toDto(BinaryContent binaryContent);
 }
