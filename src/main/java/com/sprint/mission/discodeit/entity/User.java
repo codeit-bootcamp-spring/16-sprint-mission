@@ -24,12 +24,13 @@ public class User extends BaseUpdatableEntity {
     @Column(nullable = false, length = 60)
     private String password;
 
-    @OneToOne(orphanRemoval = true)
+    // 프로필은 유저와 생명주기를 같이 함: 유저 저장 시 함께 저장, 교체·유저 삭제 시 이전 프로필 삭제
+    @OneToOne(cascade = CascadeType.PERSIST, orphanRemoval = true)
     @JoinColumn(name = "profile_id")
     @OnDelete(action = OnDeleteAction.SET_NULL)
     private BinaryContent profile;
 
-    @OneToOne(mappedBy = "user", cascade = CascadeType.REMOVE)
+    @OneToOne(mappedBy = "user", cascade = {CascadeType.PERSIST, CascadeType.REMOVE})
     private UserStatus userStatus;
 
     // 연관 관계 편의 메서드

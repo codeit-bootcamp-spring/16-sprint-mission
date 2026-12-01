@@ -1,22 +1,23 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.request.CreateUserStatusRequest;
-import com.sprint.mission.discodeit.dto.request.UpdateUserStatusRequest;
-import com.sprint.mission.discodeit.dto.response.UserStatusResponse;
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
+import com.sprint.mission.discodeit.entity.UserStatus;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 public interface UserStatusService {
-    UserStatusResponse create(CreateUserStatusRequest request);
+    UserStatus create(UserStatusDto.Request request);
 
-    UserStatusResponse find(UUID statusId);
+    UserStatus find(UUID statusId);
 
-    List<UserStatusResponse> findAll();
+    List<UserStatus> findAll();
 
-    UserStatusResponse update(UUID statusId, UpdateUserStatusRequest request);
+    UserStatus update(UUID statusId, UserDto.UpdateReq request);
 
-    UserStatusResponse updateByUserId(UUID userId, UpdateUserStatusRequest request);
+    UserStatus updateByUserId(UUID userId, Instant request);
 
     void delete(UUID statusId);
 }

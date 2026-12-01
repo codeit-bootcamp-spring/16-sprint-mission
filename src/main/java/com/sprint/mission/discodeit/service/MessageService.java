@@ -1,17 +1,16 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.request.BinaryContentRequest;
-import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.request.UpdateMessageRequest;
-import com.sprint.mission.discodeit.dto.response.MessageResponse;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.entity.Message;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface MessageService {
-    MessageResponse create(List<BinaryContentRequest> binaryContents, MessageCreateRequest request);
-    MessageResponse find(UUID messageId);
-    List<MessageResponse> findAllByChannelId(UUID channelId);
-    MessageResponse update(UUID messageId, UpdateMessageRequest request);
+    Message create(MessageDto.Request request, List<BinaryContentDto.Request> attachments);
+    Message find(UUID messageId);
+    List<Message> findAllByChannelId(UUID channelId);
+    Message update(UUID messageId, MessageDto.Request request);
     void delete(UUID messageId);
 }
