@@ -8,7 +8,7 @@ public record MessageDto(
     UUID id,
     Instant createdAt,
     Instant updatedAt,
-    UUID authorId,
-    UUID channelId,
     String content,
-    List<UUID> attachmentIds) {}
+    UUID channelId,
+    UserDto author,
+    List<BinaryContentDto> attachments) {}

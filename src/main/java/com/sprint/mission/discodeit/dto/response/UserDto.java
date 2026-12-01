@@ -1,13 +1,11 @@
 package com.sprint.mission.discodeit.dto.response;
 
-import java.time.Instant;
+import com.sprint.mission.discodeit.entity.BinaryContent;
 import java.util.UUID;
 
 public record UserDto(
     UUID id,
-    Instant createdAt,
-    Instant updatedAt,
     String username,
     String email,
-    UUID profileId,
+    BinaryContent profile,
     boolean online) {}
