@@ -35,7 +35,7 @@ public class ChannelController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성된 공개 채널 반환",
                     content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = Channel.class),
+                            schema = @Schema(implementation = ChannelDto.class),
                             examples = @ExampleObject(value = "{\"id\":\"6dd80dd7-c1b2-4690-ac2a-9f58aefda3a2\","
                                     + "\"createdAt\":\"2026-11-16T02:43:46Z\",\"updatedAt\":\"2026-11-16T02:43:46Z\","
                                     + "\"type\":\"PUBLIC\",\"name\":\"general\",\"description\":\"자유 대화 채널\"}"))),
@@ -48,15 +48,17 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"409\",\"message\":\"사용 중인 채널명\"}")))
     })
     @PostMapping("/public")
-    public ResponseEntity<Channel> createPublic(@RequestBody PublicChannelRequest request){
-        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPublic(request));
+    public ResponseEntity<ChannelDto> createPublic(@RequestBody PublicChannelRequest request) {
+        Channel channel = channelService.createPublic(request);
+        ChannelDto response = channelService.findById(channel.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "비공개 채널 생성", description = "지정한 사용자를 참여자로 등록하고 생성된 비공개 채널 정보 반환")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성된 비공개 채널 반환",
                     content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = Channel.class))),
+                            schema = @Schema(implementation = ChannelDto.class))),
             @ApiResponse(responseCode = "400", description = "요청 JSON을 읽을 수 없는 경우",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = CustomErrorResponse.class))),
@@ -66,15 +68,17 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"유저를 찾을 수 없음\"}")))
     })
     @PostMapping("/private")
-    public ResponseEntity<Channel> createPrivate(@RequestBody PrivateChannelRequest request){
-        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPrivate(request));
+    public ResponseEntity<ChannelDto> createPrivate(@RequestBody PrivateChannelRequest request) {
+        Channel channel = channelService.createPrivate(request);
+        ChannelDto response = channelService.findById(channel.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "공개 채널 수정", description = "채널 ID로 공개 채널을 찾아 이름과 설명을 수정하고 수정된 채널 정보 반환")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "수정된 공개 채널 반환",
                     content = @Content(mediaType = "application/json",
-                            schema = @Schema(implementation = Channel.class))),
+                            schema = @Schema(implementation = ChannelDto.class))),
             @ApiResponse(responseCode = "400", description = "비공개 채널 수정 요청 또는 잘못된 채널 ID나 요청 JSON",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = CustomErrorResponse.class),
@@ -89,9 +93,10 @@ public class ChannelController {
                             examples = @ExampleObject(value = "{\"code\":\"409\",\"message\":\"사용 중인 채널명\"}")))
     })
     @PatchMapping("/{channelId}")
-    public Channel update(@PathVariable UUID channelId, @RequestBody ChannelUpdateRequest request){
+    public ChannelDto update(@PathVariable UUID channelId, @RequestBody ChannelUpdateRequest request){
         ChannelUpdateRequest channelUpdateRequest = new ChannelUpdateRequest(channelId, request.newName(), request.newDescription());
-        return channelService.update(channelUpdateRequest);
+        Channel channel = channelService.update(channelUpdateRequest);
+        return channelService.findById(channel.getId());
     }
 
     @Operation(summary = "채널 삭제", description = "채널 ID로 채널을 찾아 관련 메시지와 첨부파일 및 읽음 상태를 함께 삭제")
