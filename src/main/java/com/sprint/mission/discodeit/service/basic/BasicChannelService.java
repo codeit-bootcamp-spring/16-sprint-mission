@@ -44,6 +44,7 @@ public class BasicChannelService implements ChannelService {
         Channel privateChannel = new Channel(request);
         Channel privateChannelPersisted = this.channelRepository.save(privateChannel);
 
+        /*
         List<ReadStatus> readStatusList = request.participantIds().stream()
                 .distinct()
                 .map(userId -> {
@@ -54,8 +55,22 @@ public class BasicChannelService implements ChannelService {
                     return new ReadStatus(user, privateChannelPersisted);
                 })
                 .toList();
+         */
 
-        this.readStatusRepository.saveAll(readStatusList);
+        // User 목록을 일괄 조회하는 방식으로 SQL 쿼리 수를 줄입니다.
+        List<User> users = this.userRepository.findAllByIdIn(request.participantIds());
+        List<ReadStatus> readStatuses = new ArrayList<>();
+
+        for (User user : users) {
+            ReadStatus readStatus = new ReadStatus(user, privateChannelPersisted);
+            readStatuses.add(readStatus);
+        }
+
+        if (users.size() != readStatuses.size()) {
+            throw new UserNotFoundException("요청한 참여자 중 존재하지 않는 사용자가 있습니다.");
+        }
+
+        this.readStatusRepository.saveAll(readStatuses);
 
         return this.channelMapper.toDto(privateChannelPersisted);
     }
