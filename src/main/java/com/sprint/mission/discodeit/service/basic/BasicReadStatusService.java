@@ -3,7 +3,9 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.request.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.ReadStatusDto;
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.DuplicateReadStatusException;
 import com.sprint.mission.discodeit.exception.ReadStatusNotFoundException;
@@ -18,29 +20,35 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BasicReadStatusService implements ReadStatusService {
   private final ReadStatusRepository readStatusRepository;
   private final UserRepository userRepository;
   private final ChannelRepository channelRepository;
   private final ReadStatusMapper readStatusMapper;
 
+  @Transactional
   @Override
   public ReadStatusDto create(ReadStatusCreateRequest request) {
-    if (!userRepository.existsById(request.userId()))
-      throw new UserNotFoundException("존재하지 않는 사용자입니다.");
-    if (!channelRepository.existsById(request.channelId()))
-      throw new ChannelNotFoundException("존재하지 않는 채널입니다.");
-    if (readStatusRepository
-        .findByUserIdAndChannelId(request.userId(), request.channelId())
-        .isPresent()) throw new DuplicateReadStatusException("이미 존재하는 읽음 상태입니다.");
+    User user =
+        userRepository
+            .findById(request.userId())
+            .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다."));
+    Channel channel =
+        channelRepository
+            .findById(request.channelId())
+            .orElseThrow(() -> new ChannelNotFoundException("존재하지 않는 채널입니다."));
+
+    if (readStatusRepository.existsByUserIdAndChannelId(request.userId(), request.channelId()))
+      throw new DuplicateReadStatusException("이미 존재하는 읽음 상태입니다.");
 
     Instant lastReadAt = request.lastReadAt() != null ? request.lastReadAt() : Instant.now();
-    ReadStatus readStatus =
-        readStatusRepository.save(
-            new ReadStatus(request.userId(), request.channelId(), lastReadAt));
+
+    ReadStatus readStatus = readStatusRepository.save(new ReadStatus(user, channel, lastReadAt));
 
     return readStatusMapper.toDto(readStatus);
   }
@@ -58,6 +66,7 @@ public class BasicReadStatusService implements ReadStatusService {
         .toList();
   }
 
+  @Transactional
   @Override
   public ReadStatusDto update(UUID id, ReadStatusUpdateRequest request) {
     ReadStatus readStatus = getReadStatusOrThrow(id);
@@ -66,14 +75,13 @@ public class BasicReadStatusService implements ReadStatusService {
         request.newLastReadAt() != null ? request.newLastReadAt() : Instant.now();
     readStatus.updateLastReadAt(newLastReadAt);
 
-    readStatusRepository.save(readStatus);
     return readStatusMapper.toDto(readStatus);
   }
 
+  @Transactional
   @Override
   public void delete(UUID id) {
-    getReadStatusOrThrow(id);
-    readStatusRepository.deleteById(id);
+    readStatusRepository.delete(getReadStatusOrThrow(id));
   }
 
   private ReadStatus getReadStatusOrThrow(UUID id) {

@@ -11,26 +11,27 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.*;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
-import com.sprint.mission.discodeit.repository.ChannelRepository;
-import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.MessageService;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BasicMessageService implements MessageService {
   private final UserRepository userRepository;
   private final ChannelRepository channelRepository;
+  private final ReadStatusRepository readStatusRepository;
   private final MessageRepository messageRepository;
   private final BinaryContentRepository binaryContentRepository;
   private final MessageMapper messageMapper;
 
+  @Transactional
   @Override
   public MessageDto create(
       MessageCreateRequest request, List<BinaryContentCreateRequest> attachmentRequests) {
@@ -42,27 +43,19 @@ public class BasicMessageService implements MessageService {
         userRepository
             .findById(request.authorId())
             .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다."));
-    if (channel.getType() == ChannelType.PRIVATE && !channel.hasUser(request.authorId())) {
+
+    if (channel.getType() == ChannelType.PRIVATE
+        && !readStatusRepository.existsByUserIdAndChannelId(request.authorId(), channel.getId())) {
       throw new ChannelMemberRequiredException("채널 멤버만 메시지를 작성할 수 있습니다.");
     }
 
-    List<UUID> attachmentIds =
+    List<BinaryContent> attachments =
         attachmentRequests.stream()
-            .map(a ->
-                binaryContentRepository.save(
-                    new BinaryContent(a.fileName(), a.contentType(), a.bytes())))
-            .map(BinaryContent::getId)
+            .map(a -> new BinaryContent(a.fileName(), a.contentType(), a.bytes()))
             .toList();
 
     Message message =
-        messageRepository.save(
-            new Message(request.authorId(), request.channelId(), request.content(), attachmentIds));
-
-    author.addMessage(message.getId());
-    userRepository.save(author);
-
-    channel.addMessage(message.getId());
-    channelRepository.save(channel);
+        messageRepository.save(new Message(author, channel, request.content(), attachments));
 
     return messageMapper.toDto(message);
   }
@@ -89,36 +82,18 @@ public class BasicMessageService implements MessageService {
         .toList();
   }
 
+  @Transactional
   @Override
   public MessageDto update(UUID id, MessageUpdateRequest request) {
     Message message = getMessageOrThrow(id);
-
     message.update(request.newContent());
-    messageRepository.save(message);
-
     return messageMapper.toDto(message);
   }
 
+  @Transactional
   @Override
   public void delete(UUID id) {
     Message message = getMessageOrThrow(id);
-
-    message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
-
-    userRepository
-        .findById(message.getAuthorId())
-        .ifPresent(author -> {
-          author.removeMessage(message.getId());
-          userRepository.save(author);
-        });
-
-    channelRepository
-        .findById(message.getChannelId())
-        .ifPresent(channel -> {
-          channel.removeMessage(message.getId());
-          channelRepository.save(channel);
-        });
-
     messageRepository.deleteById(id);
   }
 
