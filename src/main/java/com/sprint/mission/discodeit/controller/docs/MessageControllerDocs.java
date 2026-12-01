@@ -1,8 +1,11 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.message.MessageResponse;
+import com.sprint.mission.discodeit.dto.message.MessagePageRequest;
 import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,7 +26,7 @@ import java.util.UUID;
 
 @Tag(name = "Message", description = "메세지")
 public interface MessageControllerDocs {
-    @Operation(summary = "채널의 메세지 전체 조회")
+    @Operation(summary = "채널의 메세지 목록 조회")
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
@@ -31,7 +34,7 @@ public interface MessageControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<MessageResponse>> findAllMessagesByChannelId(@Parameter(description = "채널 ID") @NotNull @RequestParam UUID channelId);
+    ResponseEntity<PageResponse<Message>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest);
 
     @Operation(summary = "메세지 생성")
     @ApiResponses(value = {
@@ -50,9 +53,9 @@ public interface MessageControllerDocs {
     @RequestMapping(
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<MessageResponse> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
-                                                  @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
-                                                  @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest);
+    ResponseEntity<MessageDto> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
+                                             @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
+                                             @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest);
 
     @Operation(summary = "메세지 내용 수정")
     @ApiResponses(value = {
@@ -69,8 +72,8 @@ public interface MessageControllerDocs {
             )
     })
     @RequestMapping(value = "/{messageId}", method = RequestMethod.PATCH)
-    ResponseEntity<MessageResponse> updateMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId,
-                                                  @RequestBody MessageUpdateRequest updateRequest);
+    ResponseEntity<MessageDto> updateMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId,
+                                             @RequestBody MessageUpdateRequest updateRequest);
 
     @Operation(summary = "메세지 삭제")
     @ApiResponses(value = {

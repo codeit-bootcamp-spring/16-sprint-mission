@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Table(name = "messages")
@@ -27,13 +28,16 @@ public class Message extends BaseUpdatableEntity {
             joinColumns = @JoinColumn(name = "message_id"),
             inverseJoinColumns = @JoinColumn(name = "attachment_id")
     )
-    private List<BinaryContent> attachments;
+    private List<BinaryContent> attachments = new ArrayList<>();
 
-    public Message(User author, Channel channel, String content, List<BinaryContent> attachments) {
+    public Message(User author, Channel channel, String content) {
         this.author = author;
         this.channel = channel;
         this.content = content;
-        this.attachments = attachments;
+    }
+
+    public void addAttachment(BinaryContent attachment) {
+        this.attachments.add(attachment);
     }
 
     public void update(String newContent) {

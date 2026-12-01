@@ -1,10 +1,11 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.MessageControllerDocs;
+import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
+import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -26,21 +27,21 @@ public class MessageController implements MessageControllerDocs {
     private final MessageService messageService;
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<MessageResponse>> findAllMessagesByChannelId(@NotNull @RequestParam UUID channelId) {
-        return ResponseEntity.status(HttpStatus.OK).body(this.messageService.findAllByChannelId(channelId));
+    public ResponseEntity<PageResponse<Message>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.messageService.findMessagesByChannelIdWithCursor(pageRequest));
     }
 
     @RequestMapping(
             method = RequestMethod.POST,
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<MessageResponse> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
-                                                         @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest) {
+    public ResponseEntity<MessageDto> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
+                                                    @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.messageService.create(createRequest, attachments));
     }
 
     @RequestMapping(value = "/{messageId}", method = RequestMethod.PATCH)
-    public ResponseEntity<MessageResponse> updateMessage(@NotNull @PathVariable UUID messageId,
-                                                         @RequestBody MessageUpdateRequest updateRequest) {
+    public ResponseEntity<MessageDto> updateMessage(@NotNull @PathVariable UUID messageId,
+                                                    @RequestBody MessageUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.messageService.update(messageId, updateRequest));
     }
 
