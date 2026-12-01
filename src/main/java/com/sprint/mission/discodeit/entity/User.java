@@ -54,4 +54,8 @@ public class User extends BaseUpdatableEntity {
       this.profile = newProfile;
     }
   }
+
+  void setStatus(UserStatus status) {
+    this.status = status;
+  }
 }
