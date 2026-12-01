@@ -61,7 +61,7 @@ public class BasicUserService implements UserService {
         UserStatus userStatus = new UserStatus(user, Instant.now());
         this.userStatusRepository.save(userStatus);
 
-        return mapper.toDto(user, userStatus.isUserActive());
+        return mapper.toDto(user);
     }
 
     @Override
@@ -69,9 +69,7 @@ public class BasicUserService implements UserService {
     public UserDto findById(UUID id) {
         User user = this.userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("사용자가 존재하지 않습니다."));
-        UserStatus userStatus = this.userStatusRepository.findByUserId(id)
-                .orElseThrow(() -> new NoSuchElementException("사용자의 접속 시간 정보가 존재하지 않습니다."));
-        return mapper.toDto(user, userStatus.isUserActive());
+        return mapper.toDto(user);
     }
 
     @Transactional(readOnly = true)
@@ -79,11 +77,7 @@ public class BasicUserService implements UserService {
     public List<UserDto> findAll() {
         return this.userRepository.findAll()
                 .stream()
-                .map(user -> {
-                    UserStatus userStatus = this.userStatusRepository.findByUserId(user.getId())
-                            .orElseThrow(() -> new NoSuchElementException("사용자의 접속 시간 정보가 존재하지 않습니다"));
-                    return mapper.toDto(user, userStatus.isUserActive());
-                })
+                .map(mapper::toDto)
                 .toList();
     }
 
@@ -121,10 +115,7 @@ public class BasicUserService implements UserService {
             this.binaryContentRepository.save(binaryContent);
             user.setProfile(binaryContent);
         }
-
-        UserStatus userStatus = this.userStatusRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new NoSuchElementException("수정할 사용자의 사용자 접속 상태가 존재하지 않습니다."));
-        return mapper.toDto(user, userStatus.isUserActive());
+        return mapper.toDto(user);
     }
 
     @Override

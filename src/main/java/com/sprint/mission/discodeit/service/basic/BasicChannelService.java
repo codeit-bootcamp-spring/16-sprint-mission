@@ -31,8 +31,7 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = new Channel(name, description, ChannelType.PUBLIC);
         this.channelRepository.save(channel);
-
-        return mapper.toDto(channel, null);
+        return mapper.toDto(channel);
     }
 
     @Override
@@ -51,7 +50,7 @@ public class BasicChannelService implements ChannelService {
             this.readStatusRepository.save(new ReadStatus(user, channel));
         });
 
-        return mapper.toDto(channel, null);
+        return mapper.toDto(channel);
     }
 
     @Override
@@ -59,12 +58,7 @@ public class BasicChannelService implements ChannelService {
     public List<ChannelDto> findAllByUserId(UUID userId) {
         return this.channelRepository.findAllByUserId(userId)
                 .stream()
-                .map(channel -> {
-                    Instant lastMessageAt = this.messageRepository.findTopByChannelIdOrderByCreatedAtDesc(channel.getId())
-                            .map(BaseEntity::getCreatedAt)
-                            .orElse(null);
-                    return mapper.toDto(channel, lastMessageAt);
-                })
+                .map(mapper::toDto)
                 .toList();
     }
 
@@ -78,10 +72,7 @@ public class BasicChannelService implements ChannelService {
         String newDescription = updateRequest.newDescription();
 
         channel.update(newName, newDescription);
-        Instant lastMessageAt = this.messageRepository.findTopByChannelIdOrderByCreatedAtDesc(id)
-                .map(BaseEntity::getCreatedAt)
-                .orElse(null);
-        return mapper.toDto(channel, lastMessageAt);
+        return mapper.toDto(channel);
     }
 
     @Override
