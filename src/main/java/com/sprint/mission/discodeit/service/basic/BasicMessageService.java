@@ -14,6 +14,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -35,6 +36,7 @@ public class BasicMessageService implements MessageService {
     private final BinaryContentRepository binaryContentRepository;
     private final MessageMapper messageMapper;
     private final PageableMapper pageableMapper;
+    private BinaryContentStorage storage;
 
     @Override
     public MessageDto create(MessageCreateRequest createRequest,
@@ -55,15 +57,14 @@ public class BasicMessageService implements MessageService {
                 String fileName = attachment.getOriginalFilename();
                 Long size = attachment.getSize();
                 String contentType = attachment.getContentType();
-                byte[] fileContent = null;
+                BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
 
                 try {
-                    fileContent = attachment.getBytes();
+                    this.storage.put(binaryContent.getId(), attachment.getBytes());
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
 
-                BinaryContent binaryContent = new BinaryContent(fileName, fileContent, size, contentType);
                 this.binaryContentRepository.save(binaryContent);
                 message.addAttachment(binaryContent);
             });

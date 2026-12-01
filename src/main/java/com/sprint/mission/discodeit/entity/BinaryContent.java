@@ -16,17 +16,13 @@ public class BinaryContent extends BaseEntity {
     private String fileName;
 
     @Column(nullable = false)
-    private byte[] bytes;
-
-    @Column(nullable = false)
     private Long size;
 
     @Column(length = 100, nullable = false)
     private String contentType;
 
-    public BinaryContent(String fileName, byte[] bytes, Long size, String contentType) {
+    public BinaryContent(String fileName, Long size, String contentType) {
         this.fileName = fileName;
-        this.bytes = bytes;
         this.size = size;
         this.contentType = contentType;
     }

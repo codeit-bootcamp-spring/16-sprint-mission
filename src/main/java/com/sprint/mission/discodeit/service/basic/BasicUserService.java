@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ public class BasicUserService implements UserService {
     private final UserStatusRepository userStatusRepository;
     private final ReadStatusRepository readStatusRepository;
     private final UserMapper mapper;
+    private BinaryContentStorage storage;
 
     @Override
     public UserDto create(UserCreateRequest createRequest, MultipartFile profileImage) {
@@ -43,18 +45,18 @@ public class BasicUserService implements UserService {
         User user = new User(name, email, password);
 
         if (profileImage != null && !profileImage.isEmpty()) {
-            BinaryContent binaryContent = null;
+            BinaryContent binaryContent = new BinaryContent(
+                    profileImage.getOriginalFilename(),
+                    profileImage.getSize(),
+                    profileImage.getContentType());
             try {
-                binaryContent = new BinaryContent(
-                        profileImage.getOriginalFilename(),
-                        profileImage.getBytes(),
-                        profileImage.getSize(),
-                        profileImage.getContentType());
+                this.storage.put(binaryContent.getId(), profileImage.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-            user.setProfile(binaryContent);
+
             this.binaryContentRepository.save(binaryContent);
+            user.setProfile(binaryContent);
         }
         this.userRepository.save(user);
 
@@ -104,14 +106,14 @@ public class BasicUserService implements UserService {
             String fileName = profileImage.getOriginalFilename();
             Long size = profileImage.getSize();
             String contentType = profileImage.getContentType();
-            byte[] content = null;
+            BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
+
             try {
-                content = profileImage.getBytes();
+                this.storage.put(binaryContent.getId(), profileImage.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
 
-            BinaryContent binaryContent = new BinaryContent(fileName, content, size, contentType);
             this.binaryContentRepository.save(binaryContent);
             user.setProfile(binaryContent);
         }

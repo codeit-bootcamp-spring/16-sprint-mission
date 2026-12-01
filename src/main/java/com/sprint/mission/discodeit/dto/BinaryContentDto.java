@@ -14,9 +14,6 @@ public record BinaryContentDto(
         Long size,
 
         @Schema(example = "image/jpeg")
-        String contentType,
-
-        @Schema(example = "ZXhhbXBsZQ==")
-        byte[] bytes
+        String contentType
 ) {
 }
