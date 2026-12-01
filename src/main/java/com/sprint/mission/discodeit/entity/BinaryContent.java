@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 public class BinaryContent extends BaseEntity {
 
     @Schema(example = "profile.png")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String fileName;
 
     @Schema(example = "1024")
@@ -24,14 +24,18 @@ public class BinaryContent extends BaseEntity {
     private Long size;
 
     @Schema(example = "image/png")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String contentType;
 
     @Schema(example = "aGVsbG8=")
     @Column(nullable = false)
     private byte[] bytes;
 
-    public BinaryContent(String fileName, String contentType, byte[] bytes) {
+    public BinaryContent(
+            String fileName,
+            String contentType,
+            byte[] bytes
+    ) {
         Validation.validateNull(fileName, "fileName");
         Validation.validateNull(contentType, "contentType");
         Validation.validateNull(bytes, "bytes");
