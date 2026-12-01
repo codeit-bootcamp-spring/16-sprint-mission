@@ -6,10 +6,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Builder
-public record ReadStatusResponseDto(
+public record ReadStatusDto(
         UUID id,
-        Instant createdAt,
-        Instant updatedAt,
         UUID userId,
         UUID channelId,
         Instant lastReadAt
