@@ -5,7 +5,6 @@ import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.message.MessagePageRequest;
 import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -34,7 +33,7 @@ public interface MessageControllerDocs {
             )
     })
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<PageResponse<Message>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest);
+    ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest);
 
     @Operation(summary = "메세지 생성")
     @ApiResponses(value = {

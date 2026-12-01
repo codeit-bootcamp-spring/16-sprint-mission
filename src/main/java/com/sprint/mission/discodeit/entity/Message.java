@@ -14,9 +14,11 @@ import java.util.List;
 @Getter
 public class Message extends BaseUpdatableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
     private User author;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "channel_id")
     private Channel channel;
 
     @Column(columnDefinition = "TEXT")

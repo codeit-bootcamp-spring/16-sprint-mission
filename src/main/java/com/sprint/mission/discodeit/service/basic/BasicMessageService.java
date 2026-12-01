@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -35,6 +36,7 @@ public class BasicMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final MessageMapper messageMapper;
+    private final PageableMapper pageableMapper;
 
     @Override
     public MessageDto create(MessageCreateRequest createRequest,
@@ -92,18 +94,25 @@ public class BasicMessageService implements MessageService {
 
     @Transactional(readOnly = true)
     @Override
-    public PageResponse<Message> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest) {
+    public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest) {
         UUID channelId = pageRequest.channelId();
         Instant cursor = pageRequest.cursor() != null ? pageRequest.cursor() : Instant.now();
         int size = pageRequest.pageable().size();
         int page = pageRequest.pageable().page();
+        List<String> sortParams = pageRequest.pageable().sort();
 
-        List<Sort.Order> orders = pageRequest.pageable().sort()
+        // StringToCollectionConverter에 의해 ["createdAt", "desc"]로 쪼개지는 현상 방지
+        if (sortParams.size() == 2 && !sortParams.get(0).contains(",")) {
+            sortParams = List.of(String.join(",", sortParams));
+        }
+
+        List<Sort.Order> orders = sortParams
                 .stream()
                 .map(str -> {
                     String[] splitStr = str.split(",");
                     String property = splitStr[0];
                     String direction = splitStr[1];
+
                     Sort.Direction sortDirection = "desc".equalsIgnoreCase(direction)
                             ? Sort.Direction.DESC
                             : Sort.Direction.ASC;
@@ -111,7 +120,7 @@ public class BasicMessageService implements MessageService {
                 })
                 .toList();
 
-        Pageable pageable = PageRequest.of(page, size, Sort.by(orders));
+        Pageable pageable = PageRequest.of(0, size, Sort.by(orders));
         Slice<Message> slice = this.messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
         Instant nextCursor = null;
         if (slice.hasNext()) {
@@ -119,7 +128,7 @@ public class BasicMessageService implements MessageService {
             nextCursor = lastMessage.getCreatedAt();
         }
 
-        return PageResponse.of(slice, nextCursor);
+        return pageableMapper.toPageResponse(slice, nextCursor, messageMapper::toDto);
     }
 
     @Override

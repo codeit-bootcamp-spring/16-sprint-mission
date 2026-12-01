@@ -4,7 +4,6 @@ import com.sprint.mission.discodeit.controller.docs.MessageControllerDocs;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.*;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +26,7 @@ public class MessageController implements MessageControllerDocs {
     private final MessageService messageService;
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<PageResponse<Message>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest) {
+    public ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.messageService.findMessagesByChannelIdWithCursor(pageRequest));
     }
 
