@@ -1,29 +1,27 @@
 package com.sprint.mission.discodeit.dto.message;
 
-import com.sprint.mission.discodeit.entity.MessageType;
+import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-@Getter
-@AllArgsConstructor
 @Builder
-public class MessageResponseDto {
+public record MessageDto(
 
-    private UUID id;
-    private Instant createdAt;
-    private Instant updatedAt;
+        UUID id,
+        Instant createdAt,
+        Instant updatedAt,
 
-    @Schema(example = "메시지 내용 예시입니다.")
-    private String content;
+        @Schema(example = "안녕하세요!")
+        String content,
 
-    private UUID channelId;
-    private UUID authorId;
-    private List<UUID> attachmentIds;
+        UUID channelId,
+        UserDto author,
+        List<BinaryContentDto> attachments
+) {
 }
