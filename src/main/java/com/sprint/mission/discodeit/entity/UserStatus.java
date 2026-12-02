@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.Getter;
 
@@ -10,13 +10,12 @@ import java.util.UUID;
 @Getter
 public class UserStatus extends BaseUpdatableEntity {
 
-        private static final long serialVersionUID = 1L;
-
-        private UUID userId;
+        @JsonIgnore
+        private User user;
         private Instant lastActiveAt;
 
-        public UserStatus(UUID userId, Instant lastActiveAt) {
-                this.userId = userId;
+        public UserStatus(User user, Instant lastActiveAt) {
+                this.user = user;
                 this.lastActiveAt = lastActiveAt;
         }
 
@@ -27,5 +26,8 @@ public class UserStatus extends BaseUpdatableEntity {
         public void update(Instant lastActiveAt) {
                 this.lastActiveAt = lastActiveAt;
                 updateTime();
+        }
+        public UUID getUserId() {
+                return user.getId();
         }
 }

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,22 +44,20 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public Channel createPrivate(PrivateChannelRequest request) {
-        for (UUID userId : request.participantIds()) {
-            userRepository.findById(userId).orElseThrow(() ->
+        List<User> participants = new ArrayList<>();
+
+        for (UUID userId : new LinkedHashSet<>(request.participantIds())) {
+            User user = userRepository.findById(userId).orElseThrow(() ->
                     new ResourceNotFoundException("유저를 찾을 수 없음"));
+            participants.add(user);
         }
 
         Channel channel = new Channel(ChannelType.PRIVATE, null, null);
         channelRepository.save(channel);
 
-        List<UUID> participantIds = new ArrayList<>();
-
-        for (UUID userId : request.participantIds()) {
-            if (!participantIds.contains(userId)) {
-                ReadStatus readStatus = new ReadStatus(userId, channel.getId(), Instant.now());
-                readStatusRepository.save(readStatus);
-                participantIds.add(userId);
-            }
+        for (User user : participants) {
+            ReadStatus readStatus = new ReadStatus(user, channel, Instant.now());
+            readStatusRepository.save(readStatus);
         }
 
         return channel;
@@ -95,7 +94,8 @@ public class BasicChannelService implements ChannelService {
 
         for (Channel channel : channelRepository.findAll()) {
             boolean joined = readStatuses.stream().anyMatch(s ->
-                    s.getUserId().equals(userId) && s.getChannelId().equals(channel.getId()));
+                    s.getUserId().equals(userId)
+                            && s.getChannelId().equals(channel.getId()));
 
             if (channel.getType() == ChannelType.PUBLIC || joined) {
                 ChannelDto channelDto = findById(channel.getId());
@@ -160,10 +160,10 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public void join(UUID channelId, UUID userId) {
-        channelRepository.findById(channelId).orElseThrow(() ->
+        Channel channel = channelRepository.findById(channelId).orElseThrow(() ->
                 new ResourceNotFoundException("채널을 찾을 수 없음"));
 
-        userRepository.findById(userId).orElseThrow(() ->
+        User user = userRepository.findById(userId).orElseThrow(() ->
                 new ResourceNotFoundException("유저를 찾을 수 없음"));
 
         for (ReadStatus readStatus : readStatusRepository.findAll()) {
@@ -173,7 +173,7 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
-        ReadStatus readStatus = new ReadStatus(userId, channelId, Instant.now());
+        ReadStatus readStatus = new ReadStatus(user, channel, Instant.now());
         readStatusRepository.save(readStatus);
     }
 }

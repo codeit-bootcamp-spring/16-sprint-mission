@@ -2,7 +2,9 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ConflictException;
 import com.sprint.mission.discodeit.exception.InvalidRequestException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -27,10 +29,10 @@ public class BasicReadStatusService implements ReadStatusService {
 
     @Override
     public ReadStatus create(ReadStatusCreateRequest request) {
-        userRepository.findById(request.userId()).orElseThrow(() ->
+        User user = userRepository.findById(request.userId()).orElseThrow(() ->
                 new ResourceNotFoundException("유저를 찾을 수 없음"));
 
-        channelRepository.findById(request.channelId()).orElseThrow(() ->
+        Channel channel = channelRepository.findById(request.channelId()).orElseThrow(() ->
                 new ResourceNotFoundException("채널을 찾을 수 없음"));
 
         for (ReadStatus readStatus : readStatusRepository.findAll()) {
@@ -40,8 +42,7 @@ public class BasicReadStatusService implements ReadStatusService {
             }
         }
 
-        ReadStatus readStatus = new ReadStatus(
-                request.userId(), request.channelId(), request.lastReadAt());
+        ReadStatus readStatus = new ReadStatus(user, channel, request.lastReadAt());
         readStatusRepository.save(readStatus);
         return readStatus;
     }

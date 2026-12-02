@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ConflictException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -24,7 +25,7 @@ public class BasicUserStatusService implements UserStatusService {
 
     @Override
     public UserStatus create(UserStatusCreateRequest request) {
-        userRepository.findById(request.userId()).orElseThrow(() ->
+        User user = userRepository.findById(request.userId()).orElseThrow(() ->
                 new ResourceNotFoundException("유저를 찾을 수 없음"));
 
         for (UserStatus userStatus : userStatusRepository.findAll()) {
@@ -33,9 +34,7 @@ public class BasicUserStatusService implements UserStatusService {
             }
         }
 
-        UserStatus userStatus = new UserStatus(
-                request.userId(), request.lastActiveAt());
-
+        UserStatus userStatus = user.createStatus(Instant.now());
         userStatusRepository.save(userStatus);
         return userStatus;
     }

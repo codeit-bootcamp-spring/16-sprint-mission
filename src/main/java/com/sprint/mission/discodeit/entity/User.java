@@ -5,20 +5,24 @@ import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import lombok.Getter;
 
+import java.time.Instant;
 import java.util.UUID;
 
 
 @Getter
 public class User extends BaseUpdatableEntity {
 
-    private static final long serialVersionUID = 1L;
-
     private String name;
     private String password;
     private String email;
-    private UUID profileId;
+    private BinaryContent profile;
+    private UserStatus status;
 
 
+    public UserStatus createStatus(Instant lastActiveAt) {
+        this.status = new UserStatus(this, lastActiveAt);
+        return this.status;
+    }
 
     public User(String name, String password, String email) {
 
@@ -28,9 +32,13 @@ public class User extends BaseUpdatableEntity {
 
     }
 
-    public void updateProfile(UUID profileId) {
-        this.profileId = profileId;
+    public void updateProfile(BinaryContent profile) {
+        this.profile = profile;
         updateTime();
+    }
+
+    public UUID getProfileId() {
+        return profile == null ? null : profile.getId();
     }
 
 

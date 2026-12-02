@@ -56,12 +56,12 @@ public class BasicUserService implements UserService {
             BinaryContent binaryContent = new BinaryContent(
                     profile.getOriginalFilename(), profile.getContentType(), bytes);
             binaryContentRepository.save(binaryContent);
-            user.updateProfile(binaryContent.getId());
+            user.updateProfile(binaryContent);
         }
 
         userRepository.save(user);
 
-        UserStatus userStatus = new UserStatus(user.getId(), Instant.now());
+        UserStatus userStatus = user.createStatus(Instant.now());
         userStatusRepository.save(userStatus);
         return user;
     }
@@ -137,7 +137,7 @@ public class BasicUserService implements UserService {
             binaryContentRepository.save(binaryContent);
 
             UUID oldProfileId = user.getProfileId();
-            user.updateProfile(binaryContent.getId());
+            user.updateProfile(binaryContent);
 
             if (oldProfileId != null) {
                 binaryContentRepository.deleteById(oldProfileId);
