@@ -282,16 +282,19 @@ public class BasicMessageService implements MessageService {
         // FE가 nextCursor를 받아, 다음 페이지를 요청할 때 사용합니다.
         // e.g. GET /api/messages?channelId=...&size=50&cursor=2026-12-02T09:30:00Z
         // &cursorId=a1230000-0000-4000-8000-000000000000
-        Object nextCursor = null;
+        String nextCursor = null; // Object nextCursor = null;
 
         if (messages.hasNext() && !messages.isEmpty()) {
             List<Message> content = messages.getContent();
             Message lastMessage = content.get(content.size() - 1);
 
-            nextCursor = Map.of(
-                    "cursor", lastMessage.getCreatedAt(),
-                    "cursorId", lastMessage.getId()
-            );
+//            nextCursor = Map.of(
+//                    "cursor", lastMessage.getCreatedAt(),
+//                    "cursorId", lastMessage.getId()
+//            );
+            nextCursor = lastMessage.getCreatedAt().toString()
+                    + "|"
+                    + lastMessage.getId().toString();
         }
 
         // Message 엔티티를 MessageDto로 변환합니다.
