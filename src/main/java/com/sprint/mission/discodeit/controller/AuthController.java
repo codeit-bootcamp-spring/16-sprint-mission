@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.AuthLoginRequest;
-import com.sprint.mission.discodeit.dto.AuthUserDto;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.controller.api.AuthApi;
 import jakarta.validation.Valid;
@@ -20,10 +20,10 @@ public class AuthController implements AuthApi {
 
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Override
-    public ResponseEntity<AuthUserDto> login(
+    public ResponseEntity<UserDto> login(
             @Valid @RequestBody AuthLoginRequest request
     ) {
-        AuthUserDto user = authService.login(request);
+        UserDto user = authService.login(request);
 
         return ResponseEntity.ok(user);
     }

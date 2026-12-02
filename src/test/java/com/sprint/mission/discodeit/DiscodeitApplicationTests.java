@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.AuthController;
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.controller.ReadStatusController;
@@ -76,6 +77,9 @@ class DiscodeitApplicationTests {
 	private ReadStatusController readStatusController;
 
 	@Autowired
+	private AuthController authController;
+
+	@Autowired
 	private UserController userController;
 
 	@Autowired
@@ -89,6 +93,30 @@ class DiscodeitApplicationTests {
 
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	@Transactional
+	void loginReturnsUserProfileAndOnlineStatus() throws Exception {
+		String username = "login-" + UUID.randomUUID();
+		var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1, 2});
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", profile));
+		entityManager.flush();
+		entityManager.clear();
+
+		standaloneSetup(authController).build().perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"%s","password":"test-password"}
+								""".formatted(username)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(user.id().toString()))
+				.andExpect(jsonPath("$.username").value(username))
+				.andExpect(jsonPath("$.email").value(username + "@example.com"))
+				.andExpect(jsonPath("$.profile.id").value(user.profile().id().toString()))
+				.andExpect(jsonPath("$.profile.fileName").value("avatar.png"))
+				.andExpect(jsonPath("$.online").value(true))
+				.andExpect(jsonPath("$.password").doesNotHaveJsonPath());
 	}
 
 	@Test

@@ -1,9 +1,9 @@
 package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.AuthLoginRequest;
-import com.sprint.mission.discodeit.dto.AuthUserDto;
+import com.sprint.mission.discodeit.dto.UserDto;
 
 public interface AuthService {
 
-    AuthUserDto login(AuthLoginRequest request);
+    UserDto login(AuthLoginRequest request);
 }
