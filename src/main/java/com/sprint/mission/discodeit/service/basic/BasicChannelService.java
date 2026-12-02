@@ -36,7 +36,7 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = new Channel(name, description, ChannelType.PUBLIC);
         this.channelRepository.save(channel);
-        return channelMapper.toDto(channel);
+        return channelMapper.toDto(channel, List.of(), List.of());
     }
 
     @Override
@@ -51,11 +51,14 @@ public class BasicChannelService implements ChannelService {
         }
         this.channelRepository.save(channel);
 
+        List<ReadStatus> readStatuses = new ArrayList<>();
         users.forEach(user -> {
-            this.readStatusRepository.save(new ReadStatus(user, channel));
+            ReadStatus readStatus = new ReadStatus(user, channel);
+            this.readStatusRepository.save(readStatus);
+            readStatuses.add(readStatus);
         });
 
-        return channelMapper.toDto(channel);
+        return channelMapper.toDto(channel, readStatuses, List.of());
     }
 
     @Override
@@ -64,8 +67,13 @@ public class BasicChannelService implements ChannelService {
         UUID userId = findRequest.userId();
         Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
         Slice<Channel> slice = this.channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
-        
-        return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, channelMapper::toDto);
+        List<ReadStatus> readStatuses = this.readStatusRepository.findAllByChannelIn(slice.getContent());
+        List<Message> lastMessages = this.messageRepository.findLatestMessagesByChannels(slice.getContent());
+
+        return pageableMapper.toPageResponse(
+                slice,
+                BaseEntity::getCreatedAt,
+                channel -> channelMapper.toDto(channel, readStatuses, lastMessages));
     }
 
     @Override
@@ -78,7 +86,11 @@ public class BasicChannelService implements ChannelService {
         String newDescription = updateRequest.newDescription();
 
         channel.update(newName, newDescription);
-        return channelMapper.toDto(channel);
+
+        List<ReadStatus> readStatuses = this.readStatusRepository.findAllByChannelIn(List.of(channel));
+        List<Message> lastMessages = this.messageRepository.findLatestMessagesByChannels(List.of(channel));
+
+        return channelMapper.toDto(channel, readStatuses, lastMessages);
     }
 
     @Override

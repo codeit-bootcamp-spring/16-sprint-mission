@@ -3,9 +3,9 @@ package com.sprint.mission.discodeit.mapper;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
-import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,27 +16,24 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public abstract class ChannelMapper {
     @Autowired
-    protected ReadStatusRepository readStatusRepository;
-    @Autowired
-    protected MessageRepository messageRepository;
-    @Autowired
     protected UserMapper userMapper;
 
-    @Mapping(target = "participants", expression = "java(mapParticipants(channel))")
-    @Mapping(target = "lastMessageAt", expression = "java(mapLastMessageAt(channel))")
-    public abstract ChannelDto toDto(Channel channel);
+    @Mapping(target = "participants", expression = "java(mapParticipants(channel, readStatuses))")
+    @Mapping(target = "lastMessageAt", expression = "java(mapLastMessageAt(channel, lastMessages))")
+    public abstract ChannelDto toDto(Channel channel, List<ReadStatus> readStatuses, List<Message> lastMessages);
 
-    public List<UserDto> mapParticipants(Channel channel) {
-        if (channel == null) return List.of();
-        return this.readStatusRepository.findAllByChannelId(channel.getId())
-                .stream()
+    protected List<UserDto> mapParticipants(Channel channel, List<ReadStatus> readStatuses) {
+        return readStatuses.stream()
+                .filter(readStatus -> readStatus.getChannel().getId().equals(channel.getId()))
                 .map(readStatus -> userMapper.toDto(readStatus.getUser()))
                 .toList();
     }
 
-    public Instant mapLastMessageAt(Channel channel) {
-        return this.messageRepository.findTopByChannelIdOrderByCreatedAtDesc(channel.getId())
+    protected Instant mapLastMessageAt(Channel channel, List<Message> lastMessages) {
+        return lastMessages.stream()
+                .filter(message -> message.getChannel().getId().equals(channel.getId()))
                 .map(BaseEntity::getCreatedAt)
+                .findFirst()
                 .orElse(null);
     }
 }
