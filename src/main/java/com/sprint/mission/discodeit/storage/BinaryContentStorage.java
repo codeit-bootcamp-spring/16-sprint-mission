@@ -1,11 +1,9 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.ResponseEntity;
-
 import java.io.InputStream;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 
 public interface BinaryContentStorage {
 
@@ -14,4 +12,6 @@ public interface BinaryContentStorage {
     InputStream get(UUID binaryContentId);
 
     ResponseEntity<?> download(BinaryContentDto binaryContent);
+
+    void delete(UUID binaryContentId);
 }

@@ -1,3 +1,4 @@
+
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.request.binarycontent.BinaryContentCreateRequest;
@@ -145,13 +146,30 @@ public class BasicBinaryContentService implements BinaryContentService {
             throw new IllegalArgumentException("첨부파일 ID는 필수입니다.");
         }
 
-        binaryContentRepository.findById(id)
+        BinaryContent binaryContent = binaryContentRepository.findById(id)
                 .orElseThrow(() ->
                         new BinaryContentNotFoundException(
                                 "첨부파일 정보를 찾을 수 없습니다."
                         )
                 );
 
-        binaryContentRepository.deleteById(id);
+        binaryContentStorage.delete(binaryContent.getId());
+        binaryContentRepository.delete(binaryContent);
+    }
+
+    @Override
+    public void deleteStorageById(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("첨부파일 ID는 필수입니다.");
+        }
+
+        BinaryContent binaryContent = binaryContentRepository.findById(id)
+                .orElseThrow(() ->
+                        new BinaryContentNotFoundException(
+                                "첨부파일 정보를 찾을 수 없습니다."
+                        )
+                );
+
+        binaryContentStorage.delete(binaryContent.getId());
     }
 }

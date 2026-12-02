@@ -1,3 +1,4 @@
+
 package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.request.binarycontent.BinaryContentCreateRequest;
@@ -23,5 +24,9 @@ public interface BinaryContentService {
 
     ResponseEntity<?> download(UUID id);
 
+    // 첨부파일 DB 정보와 실제 파일을 모두 삭제
     void deleteById(UUID id);
+
+    // 실제 파일만 삭제하고 DB 정보는 유지
+    void deleteStorageById(UUID id);
 }

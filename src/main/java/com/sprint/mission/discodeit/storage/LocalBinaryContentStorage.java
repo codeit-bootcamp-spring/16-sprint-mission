@@ -81,4 +81,12 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                 )
                 .body(resource);
     }
+    @Override
+    public void delete(UUID binaryContentId) {
+        try {
+            Files.deleteIfExists(resolvePath(binaryContentId));
+        } catch (IOException e) {
+            throw new IllegalStateException("파일을 삭제할 수 없습니다.", e);
+        }
+    }
 }
