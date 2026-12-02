@@ -8,27 +8,33 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
-import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
+import com.sprint.mission.discodeit.service.MessageService;
 
-import io.swagger.v3.oas.annotations.Parameter;
-import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
-import lombok.RequiredArgsConstructor;
-
-
-import org.springframework.data.domain.PageRequest;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
-import io.swagger.v3.oas.annotations.tags.Tag; // API 그룹 이름과 설명
 
 import java.util.List;
 import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag; // API 그룹 이름과 설명
+import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/messages")
@@ -62,21 +68,23 @@ public class MessageController {
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
-            @Parameter(description = "조회할 페이지 번호 (0부터 시작)")
-            @RequestParam(defaultValue = "0") int page) {
+            @ParameterObject
+            @PageableDefault(
+                    size = 50,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            )
+            Pageable pageable) {
 
-        // 1. 요청받은 페이지 번호를 기준으로 페이징 조건을 생성한다.
-        Pageable pageable = PageRequest.of(page, 50);
-
-        // 2. Service를 통해 페이징된 메시지 목록을 조회한다.
+        // 1. Service를 통해 페이징된 메시지 목록을 조회한다.
         Slice<MessageDto> messageSlice =
                 messageService.findAllByChannelId(channelId, pageable);
 
-        // 3. Slice 객체를 공통 페이지네이션 응답 DTO로 변환한다.
+        // 2. Slice 객체를 공통 페이지네이션 응답 DTO로 변환한다.
         PageResponse<MessageDto> response =
                 pageResponseMapper.fromSlice(messageSlice);
 
-        // 4. 변환된 페이지네이션 응답을 반환한다.
+        // 3. 변환된 페이지네이션 응답을 반환한다.
         return ResponseEntity.ok(response);
     }
 
