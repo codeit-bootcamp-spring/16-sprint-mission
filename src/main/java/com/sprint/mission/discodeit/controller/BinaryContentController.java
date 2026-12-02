@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,21 +35,21 @@ public class BinaryContentController {
             @ApiResponse(responseCode = "404", description = "첨부 파일을 찾을 수 없음",
                     content = @Content(mediaType = "*/*", examples = @ExampleObject(value = "BinaryContent with id {binaryContentId} not found")))
     })
-    public ResponseEntity<BinaryContent> find(@PathVariable("binarycontentId") UUID binaryContentId) {
-        BinaryContent binaryContent = binaryContentService.find(binaryContentId);
+    public ResponseEntity<BinaryContentDto> find(@PathVariable("binarycontentId") UUID binaryContentId) {
+        BinaryContentDto binaryContentDto = binaryContentService.find(binaryContentId);
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(binaryContent);
+                .body(binaryContentDto);
     }
 
     @GetMapping
     @Operation(summary = "여러 첨부 파일 조회")
     @ApiResponse(responseCode = "200", description = "첨부 파일 목록 조회 성공")
-    public ResponseEntity<List<BinaryContent>> findAllByIdIn(
+    public ResponseEntity<List<BinaryContentDto>> findAllByIdIn(
             @RequestParam("binaryContentIds")
             @Parameter(description = "조회할 첨부 파일 ID 목록", required = true)
             List<UUID> binaryContentIds) {
-        List<BinaryContent> binaryContents = binaryContentService.findAllByIdIn(binaryContentIds);
+        List<BinaryContentDto> binaryContents = binaryContentService.findAllByIdIn(binaryContentIds);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(binaryContents);
