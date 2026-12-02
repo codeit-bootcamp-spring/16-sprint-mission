@@ -230,6 +230,11 @@ public class BasicMessageService implements MessageService {
          */
 
         // 복합 커서의 유효성을 검증합니다.
+        if (size < 1 || size > 50) {
+            throw new IllegalArgumentException(
+                    "조회 크기는 1 이상 50 이하여야 합니다."
+            );
+        }
         if ((cursor == null) != (cursorId == null)) {
             throw new IllegalArgumentException(
                     "cursor와 cursorId는 함께 전달되어야합니다."

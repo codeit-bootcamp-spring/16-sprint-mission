@@ -31,6 +31,7 @@ public class PageResponseMapper {
         );
     }
 
+    /*
     public <T> PageResponse<T> fromPage(Page<T> page) {
         return new PageResponse<>(
                 page.getContent(),
@@ -40,4 +41,5 @@ public class PageResponseMapper {
                 page.getTotalElements()
         );
     }
+     */
 }
