@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
@@ -72,8 +73,9 @@ public class UserController implements UserApi {
     @Override
     @PatchMapping("/{userId}/userStatus")
     public UserStatusDto online(
-            @PathVariable UUID userId
+            @PathVariable UUID userId,
+            @Valid @RequestBody UserStatusUpdateRequest request
     ) {
-        return userStatusService.updateUserStatusByUserId(userId);
+        return userStatusService.updateUserStatusByUserId(userId, request);
     }
 }
