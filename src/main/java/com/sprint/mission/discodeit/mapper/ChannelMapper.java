@@ -21,7 +21,7 @@ public abstract class ChannelMapper {
   @Autowired protected UserMapper userMapper;
 
   @Mapping(target = "lastMessageAt", expression = "java(findLastMessageAt(channel))")
-  @Mapping(target = "participantIds", expression = "java(findParticipants(channel))")
+  @Mapping(target = "participants", expression = "java(findParticipants(channel))")
   public abstract ChannelDto toDto(Channel channel);
 
   protected Instant findLastMessageAt(Channel channel) {
