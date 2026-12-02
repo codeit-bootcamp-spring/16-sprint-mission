@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +30,12 @@ public class MessageController implements MessageControllerDocs {
 
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest,
-                                                                                      Pageable pageable) {
+                                                                                      @PageableDefault(
+                                                                                              size = 50,
+                                                                                              page = 0,
+                                                                                              sort = "createdAt",
+                                                                                              direction = Sort.Direction.DESC
+                                                                                      ) Pageable pageable) {
         return ResponseEntity.status(HttpStatus.OK).body(this.messageService.findMessagesByChannelIdWithCursor(pageRequest, pageable));
     }
 

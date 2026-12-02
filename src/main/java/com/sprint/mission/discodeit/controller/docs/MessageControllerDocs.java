@@ -16,6 +16,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +37,12 @@ public interface MessageControllerDocs {
     })
     @RequestMapping(method = RequestMethod.GET)
     ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest,
+                                                                               @PageableDefault(
+                                                                                       size = 50,
+                                                                                       page = 0,
+                                                                                       sort = "createdAt",
+                                                                                       direction = Sort.Direction.DESC
+                                                                               )
                                                                                Pageable pageable);
 
     @Operation(summary = "메세지 생성")
