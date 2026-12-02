@@ -41,7 +41,7 @@ public class UserController implements UserApi {
     public ResponseEntity<UserResponse> create(@RequestPart("userCreateRequest") UserCreateRequest request, @RequestPart(value = "profile", required = false)
     MultipartFile profile) {
         User user = userService.create(request, profile);
-        UserResponse response = new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getName(), user.getEmail(), user.getProfileId());
+        UserResponse response = new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getUsername(), user.getEmail(), user.getProfileId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -59,7 +59,7 @@ public class UserController implements UserApi {
         User user = userService.update(new UserUpdateRequest(userId, request.newUsername(),
                 request.newPassword(), request.newEmail()), profile);
         return new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(),
-                user.getName(), user.getEmail(), user.getProfileId());
+                user.getUsername(), user.getEmail(), user.getProfileId());
     }
 
     @Override

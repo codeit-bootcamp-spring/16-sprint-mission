@@ -19,7 +19,7 @@ public class BasicAuthService implements AuthService {
     @Override
     public UserResponse login(LoginRequest request) {
         User user = userRepository.findAll().stream()
-                .filter(candidate -> candidate.getName().equals(request.username()))
+                .filter(candidate -> candidate.getUsername().equals(request.username()))
                 .findFirst().orElseThrow(() ->
                         new ResourceNotFoundException("유저를 찾을 수 없음"));
 
@@ -28,7 +28,7 @@ public class BasicAuthService implements AuthService {
         }
 
         return new UserResponse(user.getId(), user.getCreatedAt(), user.getUpdatedAt(),
-                user.getName(), user.getEmail(), user.getProfileId());
+                user.getUsername(), user.getEmail(), user.getProfileId());
     }
 
 }

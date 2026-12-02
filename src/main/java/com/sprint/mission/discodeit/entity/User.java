@@ -12,7 +12,7 @@ import java.util.UUID;
 @Getter
 public class User extends BaseUpdatableEntity {
 
-    private String name;
+    private String username;
     private String password;
     private String email;
     private BinaryContent profile;
@@ -24,9 +24,9 @@ public class User extends BaseUpdatableEntity {
         return this.status;
     }
 
-    public User(String name, String password, String email) {
+    public User(String username, String password, String email) {
 
-        this.name = name;
+        this.username = username;
         this.password = password;
         this.email = email;
 
@@ -42,9 +42,9 @@ public class User extends BaseUpdatableEntity {
     }
 
 
-    public void update(String name, String password, String email) {
-        if (name != null) {
-            this.name = name;
+    public void update(String username, String password, String email) {
+        if (username != null) {
+            this.username = username;
         }
         if (password != null) {
             this.password = password;

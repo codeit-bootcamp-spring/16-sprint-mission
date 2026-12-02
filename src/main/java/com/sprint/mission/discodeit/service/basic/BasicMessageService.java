@@ -3,7 +3,9 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -31,15 +33,13 @@ public class BasicMessageService implements MessageService {
 
     @Override
     public Message create(MessageCreateRequest request, List<MultipartFile> attachments) {
-        userRepository.findById(request.authorId()).orElseThrow(() ->
+        User author = userRepository.findById(request.authorId()).orElseThrow(() ->
                 new ResourceNotFoundException("유저를 찾을 수 없음"));
-        channelRepository.findById(request.channelId()).orElseThrow(() ->
+        Channel channel = channelRepository.findById(request.channelId()).orElseThrow(() ->
                 new ResourceNotFoundException("채널을 찾을 수 없음"));
-
-        List<UUID> attachmentIds = new ArrayList<>();
-
+        List<BinaryContent> files = new ArrayList<>();
         if (attachments != null) {
-            List<BinaryContent> files = new ArrayList<>();
+
 
             for (MultipartFile attachment : attachments) {
                 if (attachment.isEmpty()) {
@@ -58,12 +58,10 @@ public class BasicMessageService implements MessageService {
 
             for (BinaryContent file : files) {
                 binaryContentRepository.save(file);
-                attachmentIds.add(file.getId());
             }
         }
 
-        Message message = new Message(
-                request.content(), request.authorId(), request.channelId(), attachmentIds);
+        Message message = new Message(request.content(), author, channel, files);
         messageRepository.save(message);
         return message;
     }

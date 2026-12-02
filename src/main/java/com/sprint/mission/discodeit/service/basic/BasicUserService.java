@@ -35,7 +35,7 @@ public class BasicUserService implements UserService {
     public User create(UserCreateRequest request, MultipartFile profile) {
         List<User> users = userRepository.findAll();
 
-        if (users.stream().anyMatch(user -> user.getName().equals(request.username()))) {
+        if (users.stream().anyMatch(user -> user.getUsername().equals(request.username()))) {
             throw new InvalidRequestException("사용 중인 이름");
         }
 
@@ -77,7 +77,7 @@ public class BasicUserService implements UserService {
                 .orElseThrow(() -> new IllegalStateException("접속 상태를 찾을 수 없음"));
 
         return new UserDto(
-                user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getName(),
+                user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getUsername(),
                 user.getEmail(), user.getProfileId(), userStatus.isOnline());
     }
 
@@ -93,7 +93,7 @@ public class BasicUserService implements UserService {
                     .orElseThrow(() -> new IllegalStateException("접속 상태를 찾을 수 없음"));
 
             UserDto userDto = new UserDto(
-                    user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getName(),
+                    user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getUsername(),
                     user.getEmail(), user.getProfileId(), userStatus.isOnline());
             userDtos.add(userDto);
         }
@@ -118,7 +118,7 @@ public class BasicUserService implements UserService {
 
         if (users.stream().anyMatch(otherUser ->
                 !otherUser.getId().equals(request.userId())
-                        && otherUser.getName().equals(request.newUsername()))) {
+                        && otherUser.getUsername().equals(request.newUsername()))) {
             throw new InvalidRequestException("사용 중인 이름");
         }
 

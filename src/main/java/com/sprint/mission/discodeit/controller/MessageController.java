@@ -33,7 +33,7 @@ public class MessageController implements MessageApi {
                                   @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments) {
         Message message = messageService.create(request, attachments);
         MessageResponse response = new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
-                message.getComment(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds());
+                message.getContent(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -42,7 +42,7 @@ public class MessageController implements MessageApi {
     public List<MessageResponse> findAllByChannelId(@RequestParam("channelId") UUID channelId) {
         return messageService.findAllByChannelId(channelId).stream()
                 .map(message -> new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
-                        message.getComment(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds()))
+                        message.getContent(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds()))
                 .toList();
     }
 
@@ -53,7 +53,7 @@ public class MessageController implements MessageApi {
         MessageUpdateRequest updateRequest = new MessageUpdateRequest(messageId, request.newContent());
         Message message = messageService.update(updateRequest);
         return new MessageResponse(message.getId(), message.getCreatedAt(), message.getUpdatedAt(),
-                message.getComment(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds());
+                message.getContent(), message.getChannelId(), message.getAuthorId(), message.getAttachmentIds());
     }
 
     @Override
