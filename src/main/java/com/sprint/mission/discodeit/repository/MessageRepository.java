@@ -5,6 +5,8 @@ import com.sprint.mission.discodeit.entity.Message;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,4 +24,16 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     // 채널 ID를 기준으로 해당 채널의 모든 메시지를 삭제한다.
     void deleteByChannel_Id(UUID channelId);
+
+    // 여러 채널의 최근 메시지 생성 시각을 한 번에 조회한다.
+    // MAX와 GROUP BY를 활용하여 채널별 반복 조회로 인한 N+1 문제를 방지한다.
+    @Query("""
+            SELECT m.channel.id, MAX(m.createdAt)
+            FROM Message m
+            WHERE m.channel.id IN :channelIds
+            GROUP BY m.channel.id
+            """)
+    List<Object[]> findLastMessageAtByChannelIds(
+            @Param("channelIds") List<UUID> channelIds
+    );
 }

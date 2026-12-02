@@ -42,7 +42,7 @@ public abstract class ChannelMapper {
     }
 
     // Channel 엔티티를 ChannelDto로 변환한다.
-    // 자동 매핑이 불가능한 속성은 별도의 메서드를 호출하여 매핑한다.
+    // 채널 생성, 수정 및 단건 조회에서 사용한다.
     @Mapping(
             target = "participants",
             expression = "java(findParticipants(channel))"
@@ -52,6 +52,20 @@ public abstract class ChannelMapper {
             expression = "java(findLastMessageAt(channel.getId()))"
     )
     public abstract ChannelDto toDto(Channel channel);
+
+    // 채널 목록 조회에서 미리 조회한 참여자와 최근 메시지 시각을 전달받는다.
+    // Repository를 반복 호출하지 않고 DTO로 변환하여 N+1 문제를 방지한다.
+    @Mapping(target = "id", source = "channel.id")
+    @Mapping(target = "type", source = "channel.type")
+    @Mapping(target = "name", source = "channel.name")
+    @Mapping(target = "description", source = "channel.description")
+    @Mapping(target = "participants", source = "participants")
+    @Mapping(target = "lastMessageAt", source = "lastMessageAt")
+    public abstract ChannelDto toDto(
+            Channel channel,
+            List<UserDto> participants,
+            Instant lastMessageAt
+    );
 
     // PRIVATE 채널의 참여자 정보를 조회하여 DTO 목록으로 변환한다.
     protected List<UserDto> findParticipants(Channel channel) {
