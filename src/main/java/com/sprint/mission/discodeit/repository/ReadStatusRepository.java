@@ -26,4 +26,6 @@ public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
             "user.profile"
     })
     List<ReadStatus> findByChannelIdIn(List<UUID> channelIds);
+
+    void deleteByChannelId(UUID channelId);
 }

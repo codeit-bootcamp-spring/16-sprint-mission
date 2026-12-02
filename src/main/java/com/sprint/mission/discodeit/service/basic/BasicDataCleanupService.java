@@ -80,6 +80,8 @@ public class BasicDataCleanupService implements DataCleanupService {
 
         messageRepository.deleteAll(messages);
 
+        readStatusRepository.deleteByChannelId(channel.getId());
+
         channelRepository.delete(channel);
     }
 }
