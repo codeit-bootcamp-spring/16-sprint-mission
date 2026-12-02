@@ -13,6 +13,7 @@ import com.sprint.mission.discodeit.service.AuthService;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +22,7 @@ public class BasicAuthService implements AuthService {
   private final UserStatusRepository userStatusRepository;
   private final UserMapper userMapper;
 
+  @Transactional
   @Override
   public UserDto login(UserLoginRequest request) {
     User user =
@@ -36,7 +38,6 @@ public class BasicAuthService implements AuthService {
             .findByUserId(user.getId())
             .orElseThrow(() -> new UserStatusNotFoundException("존재하지 않는 접속 상태입니다."));
     status.updateLastActiveAt(Instant.now());
-    userStatusRepository.save(status);
 
     return userMapper.toDto(user);
   }
