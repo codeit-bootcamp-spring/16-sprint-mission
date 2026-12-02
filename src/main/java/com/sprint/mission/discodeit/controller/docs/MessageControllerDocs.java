@@ -15,6 +15,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springdoc.core.converters.models.PageableAsQueryParam;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -35,8 +37,10 @@ public interface MessageControllerDocs {
                     description = "메세지 전체 조회 성공"
             )
     })
+    @PageableAsQueryParam
     @RequestMapping(method = RequestMethod.GET)
     ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessagePageRequest pageRequest,
+                                                                               @ParameterObject
                                                                                @PageableDefault(
                                                                                        size = 50,
                                                                                        page = 0,
