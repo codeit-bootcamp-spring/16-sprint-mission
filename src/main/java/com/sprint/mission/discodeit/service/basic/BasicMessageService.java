@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -83,16 +84,9 @@ public class BasicMessageService implements MessageService {
     public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest, Pageable pageable) {
         UUID channelId = pageRequest.channelId();
         Instant cursor = pageRequest.cursor() != null ? pageRequest.cursor() : Instant.now();
-        int size = pageable.getPageSize();
-
         Slice<Message> slice = this.messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
-        Instant nextCursor = null;
-        if (slice.hasNext()) {
-            Message lastMessage = slice.getContent().get(size - 1);
-            nextCursor = lastMessage.getCreatedAt();
-        }
-
-        return pageableMapper.toPageResponse(slice, nextCursor, messageMapper::toDto);
+        
+        return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, messageMapper::toDto);
     }
 
     @Override

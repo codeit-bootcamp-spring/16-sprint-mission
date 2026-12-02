@@ -9,11 +9,19 @@ import java.util.function.Function;
 
 @Mapper(componentModel = "spring")
 public interface PageableMapper {
-    default <T, D> PageResponse<D> toPageResponse(Slice<T> slice, Object nextCursor, Function<T, D> converter) {
+    default <T, D, C> PageResponse<D> toPageResponse(Slice<T> slice,
+                                                     Function<T, C> cursorExtractor,
+                                                     Function<T, D> converter) {
         List<D> content = slice.getContent()
                 .stream()
                 .map(converter)
                 .toList();
+
+        Object nextCursor = null;
+        if (slice.hasNext()) {
+            T lastContent = slice.getContent().get(content.size() - 1);
+            nextCursor = cursorExtractor.apply(lastContent);
+        }
 
         return new PageResponse<>(
                 content,

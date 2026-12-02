@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.repository.*;
@@ -62,15 +63,9 @@ public class BasicChannelService implements ChannelService {
     public PageResponse<ChannelDto> findAllByUserId(FindAllChannelsRequest findRequest, Pageable pageable) {
         UUID userId = findRequest.userId();
         Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
-        int size = pageable.getPageSize();
-
         Slice<Channel> slice = this.channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
-        Instant nextCursor = null;
-        if (slice.hasNext()) {
-            Channel lastChannel = slice.getContent().get(size - 1);
-            nextCursor = lastChannel.getCreatedAt();
-        }
-        return pageableMapper.toPageResponse(slice, nextCursor, channelMapper::toDto);
+        
+        return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, channelMapper::toDto);
     }
 
     @Override
