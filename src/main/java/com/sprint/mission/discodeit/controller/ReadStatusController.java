@@ -35,7 +35,7 @@ public class ReadStatusController implements ReadStatusApi {
     @PatchMapping("/{readStatusId}")
     public ReadStatusDto update(
             @PathVariable UUID readStatusId,
-            @RequestBody ReadStatusUpdateRequest request
+            @Valid @RequestBody ReadStatusUpdateRequest request
     ) {
         return readStatusService.updateReadStatus(readStatusId, request);
     }
