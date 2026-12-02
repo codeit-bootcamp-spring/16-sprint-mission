@@ -22,7 +22,7 @@ public record ChannelDto(
         @Schema(example = "채널 설명 예시입니다.")
         String description,
 
-        List<UserDto> participantIds,
+        List<UserDto> participants,
         Instant lastMessageAt
 ) {
 }
