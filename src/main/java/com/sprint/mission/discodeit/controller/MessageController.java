@@ -13,15 +13,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -295,6 +293,7 @@ public class MessageController {
     }
      */
 
+    /*
     @GetMapping
     public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
             @RequestParam("channelId") UUID channelId,
@@ -306,7 +305,25 @@ public class MessageController {
     ) {
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId, pageable));
     }
+     */
 
+    @GetMapping
+    public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
+            @RequestParam("channelId") UUID channelId,
+            @RequestParam(value = "cursor", required = false) Instant cursor,
+            @RequestParam(value = "cursorId", required = false) UUID cursorId,
+            @RequestParam(value = "size", defaultValue = "50") int size
+    ) {
+        PageResponse<MessageDto> messageDtos =
+                this.messageService.findAllByChannelId(
+                        channelId,
+                        cursor,
+                        cursorId,
+                        size
+                );
+
+        return ResponseEntity.ok(messageDtos);
+    }
 
     @DeleteMapping("/{messageId}")
     @Operation(
