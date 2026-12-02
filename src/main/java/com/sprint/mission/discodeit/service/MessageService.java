@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service;
 
+import com.sprint.mission.discodeit.dto.MessageCursor;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.MessageDto;
@@ -25,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MessageService {
 
-    private static final int DEFAULT_PAGE_SIZE = 50;
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final MessageRepository repository;
     private final ChannelRepository channelRepository;
@@ -48,7 +48,7 @@ public class MessageService {
     @Transactional(readOnly = true)
     public PageResponse<MessageDto> findAllByChannelId(
             UUID channelId,
-            Instant cursor,
+            String cursor,
             Pageable requestedPageable
     ) {
         if (channelId == null
@@ -59,95 +59,105 @@ public class MessageService {
         }
 
         int size = requestedPageable == null
-                ? DEFAULT_PAGE_SIZE
-                : requestedPageable.getPageSize();
+                ? MAX_PAGE_SIZE
+                : Math.min(
+                Math.max(requestedPageable.getPageSize(), 1),
+                MAX_PAGE_SIZE
+        );
 
-        if (size < 1) {
-            throw new IllegalArgumentException(
-                    "페이지 크기는 1 이상이어야 합니다."
-            );
-        }
+        Sort.Direction direction = Sort.Direction.DESC;
 
-        Sort requestedSort = requestedPageable == null
-                ? Sort.unsorted()
-                : requestedPageable.getSort();
+        if (requestedPageable != null
+                && requestedPageable.getSort().isSorted()) {
 
-        for (Sort.Order order : requestedSort) {
-            if (!order.getProperty().equals("createdAt")) {
+            Sort.Order order = requestedPageable
+                    .getSort()
+                    .getOrderFor("createdAt");
+
+            if (order == null) {
                 throw new IllegalArgumentException(
-                        "커서 페이지네이션은 createdAt 정렬만 지원합니다."
+                        "createdAt 기준으로 정렬해야 합니다."
                 );
             }
+
+            direction = order.getDirection();
         }
 
-        Sort.Order createdAtOrder =
-                requestedSort.getOrderFor("createdAt");
-
-        Sort.Direction direction = createdAtOrder == null
-                ? Sort.Direction.DESC
-                : createdAtOrder.getDirection();
-
+        // createdAt과 id의 정렬 방향을 일치시킨다.
         Pageable pageable = PageRequest.of(
                 0,
                 size,
                 Sort.by(
-                        direction,
-                        "createdAt",
-                        "id"
+                        new Sort.Order(direction, "createdAt"),
+                        new Sort.Order(direction, "id")
                 )
         );
 
+        MessageCursor decodedCursor =
+                MessageCursor.decode(cursor);
+
         Slice<Message> slice;
 
-        if (cursor == null) {
+        if (decodedCursor == null) {
             slice = repository.findByChannel_Id(
                     channelId,
                     pageable
             );
-        } else if (direction == Sort.Direction.ASC) {
-            slice = repository
-                    .findByChannel_IdAndCreatedAtGreaterThan(
-                            channelId,
-                            cursor,
-                            pageable
-                    );
+        } else if (direction == Sort.Direction.DESC) {
+            slice = repository.findNextPageDesc(
+                    channelId,
+                    decodedCursor.createdAt(),
+                    decodedCursor.id(),
+                    pageable
+            );
         } else {
-            slice = repository
-                    .findByChannel_IdAndCreatedAtLessThan(
-                            channelId,
-                            cursor,
-                            pageable
-                    );
+            slice = repository.findNextPageAsc(
+                    channelId,
+                    decodedCursor.createdAt(),
+                    decodedCursor.id(),
+                    pageable
+            );
         }
 
         if (slice.isEmpty()) {
             return pageResponseMapper.fromSlice(
                     slice,
                     mapper::toDto,
-                    message -> message.getCreatedAt().toString()
+                    this::encodeCursor
             );
         }
 
-        List<UUID> messageIds = slice.getContent()
+        // 먼저 Slice로 조회한 메시지 ID를 가져온다.
+        List<UUID> ids = slice.getContent()
                 .stream()
                 .map(Message::getId)
                 .toList();
 
-        Map<UUID, Message> messageDetails = repository
-                .findAllWithDetailsByIdIn(messageIds)
-                .stream()
-                .collect(Collectors.toMap(
-                        Message::getId,
-                        message -> message
-                ));
+        // 필요한 연관 엔티티를 한 번에 조회해 N+1을 방지한다.
+        Map<UUID, Message> details =
+                repository.findAllWithDetailsByIdIn(ids)
+                        .stream()
+                        .collect(
+                                Collectors.toMap(
+                                        Message::getId,
+                                        message -> message
+                                )
+                        );
 
         return pageResponseMapper.fromSlice(
                 slice,
                 message -> mapper.toDto(
-                        messageDetails.get(message.getId())
+                        details.get(message.getId())
                 ),
-                message -> message.getCreatedAt().toString()
+                this::encodeCursor
         );
+    }
+
+    private String encodeCursor(Message message) {
+        return new MessageCursor(
+                message.getCreatedAt(),
+                message.getId()
+        ).encode();
     }
 
     @Transactional
@@ -166,8 +176,9 @@ public class MessageService {
         List<MultipartFile> files = attachments == null
                 ? List.of()
                 : attachments.stream()
-                .filter(file ->
-                        file != null && !file.isEmpty()
+                .filter(
+                        file -> file != null
+                                && !file.isEmpty()
                 )
                 .toList();
 
@@ -183,23 +194,26 @@ public class MessageService {
 
         Channel channel = channelRepository
                 .findById(request.channelId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "채널을 찾을 수 없습니다."
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "채널을 찾을 수 없습니다."
+                        )
+                );
 
         User author = userRepository
                 .findById(request.authorId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "작성자를 찾을 수 없습니다."
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "작성자를 찾을 수 없습니다."
+                        )
+                );
 
-        boolean joined = readStatusRepository
+        if (channel.getType() == ChannelType.PRIVATE
+                && !readStatusRepository
                 .existsByUser_IdAndChannel_Id(
                         author.getId(),
                         channel.getId()
-                );
-
-        if (channel.getType() == ChannelType.PRIVATE && !joined) {
+                )) {
             throw new IllegalArgumentException(
                     "비공개 채널에 참여한 사용자만 메시지를 작성할 수 있습니다."
             );
@@ -212,15 +226,14 @@ public class MessageService {
         );
 
         for (MultipartFile file : files) {
-            BinaryContent attachment =
-                    binaryContentService.save(file);
-
-            message.addAttachment(attachment);
+            message.addAttachment(
+                    binaryContentService.save(file)
+            );
         }
 
-        Message saved = repository.save(message);
-
-        return mapper.toDto(saved);
+        return mapper.toDto(
+                repository.save(message)
+        );
     }
 
     @Transactional
@@ -235,9 +248,11 @@ public class MessageService {
         }
 
         Message message = repository.findById(messageId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "메시지를 찾을 수 없습니다."
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "메시지를 찾을 수 없습니다."
+                        )
+                );
 
         String content = request.newContent() == null
                 ? ""
@@ -258,17 +273,21 @@ public class MessageService {
     @Transactional
     public void delete(UUID messageId) {
         Message message = repository.findById(messageId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "메시지를 찾을 수 없습니다."
-                ));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "메시지를 찾을 수 없습니다."
+                        )
+                );
 
         deleteMessageAndAttachments(message);
     }
 
     @Transactional
     public void deleteAllByChannel(UUID channelId) {
-        List<Message> messages = repository
-                .findAllForDeletionByChannelId(channelId);
+        List<Message> messages =
+                repository.findAllForDeletionByChannelId(
+                        channelId
+                );
 
         for (Message message : messages) {
             deleteMessageAndAttachments(message);
@@ -277,21 +296,18 @@ public class MessageService {
         repository.flush();
     }
 
-    private void deleteMessageAndAttachments(Message message) {
-        List<UUID> attachmentIds = message.getAttachments()
-                .stream()
-                .map(BinaryContent::getId)
-                .toList();
-
-        // Message.attachments의 cascade = ALL에 의해
-        // BinaryContent 메타데이터 삭제도 함께 전파된다.
-        repository.delete(message);
-
-        // DB 커밋 후 실제 디스크 파일을 삭제한다.
-        for (UUID attachmentId : attachmentIds) {
+    private void deleteMessageAndAttachments(
+            Message message
+    ) {
+        for (BinaryContent attachment
+                : message.getAttachments()) {
             binaryContentService.scheduleFileDeletion(
-                    attachmentId
+                    attachment.getId()
             );
         }
+
+        // Message 엔티티의 cascade 및 orphanRemoval로
+        // BinaryContent 메타데이터도 함께 정리한다.
+        repository.delete(message);
     }
 }

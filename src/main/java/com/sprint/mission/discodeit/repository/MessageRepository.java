@@ -17,11 +17,13 @@ import java.util.UUID;
 public interface MessageRepository
         extends JpaRepository<Message, UUID> {
 
+    // 첫 페이지 조회
     Slice<Message> findByChannel_Id(
             UUID channelId,
             Pageable pageable
     );
 
+    // 기존 시각 커서 메서드와의 호환성 유지
     Slice<Message> findByChannel_IdAndCreatedAtLessThan(
             UUID channelId,
             Instant cursor,
@@ -34,10 +36,51 @@ public interface MessageRepository
             Pageable pageable
     );
 
+    // 내림차순 복합 커서
+    @Query("""
+            SELECT m
+            FROM Message m
+            WHERE m.channel.id = :channelId
+              AND (
+                    m.createdAt < :cursorCreatedAt
+                    OR (
+                        m.createdAt = :cursorCreatedAt
+                        AND m.id < :cursorId
+                    )
+              )
+            """)
+    Slice<Message> findNextPageDesc(
+            @Param("channelId") UUID channelId,
+            @Param("cursorCreatedAt") Instant cursorCreatedAt,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
+    // 오름차순 복합 커서
+    @Query("""
+            SELECT m
+            FROM Message m
+            WHERE m.channel.id = :channelId
+              AND (
+                    m.createdAt > :cursorCreatedAt
+                    OR (
+                        m.createdAt = :cursorCreatedAt
+                        AND m.id > :cursorId
+                    )
+              )
+            """)
+    Slice<Message> findNextPageAsc(
+            @Param("channelId") UUID channelId,
+            @Param("cursorCreatedAt") Instant cursorCreatedAt,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
+    // 페이징 완료 후 연관 엔티티 일괄 조회
     @EntityGraph(attributePaths = {
             "author",
-            "author.profile",
             "author.status",
+            "author.profile",
             "attachments"
     })
     @Query("""
@@ -52,12 +95,13 @@ public interface MessageRepository
     @Override
     @EntityGraph(attributePaths = {
             "author",
-            "author.profile",
             "author.status",
+            "author.profile",
             "attachments"
     })
     Optional<Message> findById(UUID id);
 
+    // 채널 삭제 시 첨부파일까지 조회
     @Query("""
             SELECT DISTINCT m
             FROM Message m
@@ -68,6 +112,7 @@ public interface MessageRepository
             @Param("channelId") UUID channelId
     );
 
+    // 채널별 마지막 메시지 시간 일괄 조회
     @Query("""
             SELECT m.channel.id, MAX(m.createdAt)
             FROM Message m

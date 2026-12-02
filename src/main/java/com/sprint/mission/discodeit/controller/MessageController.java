@@ -1,4 +1,3 @@
-
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
@@ -10,14 +9,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,12 +28,10 @@ public class MessageController {
     @GetMapping
     public PageResponse<MessageDto> findAllByChannelId(
             @RequestParam UUID channelId,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            Instant cursor,
+            @RequestParam(required = false) String cursor,
             @PageableDefault(
                     size = 50,
-                    sort = "createdAt",
+                    sort = {"createdAt", "id"},
                     direction = Sort.Direction.DESC
             )
             Pageable pageable
@@ -75,6 +70,7 @@ public class MessageController {
             @PathVariable UUID messageId
     ) {
         service.delete(messageId);
+
         return ResponseEntity.noContent().build();
     }
 }
