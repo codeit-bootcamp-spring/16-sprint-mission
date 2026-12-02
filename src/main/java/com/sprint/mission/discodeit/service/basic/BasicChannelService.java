@@ -1,18 +1,16 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelResponseDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequestDto;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.DataCleanupService;
@@ -22,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,30 +30,30 @@ public class BasicChannelService implements ChannelService {
 
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final DataCleanupService dataCleanupService;
+    private final ChannelMapper channelMapper;
 
     @Override
     @Transactional
-    public ChannelResponseDto createPublicChannel(
-            PublicChannelCreateRequestDto dto
+    public ChannelDto createPublicChannel(
+            PublicChannelCreateRequest dto
     ) {
         Channel channel = new Channel(
                 ChannelType.PUBLIC,
-                dto.getName(),
-                dto.getDescription()
+                dto.name(),
+                dto.description()
         );
 
         Channel savedChannel = channelRepository.save(channel);
 
-        return toResponseDto(savedChannel);
+        return channelMapper.channelToChannelDto(savedChannel);
     }
 
     @Override
     @Transactional
-    public ChannelResponseDto createPrivateChannel(
-            PrivateChannelCreateRequestDto dto
+    public ChannelDto createPrivateChannel(
+            PrivateChannelCreateRequest dto
     ) {
         Channel channel = new Channel(
                 ChannelType.PRIVATE,
@@ -66,20 +63,20 @@ public class BasicChannelService implements ChannelService {
 
         Channel savedChannel = channelRepository.save(channel);
 
-        if (dto.getParticipantIds() != null) {
-            for (UUID participantId : dto.getParticipantIds()) {
+        if (dto.participantIds() != null) {
+            for (UUID participantId : dto.participantIds()) {
                 User user = findUserEntity(participantId);
 
                 createReadStatusIfAbsent(user, savedChannel);
             }
         }
 
-        return toResponseDto(savedChannel);
+        return channelMapper.channelToChannelDto(savedChannel);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ChannelResponseDto joinChannel(UUID channelId, UUID userId) {
+    public ChannelDto joinChannel(UUID channelId, UUID userId) {
         findUserEntity(userId);
         Channel channel = findChannelEntity(channelId);
 
@@ -89,7 +86,7 @@ public class BasicChannelService implements ChannelService {
             );
         }
 
-        return toResponseDto(channel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
@@ -107,10 +104,10 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
-    public ChannelResponseDto findChannel(UUID channelId) {
+    public ChannelDto findChannel(UUID channelId) {
         Channel channel = findChannelEntity(channelId);
 
-        return toResponseDto(channel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
@@ -135,16 +132,14 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
-        return accessibleChannels.stream()
-                .map(this::toChannelDto)
-                .toList();
+        return channelMapper.channelsToChannelDtos(accessibleChannels);
     }
 
     @Override
     @Transactional
-    public ChannelResponseDto updateChannel(
+    public ChannelDto updateChannel(
             UUID channelId,
-            ChannelUpdateRequestDto dto
+            PublicChannelUpdateRequest dto
     ) {
         Channel channel = findChannelEntity(channelId);
 
@@ -154,15 +149,15 @@ public class BasicChannelService implements ChannelService {
             );
         }
 
-        if (dto.getNewName() != null) {
-            channel.changeName(dto.getNewName());
+        if (dto.newName() != null) {
+            channel.changeName(dto.newName());
         }
 
-        if (dto.getNewDescription() != null) {
-            channel.changeDescription(dto.getNewDescription());
+        if (dto.newDescription() != null) {
+            channel.changeDescription(dto.newDescription());
         }
 
-        return toResponseDto(channel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
@@ -195,46 +190,5 @@ public class BasicChannelService implements ChannelService {
 
                     return readStatusRepository.save(readStatus);
                 });
-    }
-
-    private ChannelResponseDto toResponseDto(Channel channel) {
-        return ChannelResponseDto.builder()
-                .id(channel.getId())
-                .createdAt(channel.getCreatedAt())
-                .updatedAt(channel.getUpdatedAt())
-                .type(channel.getType())
-                .name(channel.getName())
-                .description(channel.getDescription())
-                .build();
-    }
-
-    private ChannelDto toChannelDto(Channel channel) {
-        Instant lastMessageAt = messageRepository
-                .findFirstByChannelIdOrderByCreatedAtDesc(channel.getId())
-                .map(Message::getCreatedAt)
-                .orElse(null);
-
-        return ChannelDto.builder()
-                .id(channel.getId())
-                .type(channel.getType())
-                .name(channel.getName())
-                .description(channel.getDescription())
-                .participantIds(findParticipantIds(channel))
-                .lastMessageAt(lastMessageAt)
-                .build();
-    }
-
-    private List<UUID> findParticipantIds(Channel channel) {
-        if (channel.getType() == ChannelType.PUBLIC) {
-            return userRepository.findAll().stream()
-                    .map(User::getId)
-                    .toList();
-        }
-
-        return readStatusRepository.findByChannelId(channel.getId())
-                .stream()
-                .map(ReadStatus::getUser)
-                .map(User::getId)
-                .toList();
     }
 }

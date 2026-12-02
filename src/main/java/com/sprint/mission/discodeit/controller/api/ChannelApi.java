@@ -1,10 +1,9 @@
 package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelResponseDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequestDto;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
@@ -28,8 +27,8 @@ public interface ChannelApi {
 
     @Operation(summary = "Public Channel 생성")
     @ApiResponse(responseCode = "201", description = "Public Channel이 성공적으로 생성됨")
-    ChannelResponseDto createPublic(
-            @Valid @RequestBody PublicChannelCreateRequestDto request
+    ChannelDto createPublic(
+            @Valid @RequestBody PublicChannelCreateRequest request
     );
 
     @Operation(summary = "Private Channel 생성")
@@ -51,8 +50,8 @@ public interface ChannelApi {
                     )
             )
     )
-    ChannelResponseDto createPrivate(
-            @Valid @RequestBody PrivateChannelCreateRequestDto request
+    ChannelDto createPrivate(
+            @Valid @RequestBody PrivateChannelCreateRequest request
     );
 
     @Operation(summary = "User가 참여 중인 Channel 목록 조회")
@@ -114,9 +113,9 @@ public interface ChannelApi {
                     )
             )
     )
-    ChannelResponseDto update(
+    ChannelDto update(
             @PathVariable UUID channelId,
-            @RequestBody ChannelUpdateRequestDto request
+            @RequestBody PublicChannelUpdateRequest request
     );
 
     @Operation(summary = "Channel 삭제")
