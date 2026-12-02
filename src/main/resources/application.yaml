@@ -11,6 +11,7 @@ spring:
       hibernate:
         format_sql: true
     show-sql: true
+    open-in-view: false
   datasource:
     url: jdbc:postgresql://localhost:5432/discodeit
     username: ${DB_USERNAME}
