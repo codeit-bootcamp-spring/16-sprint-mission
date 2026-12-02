@@ -14,6 +14,7 @@ import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,8 @@ public class BasicUserService implements UserService {
   private final UserRepository userRepository;
   private final ReadStatusRepository readStatusRepository;
   private final UserStatusRepository userStatusRepository;
+  private final BinaryContentRepository binaryContentRepository;
+  private final BinaryContentStorage binaryContentStorage;
   private final UserMapper userMapper;
 
   @Transactional
@@ -42,7 +45,13 @@ public class BasicUserService implements UserService {
 
     BinaryContent profile =
         profileRequest
-            .map(p -> new BinaryContent(p.fileName(), p.contentType(), p.bytes()))
+            .map(p -> {
+              BinaryContent saved =
+                  binaryContentRepository.save(
+                      new BinaryContent(p.fileName(), p.contentType(), (long) p.bytes().length));
+              binaryContentStorage.put(saved.getId(), p.bytes());
+              return saved;
+            })
             .orElse(null);
 
     User user =
@@ -92,8 +101,13 @@ public class BasicUserService implements UserService {
 
     user.update(username, email, password);
 
-    profileRequest.ifPresent(
-        p -> user.updateProfile(new BinaryContent(p.fileName(), p.contentType(), p.bytes())));
+    profileRequest.ifPresent(p -> {
+      BinaryContent saved =
+          binaryContentRepository.save(
+              new BinaryContent(p.fileName(), p.contentType(), (long) p.bytes().length));
+      binaryContentStorage.put(saved.getId(), p.bytes());
+      user.updateProfile(saved);
+    });
 
     return userMapper.toDto(user);
   }

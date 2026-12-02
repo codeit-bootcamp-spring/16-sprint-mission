@@ -15,6 +15,7 @@ import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -35,6 +36,7 @@ public class BasicMessageService implements MessageService {
   private final ReadStatusRepository readStatusRepository;
   private final MessageRepository messageRepository;
   private final BinaryContentRepository binaryContentRepository;
+  private final BinaryContentStorage binaryContentStorage;
   private final MessageMapper messageMapper;
   private final PageResponseMapper pageResponseMapper;
 
@@ -58,7 +60,13 @@ public class BasicMessageService implements MessageService {
 
     List<BinaryContent> attachments =
         attachmentRequests.stream()
-            .map(a -> new BinaryContent(a.fileName(), a.contentType(), a.bytes()))
+            .map(a -> {
+              BinaryContent saved =
+                  binaryContentRepository.save(
+                      new BinaryContent(a.fileName(), a.contentType(), (long) a.bytes().length));
+              binaryContentStorage.put(saved.getId(), a.bytes());
+              return saved;
+            })
             .toList();
 
     Message message =

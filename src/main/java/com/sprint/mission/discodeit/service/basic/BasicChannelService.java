@@ -74,15 +74,15 @@ public class BasicChannelService implements ChannelService {
   @Override
   public List<ChannelDto> findAllByUserId(UUID userId) {
     Set<UUID> joinedChannelIds =
-            readStatusRepository.findAllByUserId(userId).stream()
-                    .map(readStatus -> readStatus.getChannel().getId())
-                    .collect(Collectors.toSet());
+        readStatusRepository.findAllByUserId(userId).stream()
+            .map(readStatus -> readStatus.getChannel().getId())
+            .collect(Collectors.toSet());
 
     return channelRepository.findAll().stream()
-            .filter(channel ->
-                    channel.getType() == ChannelType.PUBLIC || joinedChannelIds.contains(channel.getId()))
-            .map(channelMapper::toDto)
-            .toList();
+        .filter(channel ->
+            channel.getType() == ChannelType.PUBLIC || joinedChannelIds.contains(channel.getId()))
+        .map(channelMapper::toDto)
+        .toList();
   }
 
   @Transactional
@@ -102,32 +102,5 @@ public class BasicChannelService implements ChannelService {
     Channel channel = getChannelOrThrow(id);
     messageRepository.deleteAll(messageRepository.findAllByChannelId(id));
     channelRepository.delete(channel);
-  }
-
-  @Transactional
-  @Override
-  public void join(UUID id, UUID userId) {
-    Channel channel = getChannelOrThrow(id);
-    if (channel.getType() == ChannelType.PRIVATE)
-      throw new PrivateChannelJoinNotAllowedException("PRIVATE 채널에는 참여할 수 없습니다.");
-
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다."));
-
-    if (readStatusRepository.existsByUserIdAndChannelId(userId, id))
-      throw new DuplicateReadStatusException("이미 참여한 채널입니다.");
-
-    readStatusRepository.save(new ReadStatus(user, channel, Instant.now()));
-  }
-
-  @Transactional
-  @Override
-  public void leave(UUID id, UUID userId) {
-    getChannelOrThrow(id);
-    readStatusRepository
-        .findByUserIdAndChannelId(userId, id)
-        .ifPresent(readStatusRepository::delete);
   }
 }
