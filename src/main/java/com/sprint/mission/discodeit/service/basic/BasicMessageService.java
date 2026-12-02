@@ -81,11 +81,11 @@ public class BasicMessageService implements MessageService {
 
     @Transactional(readOnly = true)
     @Override
-    public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest, Pageable pageable) {
+    public PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessageFindAllRequest pageRequest, Pageable pageable) {
         UUID channelId = pageRequest.channelId();
         Instant cursor = pageRequest.cursor() != null ? pageRequest.cursor() : Instant.now();
         Slice<Message> slice = this.messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
-        
+
         return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, messageMapper::toDto);
     }
 

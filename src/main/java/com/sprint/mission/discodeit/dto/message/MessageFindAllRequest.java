@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.UUID;
 
-public record MessagePageRequest(
+public record MessageFindAllRequest(
         @NotNull
         @Schema(description = "조회할 채널 ID")
         UUID channelId,

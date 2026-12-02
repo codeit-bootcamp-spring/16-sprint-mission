@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface MessageService {
-    PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessagePageRequest pageRequest, Pageable pageable);
+    PageResponse<MessageDto> findMessagesByChannelIdWithCursor(MessageFindAllRequest pageRequest, Pageable pageable);
 
     MessageDto create(MessageCreateRequest createRequest,
                       List<MultipartFile> attachments);
