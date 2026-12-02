@@ -44,4 +44,21 @@ public interface BinaryContentApi {
   ResponseEntity<List<BinaryContentDto>> findAllById(
       @Parameter(description = "조회할 첨부 파일 ID 목록") List<UUID> binaryContentIds
   );
+
+  @Operation(summary = "파일 다운로드")
+  @ApiResponses(value = {
+          @ApiResponse(
+                  responseCode = "200", description = "파일 다운로드 성공",
+                  content = @Content(schema = @Schema(type = "string", format = "binary"))
+          ),
+          @ApiResponse(
+                  responseCode = "400", description = "첨부파일 ID의 UUID 형식이 올바르지 않음",
+                  content = @Content(examples = @ExampleObject(value = "Invalid format for parameter: binaryContentId"))
+          ),
+          @ApiResponse(
+                  responseCode = "404", description = "첨부 파일을 찾을 수 없음",
+                  content = @Content(examples = @ExampleObject(value = "BinaryContent with id {binaryContentId} not found"))
+          )
+  })
+  ResponseEntity<?> download(UUID binaryContentId);
 } 
