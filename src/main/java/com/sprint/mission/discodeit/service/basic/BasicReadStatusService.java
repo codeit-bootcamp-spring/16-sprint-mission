@@ -1,14 +1,15 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequestDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusResponseDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -29,11 +30,12 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final ReadStatusMapper readStatusMapper;
 
     @Override
     @Transactional
-    public ReadStatusResponseDto createReadStatus(
-            ReadStatusCreateRequestDto dto
+    public ReadStatusDto createReadStatus(
+            ReadStatusCreateRequest dto
     ) {
         UUID userId = dto.userId();
         UUID channelId = dto.channelId();
@@ -66,41 +68,40 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus savedReadStatus =
                 readStatusRepository.save(readStatus);
 
-        return toResponseDto(savedReadStatus);
+        return readStatusMapper.readStatusToReadStatusDto(savedReadStatus);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ReadStatusResponseDto findReadStatus(UUID readStatusId) {
+    public ReadStatusDto findReadStatus(UUID readStatusId) {
         ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
-        return toResponseDto(readStatus);
+        return readStatusMapper.readStatusToReadStatusDto(readStatus);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReadStatusResponseDto> findAllReadStatusesByUserId(
+    public List<ReadStatusDto> findAllReadStatusesByUserId(
             UUID userId
     ) {
         findUserEntity(userId);
 
-        return readStatusRepository.findByUserId(userId)
-                .stream()
-                .map(this::toResponseDto)
-                .toList();
+        return readStatusMapper.readStatusesToReadStatusDtos(
+                readStatusRepository.findByUserId(userId)
+        );
     }
 
     @Override
     @Transactional
-    public ReadStatusResponseDto updateReadStatus(
+    public ReadStatusDto updateReadStatus(
             UUID readStatusId,
-            ReadStatusUpdateRequestDto dto
+            ReadStatusUpdateRequest dto
     ) {
         ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
         readStatus.updateLastReadAt(dto.newLastReadAt());
 
-        return toResponseDto(readStatus);
+        return readStatusMapper.readStatusToReadStatusDto(readStatus);
     }
 
     @Override
@@ -135,16 +136,5 @@ public class BasicReadStatusService implements ReadStatusService {
                         new BusinessLogicException(
                                 ExceptionCode.READ_STATUS_NOT_FOUND
                         ));
-    }
-
-    private ReadStatusResponseDto toResponseDto(ReadStatus readStatus) {
-        return ReadStatusResponseDto.builder()
-                .id(readStatus.getId())
-                .createdAt(readStatus.getCreatedAt())
-                .updatedAt(readStatus.getUpdatedAt())
-                .userId(readStatus.getUser().getId())
-                .channelId(readStatus.getChannel().getId())
-                .lastReadAt(readStatus.getLastReadAt())
-                .build();
     }
 }

@@ -1,9 +1,9 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.ReadStatusApi;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequestDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusResponseDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 
 import jakarta.validation.Valid;
@@ -25,24 +25,24 @@ public class ReadStatusController implements ReadStatusApi {
     @Override
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ReadStatusResponseDto create(
-            @Valid @RequestBody ReadStatusCreateRequestDto request
+    public ReadStatusDto create(
+            @Valid @RequestBody ReadStatusCreateRequest request
     ) {
         return readStatusService.createReadStatus(request);
     }
 
     @Override
     @PatchMapping("/{readStatusId}")
-    public ReadStatusResponseDto update(
+    public ReadStatusDto update(
             @PathVariable UUID readStatusId,
-            @RequestBody ReadStatusUpdateRequestDto request
+            @RequestBody ReadStatusUpdateRequest request
     ) {
         return readStatusService.updateReadStatus(readStatusId, request);
     }
 
     @Override
     @GetMapping
-    public List<ReadStatusResponseDto> findAllUserReadStatuses(
+    public List<ReadStatusDto> findAllUserReadStatuses(
             @RequestParam UUID userId
     ) {
         return readStatusService.findAllReadStatusesByUserId(userId);

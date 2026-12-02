@@ -1,8 +1,8 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequestDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusResponseDto;
-import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusDto;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
@@ -88,8 +88,8 @@ public interface ReadStatusApi {
                     }
             )
     )
-    ReadStatusResponseDto create(
-            @Valid @RequestBody ReadStatusCreateRequestDto dto
+    ReadStatusDto create(
+            @Valid @RequestBody ReadStatusCreateRequest dto
     );
 
     @Operation(summary = "Message 읽음 상태 수정")
@@ -111,9 +111,9 @@ public interface ReadStatusApi {
                     )
             )
     )
-    ReadStatusResponseDto update(
+    ReadStatusDto update(
             @PathVariable UUID readStatusId,
-            @RequestBody ReadStatusUpdateRequestDto request
+            @RequestBody ReadStatusUpdateRequest request
     );
 
     @Operation(summary = "User의 Message 읽음 상태 목록 조회")
@@ -135,7 +135,7 @@ public interface ReadStatusApi {
                     )
             )
     )
-    List<ReadStatusResponseDto> findAllUserReadStatuses(
+    List<ReadStatusDto> findAllUserReadStatuses(
             @RequestParam UUID userId
     );
 }
