@@ -20,6 +20,10 @@ import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.type.ChannelType;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -190,7 +194,8 @@ public class BasicMessageService implements MessageService {
     // 특정 채널의 메시지 목록을 읽기 전용 트랜잭션으로 조회한다.
     @Transactional(readOnly = true)
     @Override
-    public List<MessageDto> findAllByChannelId(UUID channelId) {
+    public Slice<MessageDto> findAllByChannelId(
+            UUID channelId, Pageable pageable) {
 
         // 1. 조회 대상 채널이 존재하는지 확인한다.
         channelRepository.findById(channelId)
@@ -198,13 +203,18 @@ public class BasicMessageService implements MessageService {
                         new ResourceNotFoundException(
                                 "채널을 찾을 수 없습니다."));
 
-        // 2. 채널의 메시지를 조회하고 생성 시각 기준으로 정렬한다.
-        // 3. Mapper를 통해 조회한 메시지를 DTO 목록으로 변환한다.
-        return messageRepository.findAllByChannel_Id(channelId)
-                .stream()
-                .sorted(Comparator.comparing(Message::getCreatedAt))
-                .map(messageMapper::toDto)
-                .toList();
+        // 2. 페이지 번호를 기준으로 50개씩 최근 메시지 순으로 조회하도록 설정한다.
+        Pageable messagePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                50,
+                Sort.by(Sort.Direction.DESC, "createdAt", "id")
+        );
+
+        // 3. 채널의 메시지를 Slice 기반으로 조회한다.
+        // 4. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        return messageRepository
+                .findAllByChannel_Id(channelId, messagePageable)
+                .map(messageMapper::toDto);
     }
 
     // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.

@@ -7,12 +7,18 @@ import com.sprint.mission.discodeit.annotation.swagger.message.MessageUpdateDocs
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
 
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +36,11 @@ import java.util.UUID;
 @Tag(name = "Message", description = "Message API")
 public class MessageController {
 
+    // 메시지의 비즈니스 로직을 처리하는 Service
     private final MessageService messageService;
+
+    // 페이징 결과를 공통 응답 DTO로 변환하는 Mapper
+    private final PageResponseMapper pageResponseMapper;
 
     @MessageCreateDocs
     @RequestMapping(
@@ -48,11 +58,26 @@ public class MessageController {
 
     @MessageReadDocs
     @RequestMapping(method = RequestMethod.GET)
-    public List<MessageDto> findAllByChannelId(
+    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
             @Parameter(description = "조회할 Channel ID")
-            @RequestParam UUID channelId) {
+            @RequestParam UUID channelId,
 
-        return messageService.findAllByChannelId(channelId);
+            @Parameter(description = "조회할 페이지 번호 (0부터 시작)")
+            @RequestParam(defaultValue = "0") int page) {
+
+        // 1. 요청받은 페이지 번호를 기준으로 페이징 조건을 생성한다.
+        Pageable pageable = PageRequest.of(page, 50);
+
+        // 2. Service를 통해 페이징된 메시지 목록을 조회한다.
+        Slice<MessageDto> messageSlice =
+                messageService.findAllByChannelId(channelId, pageable);
+
+        // 3. Slice 객체를 공통 페이지네이션 응답 DTO로 변환한다.
+        PageResponse<MessageDto> response =
+                pageResponseMapper.fromSlice(messageSlice);
+
+        // 4. 변환된 페이지네이션 응답을 반환한다.
+        return ResponseEntity.ok(response);
     }
 
     @MessageUpdateDocs
