@@ -24,6 +24,11 @@ spring:
       data-locations: classpath:data.sql
       continue-on-error: false # SQL을 수동 실행할 경우 초기화 실패를 감추지 않는다.
 
+discodeit:
+  storage:
+    type: local
+    local:
+      root-path: .discodeit/storage
 
 server:
   port: ${PORT:8080}

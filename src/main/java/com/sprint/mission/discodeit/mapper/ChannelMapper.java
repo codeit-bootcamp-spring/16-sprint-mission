@@ -31,7 +31,7 @@ public class ChannelMapper {
             readStatusRepository.findAllByChannelId(channel.getId())
                     .forEach(rs -> participants.add(userMapper.toDto(rs.getUser())));
         }
-        
+
         return new ChannelDto(
                 channel.getId(),
                 channel.getType(),
