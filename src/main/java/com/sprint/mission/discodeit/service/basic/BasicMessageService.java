@@ -13,9 +13,12 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -78,11 +81,25 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Slice<Message> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable) {
+        if (!channelRepository.existsById(channelId)) {
+            throw new NoSuchElementException("해당 id의 채널이 없음");
+        }
+        if (cursor == null) {
+            return messageRepository.findAllByChannelIdOrderByCreatedAtDesc(channelId, pageable);
+        } else {
+            return messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
+        }
+    }
+
+    @Override
     @Transactional
     public void delete(UUID messageId) {
-        // 첨부파일은 orphanRemoval로 함께 삭제됨
         messageRepository.delete(find(messageId));
     }
+
+
 
     private BinaryContent saveAttachments(BinaryContentDto.Request content) {
         BinaryContent saved = binaryContentRepository

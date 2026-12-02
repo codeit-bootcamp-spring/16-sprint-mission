@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.ErrorResponse;
 import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.service.MessageService;
@@ -13,6 +14,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -79,10 +84,13 @@ public class MessageController {
     @ApiResponse(responseCode = "404", description = "해당 채널이 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
-    public ResponseEntity<List<MessageDto.Response>> getMessages(@RequestParam UUID channelId) {
-        List<Message> messages = messageService.findAllByChannelId(channelId);
-        return ResponseEntity.ok(messageMapper.toDtoList(messages));
+    public ResponseEntity<PageResponse<MessageDto.Response>> getMessages(@RequestParam UUID channelId,
+                                                    @RequestParam(required = false) Instant cursor,
+                                                    @PageableDefault(size = 50) Pageable pageable) {
+        Slice<Message> findMessages = messageService.findMessagesByCursor(channelId, cursor, pageable);
+        List<Message> messages = findMessages.getContent();
+        List<MessageDto.Response> responses = messageMapper.toDtoList(messages);
+        Instant nextCursor = findMessages.hasNext() ? messages.get(messages.size() - 1).getCreatedAt() : null;
+        return ResponseEntity.ok(new PageResponse<>(responses, nextCursor, messages.size(), findMessages.hasNext(), null));
     }
-
-
 }

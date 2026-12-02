@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 
@@ -9,6 +10,9 @@ import java.util.List;
 @Getter
 public class PageResponse<T> {
     private List<T> data;
+    private Object nextCursor;
+    private int size;
     private boolean hasNext;
-    private Long nextCursor;
+    private Long totalElements;
+
 }
