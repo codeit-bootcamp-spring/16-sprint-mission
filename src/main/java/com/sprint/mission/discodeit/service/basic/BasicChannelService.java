@@ -82,7 +82,8 @@ public class BasicChannelService implements ChannelService {
     public ChannelDto findById(UUID id) {
         Channel channel = findChannelOrThrow(id);
         List<UUID> participants = channel.getType() == ChannelType.PRIVATE
-                ? readStatusRepository.findAllByChannel_Id(id).stream().map(ReadStatus::getUserId).toList()
+                ? readStatusRepository.findParticipantsByChannelIds(List.of(id)).stream()
+                        .map(ReadStatusRepository.ChannelParticipant::getUserId).toList()
                 : List.of();
         Instant latest = messageRepository.findFirstByChannel_IdOrderByCreatedAtDesc(id)
                 .map(Message::getCreatedAt)
@@ -96,8 +97,7 @@ public class BasicChannelService implements ChannelService {
         Map<UUID, Channel> visible = new LinkedHashMap<>();
         channelRepository.findAllByType(ChannelType.PUBLIC)
                 .forEach(channel -> visible.put(channel.getId(), channel));
-        for (ReadStatus status : readStatusRepository.findAllByUser_Id(userId)) {
-            Channel channel = status.getChannel();
+        for (Channel channel : readStatusRepository.findChannelsByUserId(userId)) {
             visible.putIfAbsent(channel.getId(), channel);
         }
         if (visible.isEmpty()) {
@@ -113,9 +113,9 @@ public class BasicChannelService implements ChannelService {
                 .toList();
         Map<UUID, List<UUID>> participants = privateIds.isEmpty()
                 ? Map.of()
-                : readStatusRepository.findAllByChannel_IdIn(privateIds).stream()
-                        .collect(Collectors.groupingBy(ReadStatus::getChannelId,
-                                Collectors.mapping(ReadStatus::getUserId, Collectors.toList())));
+                : readStatusRepository.findParticipantsByChannelIds(privateIds).stream()
+                        .collect(Collectors.groupingBy(ReadStatusRepository.ChannelParticipant::getChannelId,
+                                Collectors.mapping(ReadStatusRepository.ChannelParticipant::getUserId, Collectors.toList())));
 
         List<UUID> participantIds = participants.values().stream().flatMap(List::stream).distinct().toList();
         Map<UUID, UserDto> users = userDtoReader.findByIds(participantIds);

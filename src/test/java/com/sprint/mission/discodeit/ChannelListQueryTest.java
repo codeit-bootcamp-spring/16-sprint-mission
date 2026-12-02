@@ -2,7 +2,6 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
-import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.mapper.ChannelMapperImpl;
@@ -37,14 +36,16 @@ class ChannelListQueryTest {
         var user = new User("reader", "reader@example.com", "password");
         var publicChannel = new Channel("public", "test");
         var privateChannel = new Channel(ChannelType.PRIVATE, null, null);
-        var status = new ReadStatus(user, privateChannel, Instant.now());
+        var participant = mock(ReadStatusRepository.ChannelParticipant.class);
+        when(participant.getChannelId()).thenReturn(privateChannel.getId());
+        when(participant.getUserId()).thenReturn(user.getId());
         var channelIds = List.of(publicChannel.getId(), privateChannel.getId());
         var latest = mock(MessageRepository.LatestMessage.class);
         when(latest.getChannelId()).thenReturn(publicChannel.getId());
         when(latest.getCreatedAt()).thenReturn(Instant.EPOCH);
         when(channels.findAllByType(ChannelType.PUBLIC)).thenReturn(List.of(publicChannel));
-        when(statuses.findAllByUser_Id(user.getId())).thenReturn(List.of(status));
-        when(statuses.findAllByChannel_IdIn(List.of(privateChannel.getId()))).thenReturn(List.of(status));
+        when(statuses.findChannelsByUserId(user.getId())).thenReturn(List.of(privateChannel));
+        when(statuses.findParticipantsByChannelIds(List.of(privateChannel.getId()))).thenReturn(List.of(participant));
         when(messages.findLatestByChannelIds(argThat(ids -> List.copyOf(ids).equals(channelIds))))
                 .thenReturn(List.of(latest));
 

@@ -1,7 +1,10 @@
 package com.sprint.mission.discodeit.repository;
 
+import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -14,7 +17,24 @@ public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
 
     List<ReadStatus> findAllByUser_Id(UUID userId);
 
-    List<ReadStatus> findAllByChannel_Id(UUID channelId);
+    @Query("""
+            select channel
+            from ReadStatus rs
+            join rs.channel channel
+            where rs.user.id = :userId
+            """)
+    List<Channel> findChannelsByUserId(@Param("userId") UUID userId);
 
-    List<ReadStatus> findAllByChannel_IdIn(Collection<UUID> channelIds);
+
+    @Query("""
+            select rs.channel.id as channelId, rs.user.id as userId
+            from ReadStatus rs
+            where rs.channel.id in :channelIds
+            """)
+    List<ChannelParticipant> findParticipantsByChannelIds(@Param("channelIds") Collection<UUID> channelIds);
+
+    interface ChannelParticipant {
+        UUID getChannelId();
+        UUID getUserId();
+    }
 }

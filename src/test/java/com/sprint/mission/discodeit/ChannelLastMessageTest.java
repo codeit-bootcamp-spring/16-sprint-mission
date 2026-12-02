@@ -2,9 +2,12 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.service.*;
+import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,7 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -79,6 +84,44 @@ class ChannelLastMessageTest {
         assertNull(channels.findById(publicChannel.id()).lastMessageAt());
         assertThrows(ResourceNotFoundException.class,
                 () -> binaries.findMetadataById(attachmentId));
+    }
+
+    @Test
+    void privateChannelListDoesNotIssueMoreQueriesAsChannelCountGrows() {
+        String name = "query-" + UUID.randomUUID();
+        var user = users.create(new UserCreateRequest(name, name + "@example.com", "password", null));
+        var request = new PrivateChannelCreateRequest(List.of(user.id()));
+        UUID first = channels.createPrivate(request).id();
+        Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        boolean originallyEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long oneChannelQueries = countChannelListQueries(user.id(), List.of(first), statistics);
+
+            UUID second = channels.createPrivate(request).id();
+            UUID third = channels.createPrivate(request).id();
+            long threeChannelQueries = countChannelListQueries(user.id(), List.of(first, second, third), statistics);
+
+            assertEquals(oneChannelQueries, threeChannelQueries);
+        } finally {
+            statistics.setStatisticsEnabled(originallyEnabled);
+        }
+    }
+
+    private long countChannelListQueries(UUID userId, List<UUID> expectedIds, Statistics statistics) {
+        entityManager.flush();
+        entityManager.clear();
+        long before = statistics.getPrepareStatementCount();
+        var visible = channels.findAllByUserId(userId);
+        long count = statistics.getPrepareStatementCount() - before;
+
+        var privateIds = visible.stream()
+                .filter(channel -> channel.type() == ChannelType.PRIVATE)
+                .map(ChannelDto::id)
+                .collect(Collectors.toSet());
+        assertEquals(Set.copyOf(expectedIds), privateIds);
+        assertTrue(count > 0);
+        return count;
     }
 
     @Test
