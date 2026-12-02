@@ -19,3 +19,7 @@ spring:
       mode: always
       data-locations: classpath:data.sql
       continue-on-error: true
+  storage:
+    type: local
+    local:
+      root-path: storage
