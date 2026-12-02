@@ -39,8 +39,13 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             Pageable pageable
     );
 
-    Optional<Message> findFirstByChannelIdOrderByCreatedAtDesc(
-            UUID channelId
+    @Query("""
+            SELECT MAX(m.createdAt)
+            FROM Message m
+            WHERE m.channel.id = :channelId
+            """)
+    Optional<Instant> findLastMessageAtByChannelId(
+            @Param("channelId") UUID channelId
     );
 
     @Query("""

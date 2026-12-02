@@ -18,6 +18,11 @@ public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
     @EntityGraph(attributePaths = "channel")
     List<ReadStatus> findByUserId(UUID userId);
 
+    @EntityGraph(attributePaths = {
+            "user",
+            "user.status",
+            "user.profile"
+    })
     List<ReadStatus> findByChannelId(UUID channelId);
 
     @EntityGraph(attributePaths = {

@@ -3,7 +3,6 @@ package com.sprint.mission.discodeit.mapper;
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
 import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -95,8 +94,7 @@ public abstract class ChannelMapper {
 
     protected Instant getLastMessageAt(Channel channel) {
         return messageRepository
-                .findFirstByChannelIdOrderByCreatedAtDesc(channel.getId())
-                .map(Message::getCreatedAt)
+                .findLastMessageAtByChannelId(channel.getId())
                 .orElse(null);
     }
 }
