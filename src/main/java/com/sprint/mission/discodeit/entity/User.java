@@ -34,6 +34,9 @@ public class User extends BaseUpdatableEntity {
         this.status = new UserStatus(this, lastActiveAt);
         return this.status;
     }
+    public void removeStatus() {
+        this.status = null;
+    }
 
     protected User() {
     }

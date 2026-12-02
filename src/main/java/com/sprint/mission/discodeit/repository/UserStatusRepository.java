@@ -8,5 +8,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserStatusRepository extends JpaRepository<UserStatus, UUID> {
-
+    Optional<UserStatus> findByUser_Id(UUID userId);
+    boolean existsByUser_Id(UUID userId);
 }

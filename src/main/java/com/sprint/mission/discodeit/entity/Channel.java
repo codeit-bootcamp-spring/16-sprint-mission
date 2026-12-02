@@ -9,7 +9,6 @@ import lombok.Getter;
 @Entity
 @Getter
 public class Channel extends BaseUpdatableEntity {
-    private static final long serialVersionUID = 1L;
 
     @Column(length = 100)
     private String name;

@@ -7,40 +7,41 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
+
     private final BinaryContentRepository binaryContentRepository;
 
     @Override
+    @Transactional
     public BinaryContent create(BinaryContentRequest request) {
-        BinaryContent binaryContent = new BinaryContent(request.fileName(),request.contentType(),request.bytes());
-        binaryContentRepository.save(binaryContent);
-        return binaryContent;
+        BinaryContent binaryContent = new BinaryContent(
+                request.fileName(), request.contentType(), request.bytes());
+        return binaryContentRepository.save(binaryContent);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BinaryContent findById(UUID id) {
-        return binaryContentRepository.findById(id).orElseThrow(()->
-                new ResourceNotFoundException("파일을 찾을 수 없음"));
+        return binaryContentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("파일을 찾을 수 없음"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BinaryContent> findAllByIdIn(List<UUID> ids) {
-        List<BinaryContent> binaryContents = binaryContentRepository.findAll();
-        return binaryContents.stream().filter(b->ids.contains(b.getId())).collect(Collectors.toList());
+        return binaryContentRepository.findAllById(ids);
     }
 
     @Override
+    @Transactional
     public void delete(UUID id) {
-        binaryContentRepository.findById(id).orElseThrow(()->
-                new ResourceNotFoundException("파일을 찾을 수 없음"));
-
-        binaryContentRepository.deleteById(id);
+        binaryContentRepository.delete(findById(id));
     }
 }

@@ -8,5 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ReadStatusRepository extends JpaRepository<ReadStatus, UUID> {
-
+    List<ReadStatus> findAllByChannel_Id(UUID channelId);
+    List<ReadStatus> findAllByUser_Id(UUID userId);
+    boolean existsByUser_IdAndChannel_Id(UUID userId, UUID channelId);
 }

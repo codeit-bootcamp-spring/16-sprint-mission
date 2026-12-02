@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -17,10 +18,9 @@ public class BasicAuthService implements AuthService {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse login(LoginRequest request) {
-        User user = userRepository.findAll().stream()
-                .filter(candidate -> candidate.getUsername().equals(request.username()))
-                .findFirst().orElseThrow(() ->
+        User user = userRepository.findByUsername(request.username()).orElseThrow(() ->
                         new ResourceNotFoundException("유저를 찾을 수 없음"));
 
         if (request.password() == null || !request.password().equals(user.getPassword())) {
