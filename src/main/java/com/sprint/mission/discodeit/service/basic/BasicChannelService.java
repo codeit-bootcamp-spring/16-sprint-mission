@@ -39,7 +39,7 @@ public class BasicChannelService implements ChannelService {
                     .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다.")))
             .toList();
 
-    Channel channel = new Channel(ChannelType.PRIVATE, null, null);
+    Channel channel = channelRepository.save(new Channel(ChannelType.PRIVATE, null, null));
     members.forEach(
         member -> readStatusRepository.save(new ReadStatus(member, channel, Instant.now())));
 
