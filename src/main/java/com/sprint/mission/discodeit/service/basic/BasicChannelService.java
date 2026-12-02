@@ -50,7 +50,8 @@ public class BasicChannelService implements ChannelService {
         Channel publicChannel = new Channel(request);
         publicChannel = this.channelRepository.save(publicChannel);
 
-        return this.channelMapper.toDto(publicChannel);
+        // return this.channelMapper.toDto(publicChannel);
+        this.buildChannelDto(publicChannel);
     }
 
     @Override
@@ -91,7 +92,8 @@ public class BasicChannelService implements ChannelService {
 
         this.readStatusRepository.saveAll(readStatuses);
 
-        return this.channelMapper.toDto(privateChannelPersisted);
+        // return this.channelMapper.toDto(privateChannelPersisted);
+        return this.buildChannelDto(privateChannelPersisted);
     }
 
     private Instant findLastMessageAt(UUID channelId) {
@@ -235,7 +237,8 @@ public class BasicChannelService implements ChannelService {
 
         this.channelRepository.flush();
 
-        return this.channelMapper.toDto(channel);
+        // return this.channelMapper.toDto(channel);
+        return this.buildChannelDto(channel);
     }
 
     /*
