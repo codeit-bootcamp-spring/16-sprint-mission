@@ -2,17 +2,20 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.ChannelControllerDocs;
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @Validated
@@ -39,8 +42,14 @@ public class ChannelController implements ChannelControllerDocs {
     }
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<ChannelDto>> findAllChannels(@NotNull @RequestParam UUID userId) {
-        return ResponseEntity.status(HttpStatus.OK).body(this.channelService.findAllByUserId(userId));
+    public ResponseEntity<PageResponse<ChannelDto>> findAllChannels(@Valid @ModelAttribute FindAllChannelsRequest findRequest,
+                                                                    @PageableDefault(
+                                                                            size = 50,
+                                                                            page = 0,
+                                                                            sort = "createdAt",
+                                                                            direction = Sort.Direction.DESC
+                                                                    ) Pageable pageable) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.channelService.findAllByUserId(findRequest, pageable));
     }
 
     @RequestMapping(value = "/{channelId}", method = RequestMethod.DELETE)

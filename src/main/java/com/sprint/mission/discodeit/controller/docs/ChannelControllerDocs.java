@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.controller.docs;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,10 +13,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springdoc.core.converters.models.PageableAsQueryParam;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @Tag(name = "Channel", description = "채널")
@@ -72,8 +77,16 @@ public interface ChannelControllerDocs {
                     description = "사용자가 참여 중인 채널 전체 조회 성공"
             )
     })
+    @PageableAsQueryParam
     @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<ChannelDto>> findAllChannels(@Parameter(description = "사용자 ID") @NotNull @RequestParam UUID userId);
+    ResponseEntity<PageResponse<ChannelDto>> findAllChannels(@Valid @ModelAttribute FindAllChannelsRequest findRequest,
+                                                             @ParameterObject
+                                                             @PageableDefault(
+                                                                     size = 50,
+                                                                     page = 0,
+                                                                     sort = "createdAt",
+                                                                     direction = Sort.Direction.DESC
+                                                             ) Pageable pageable);
 
     @Operation(summary = "채널 삭제")
     @ApiResponses(value = {

@@ -1,13 +1,16 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.entity.*;
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
+import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +25,8 @@ public class BasicChannelService implements ChannelService {
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
     private final MessageRepository messageRepository;
-    private final ChannelMapper mapper;
+    private final ChannelMapper channelMapper;
+    private final PageableMapper pageableMapper;
 
     @Override
     public ChannelDto createPublic(PublicChannelCreateRequest createRequest) {
@@ -31,7 +35,7 @@ public class BasicChannelService implements ChannelService {
 
         Channel channel = new Channel(name, description, ChannelType.PUBLIC);
         this.channelRepository.save(channel);
-        return mapper.toDto(channel);
+        return channelMapper.toDto(channel);
     }
 
     @Override
@@ -50,16 +54,23 @@ public class BasicChannelService implements ChannelService {
             this.readStatusRepository.save(new ReadStatus(user, channel));
         });
 
-        return mapper.toDto(channel);
+        return channelMapper.toDto(channel);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ChannelDto> findAllByUserId(UUID userId) {
-        return this.channelRepository.findAllByUserId(userId)
-                .stream()
-                .map(mapper::toDto)
-                .toList();
+    public PageResponse<ChannelDto> findAllByUserId(FindAllChannelsRequest findRequest, Pageable pageable) {
+        UUID userId = findRequest.userId();
+        Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
+        int size = pageable.getPageSize();
+
+        Slice<Channel> slice = this.channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
+        Instant nextCursor = null;
+        if (slice.hasNext()) {
+            Channel lastChannel = slice.getContent().get(size - 1);
+            nextCursor = lastChannel.getCreatedAt();
+        }
+        return pageableMapper.toPageResponse(slice, nextCursor, channelMapper::toDto);
     }
 
     @Override
@@ -72,7 +83,7 @@ public class BasicChannelService implements ChannelService {
         String newDescription = updateRequest.newDescription();
 
         channel.update(newName, newDescription);
-        return mapper.toDto(channel);
+        return channelMapper.toDto(channel);
     }
 
     @Override
