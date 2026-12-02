@@ -1,11 +1,12 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.auth.AuthLoginRequestDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
+import com.sprint.mission.discodeit.dto.auth.LoginRequest;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.AuthService;
 
@@ -19,10 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class BasicAuthService implements AuthService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
-    public UserResponseDto login(AuthLoginRequestDto dto) {
+    public UserDto login(LoginRequest dto) {
         User user = userRepository.findByUsername(dto.getUsername())
                 .orElseThrow(() ->
                         new BusinessLogicException(
@@ -42,18 +44,6 @@ public class BasicAuthService implements AuthService {
 
         userStatus.updateLastActiveAt();
 
-        return toResponseDto(user);
-    }
-
-    private UserResponseDto toResponseDto(User user) {
-        return UserResponseDto.builder()
-                .id(user.getId())
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .password(user.getPassword())
-                .profileId(user.getProfile().getId())
-                .build();
+        return userMapper.userToUserDto(user);
     }
 }
