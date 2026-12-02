@@ -17,7 +17,7 @@ public interface PageableMapper {
                 .map(converter)
                 .toList();
 
-        Object nextCursor = null;
+        C nextCursor = null;
         if (slice.hasNext()) {
             T lastContent = slice.getContent().get(content.size() - 1);
             nextCursor = cursorExtractor.apply(lastContent);
