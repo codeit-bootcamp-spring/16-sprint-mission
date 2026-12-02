@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
+import com.sprint.mission.discodeit.exception.MessageAttachmentTooLargeException;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
 import com.sprint.mission.discodeit.dto.MessageCursor;
@@ -13,11 +14,12 @@ import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -32,7 +34,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class MessageController implements MessageApi {
 
-    private static final long MAX_ATTACHMENT_BYTES = 1024L * 1024;
+    @Value("${discodeit.message.max-attachment-size:1MB}")
+    private DataSize maxAttachmentSize = DataSize.ofMegabytes(1);
 
     private final MessageService messageService;
 
@@ -44,14 +47,15 @@ public class MessageController implements MessageApi {
     ) throws IOException {
         List<BinaryContentCreateRequest> files = new ArrayList<>();
         if (attachments != null) {
+            long maxBytes = maxAttachmentSize.toBytes();
             for (MultipartFile attachment : attachments) {
                 // Browsers can submit an empty placeholder when no file was selected.
                 if (attachment.isEmpty() && (attachment.getOriginalFilename() == null
                         || attachment.getOriginalFilename().isBlank())) {
                     continue;
                 }
-                if (attachment.getSize() > MAX_ATTACHMENT_BYTES) {
-                    throw new MaxUploadSizeExceededException(MAX_ATTACHMENT_BYTES);
+                if (attachment.getSize() > maxBytes) {
+                    throw new MessageAttachmentTooLargeException(maxBytes);
                 }
                 files.add(new BinaryContentCreateRequest(
                         attachment.getOriginalFilename(),

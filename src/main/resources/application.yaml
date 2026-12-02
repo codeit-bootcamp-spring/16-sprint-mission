@@ -20,6 +20,8 @@ spring:
       mode: never                                # 시작할 때 schema.sql을 다시 실행하지 않음
 
 discodeit:
+  message:
+    max-attachment-size: 1MB
   storage:
     type: local
     local:

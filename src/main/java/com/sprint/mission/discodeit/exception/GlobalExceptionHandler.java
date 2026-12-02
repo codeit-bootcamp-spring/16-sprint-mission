@@ -64,6 +64,11 @@ public class GlobalExceptionHandler {
                 "필수 요청 파트가 누락되었습니다: " + exception.getRequestPartName(), exception);
     }
 
+    @ExceptionHandler(MessageAttachmentTooLargeException.class)
+    public ResponseEntity<ErrorResponse> handleMessageAttachmentTooLarge(MessageAttachmentTooLargeException exception) {
+        return error(HttpStatus.valueOf(413), "UPLOAD_SIZE_EXCEEDED", exception.getMessage(), exception);
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadSizeExceeded(MaxUploadSizeExceededException exception) {
         return error(HttpStatus.valueOf(413), "UPLOAD_SIZE_EXCEEDED",

@@ -14,7 +14,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockPart;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.util.unit.DataSize;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +36,7 @@ class MessageMultipartBindingTest {
 
     private final MessageService service = mock(MessageService.class);
     private final LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+    private final MessageController controller = new MessageController(service);
     private final MockMvc mvc;
     private final UUID channelId = UUID.randomUUID();
     private final UUID authorId = UUID.randomUUID();
@@ -41,7 +44,7 @@ class MessageMultipartBindingTest {
 
     MessageMultipartBindingTest() {
         validator.afterPropertiesSet();
-        mvc = standaloneSetup(new MessageController(service))
+        mvc = standaloneSetup(controller)
                 .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
                         new JacksonJsonHttpMessageConverter())
                 .setValidator(validator)
@@ -138,6 +141,26 @@ class MessageMultipartBindingTest {
                                 new byte[1024 * 1024 + 1])))
                 .andExpect(status().is(413))
                 .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void reportsTheConfiguredMessageAttachmentLimit() throws Exception {
+        ReflectionTestUtils.setField(controller, "maxAttachmentSize", DataSize.ofKilobytes(2));
+        mockCreate();
+
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                        .file(new MockMultipartFile("attachments", "limit.bin", "application/octet-stream",
+                                new byte[2048])))
+                .andExpect(status().isCreated());
+        clearInvocations(service);
+
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                        .file(new MockMultipartFile("attachments", "oversized.bin", "application/octet-stream",
+                                new byte[2049])))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"))
+                .andExpect(jsonPath("$.message").value("메시지 첨부 파일은 파일당 최대 2048바이트까지 가능합니다."));
         verifyNoInteractions(service);
     }
 
