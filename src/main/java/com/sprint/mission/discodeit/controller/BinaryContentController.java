@@ -5,7 +5,6 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 
 import com.sprint.mission.discodeit.service.BinaryContentService;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
