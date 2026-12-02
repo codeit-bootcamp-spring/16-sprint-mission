@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.dto.request;
 
 import java.time.Instant;
@@ -9,3 +10,4 @@ public record ReadStatusCreateRequest(
         Instant lastReadAt
 ) {
 }
+*/

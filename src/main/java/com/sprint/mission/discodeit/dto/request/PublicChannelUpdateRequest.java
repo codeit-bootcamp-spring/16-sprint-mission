@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.dto.request;
 
 public record PublicChannelUpdateRequest(
@@ -5,3 +6,4 @@ public record PublicChannelUpdateRequest(
         String newDescription
 ) {
 }
+*/
