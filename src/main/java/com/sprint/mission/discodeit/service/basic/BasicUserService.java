@@ -31,11 +31,10 @@ public class BasicUserService implements UserService {
   //
   private final BinaryContentRepository binaryContentRepository;
   private final UserStatusRepository userStatusRepository;
-  private final BinaryContentMapper binaryContentMapper;
   private final UserMapper userMapper;
 
   @Override
-  public User create(UserCreateRequest userCreateRequest,
+  public UserDto create(UserCreateRequest userCreateRequest,
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     String username = userCreateRequest.username();
     String email = userCreateRequest.email();
@@ -59,13 +58,11 @@ public class BasicUserService implements UserService {
         .orElse(null);
     String password = userCreateRequest.password();
 
-    User user = new User(username, email, password, nullableProfile);
-    User createdUser = userRepository.save(user);
+    User user = new User(username, email, password, nullableProfile); //user객체생성
+    UserStatus userStatus = new UserStatus(Instant.now()); //userStatus객체 생성
+    user.setStatus(userStatus); // 양방향 편의 메서드 (서로 연결)
 
-    UserStatus userStatus = new UserStatus(Instant.now());
-    userStatusRepository.save(userStatus);
-
-    return createdUser;
+    return userMapper.toDto(userRepository.save(user));
   }
 
   @Override
@@ -84,7 +81,7 @@ public class BasicUserService implements UserService {
   }
 
   @Override
-  public User update(UUID userId, UserUpdateRequest userUpdateRequest,
+  public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     User user = userRepository.findById(userId)
         .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
@@ -115,7 +112,7 @@ public class BasicUserService implements UserService {
     String newPassword = userUpdateRequest.newPassword();
     user.update(newUsername, newEmail, newPassword, nullableProfileId);
 
-    return userRepository.save(user);
+    return userMapper.toDto(userRepository.save(user));
   }
 
   @Override
