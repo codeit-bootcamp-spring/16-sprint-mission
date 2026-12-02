@@ -2,11 +2,10 @@ package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.swagger.user.UserCreateMultipartRequestDto;
 import com.sprint.mission.discodeit.dto.swagger.user.UserUpdateMultipartRequestDto;
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.userstatus.UserStatusResponseDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
@@ -111,8 +110,8 @@ public interface UserApi {
                     )
             )
     )
-    UserResponseDto create(
-            @Valid @RequestPart("userCreateRequest") UserCreateRequestDto request,
+    UserDto create(
+            @Valid @RequestPart("userCreateRequest") UserCreateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException;
 
@@ -183,9 +182,9 @@ public interface UserApi {
                     )
             )
     )
-    UserResponseDto update(
+    UserDto update(
             @PathVariable UUID userId,
-            @Valid @RequestPart("userUpdateRequest") UserUpdateRequestDto request,
+            @Valid @RequestPart("userUpdateRequest") UserUpdateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException;
 
@@ -229,5 +228,5 @@ public interface UserApi {
                     )
             )
     )
-    UserStatusResponseDto online(@PathVariable UUID userId);
+    UserStatusDto online(@PathVariable UUID userId);
 }
