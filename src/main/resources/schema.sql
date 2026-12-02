@@ -65,6 +65,9 @@ CREATE TABLE messages (
                                  ON DELETE SET NULL                -- 작성자 삭제 시 메시지는 남기고 author_id만 NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_messages_channel_created_id
+    ON messages (channel_id, created_at DESC, id DESC);
+
 CREATE TABLE message_attachments (
      message_id    uuid NOT NULL           -- NN. 첨부가 속한 메시지 ID
          REFERENCES messages (id)          -- FK. 메시지 참조

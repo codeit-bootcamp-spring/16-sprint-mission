@@ -19,6 +19,7 @@ import jakarta.servlet.http.Part;
 import org.springframework.validation.BindException;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,7 +49,11 @@ public interface MessageApi {
     @ApiResponse(responseCode = "200", description = "처리 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "잘못된 요청",
             content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ErrorResponse.class)))
-    ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(UUID channelId, int page);
+    ResponseEntity<OffsetPageResponse<MessageDto>> findAllByChannelId(UUID channelId, int page);
+
+    @Operation(summary = "채널별 메시지 커서 조회")
+    @ApiResponse(responseCode = "200", description = "처리 성공", useReturnTypeSchema = true)
+    ResponseEntity<PageResponse<MessageDto>> findAllByCursor(UUID channelId, Instant cursorCreatedAt, UUID cursorId);
 
     @Operation(
             summary = "메시지 생성",

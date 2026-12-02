@@ -19,6 +19,17 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     Slice<Message> findByChannel_Id(UUID channelId, Pageable pageable);
 
+    @Query(value = """
+            select m.* from messages m
+            where m.channel_id = :channelId
+              and (m.created_at, m.id) < (:createdAt, :id)
+            order by m.created_at desc, m.id desc
+            """, nativeQuery = true)
+    Slice<Message> findBeforeCursor(@Param("channelId") UUID channelId,
+                                    @Param("createdAt") Instant createdAt,
+                                    @Param("id") UUID id,
+                                    Pageable pageable);
+
     Optional<Message> findFirstByChannel_IdOrderByCreatedAtDesc(UUID channelId);
 
     @Query("""

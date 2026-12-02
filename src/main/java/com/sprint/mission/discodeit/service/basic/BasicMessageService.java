@@ -6,6 +6,8 @@ import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.MessageCursor;
+import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
@@ -96,18 +98,38 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
+    public OffsetPageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
         if (page < 0) {
             throw new IllegalArgumentException("page는 0 이상이어야 합니다.");
         }
+        validateChannelExists(channelId);
+        var slice = toDtoSlice(messageRepository.findByChannel_Id(
+                channelId, PageRequest.of(page, MESSAGE_PAGE_SIZE, NEWEST_FIRST)));
+        return new OffsetPageResponse<>(slice.getContent(), slice.getNumber(), slice.getSize(), slice.hasNext(), null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor) {
+        validateChannelExists(channelId);
+        Slice<Message> slice = cursor == null
+                ? messageRepository.findByChannel_Id(channelId, PageRequest.of(0, MESSAGE_PAGE_SIZE, NEWEST_FIRST))
+                : messageRepository.findBeforeCursor(
+                        channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, MESSAGE_PAGE_SIZE));
+
+        return pageResponseMapper.fromSlice(toDtoSlice(slice),
+                last -> new MessageCursor(last.createdAt(), last.id()));
+    }
+
+    private void validateChannelExists(UUID channelId) {
         if (!channelRepository.existsById(channelId)) {
             throw new IllegalArgumentException("Not Found channel id: " + channelId);
         }
+    }
 
-        Slice<Message> slice = messageRepository.findByChannel_Id(
-                channelId, PageRequest.of(page, MESSAGE_PAGE_SIZE, NEWEST_FIRST));
+    private Slice<MessageDto> toDtoSlice(Slice<Message> slice) {
         List<MessageDto> content = slice.isEmpty() ? List.of() : toMessageDtos(slice.getContent());
-        return pageResponseMapper.fromSlice(new SliceImpl<>(content, slice.getPageable(), slice.hasNext()));
+        return new SliceImpl<>(content, slice.getPageable(), slice.hasNext());
     }
 
     private List<MessageDto> toMessageDtos(List<Message> messages) {

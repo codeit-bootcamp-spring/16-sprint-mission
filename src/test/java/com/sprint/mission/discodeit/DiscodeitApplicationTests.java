@@ -332,6 +332,34 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$", hasSize(50)))
 				.andExpect(jsonPath("$[0].id").value(ids[2].toString()))
 				.andExpect(jsonPath("$[49].id").value(newestId));
+
+		// Put a timestamp tie exactly across the cursor boundary.
+		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(2), ids[1]);
+		String boundaryId = java.util.stream.Stream.of(ids[1], ids[2]).map(UUID::toString)
+				.max(String::compareTo).orElseThrow();
+		String nextId = boundaryId.equals(ids[1].toString()) ? ids[2].toString() : ids[1].toString();
+		var cursorRequest = get("/api/messages").param("channelId", channelId.toString()).param("pagination", "cursor");
+		mvc.perform(cursorRequest)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(50)))
+				.andExpect(jsonPath("$.nextCursor.id").value(boundaryId))
+				.andExpect(jsonPath("$.hasNext").value(true))
+				.andExpect(jsonPath("$.number").doesNotHaveJsonPath());
+
+		jdbc.update("insert into messages (id, created_at, content, channel_id) values (?, ?, ?, ?)",
+				UUID.randomUUID(), baseTime.plusSeconds(60), "new message", channelId);
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("pagination", "cursor")
+						.param("cursorCreatedAt", baseTime.plusSeconds(2).toString()).param("cursorId", boundaryId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(nextId))
+				.andExpect(jsonPath("$.content[1].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("pagination", "cursor")
+						.param("cursorId", boundaryId))
+				.andExpect(status().isBadRequest());
 	}
 
 }

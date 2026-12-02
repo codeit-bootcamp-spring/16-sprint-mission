@@ -8,6 +8,8 @@ import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.controller.api.MessageApi;
+import com.sprint.mission.discodeit.dto.MessageCursor;
+import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.Part;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.net.URI;
@@ -95,17 +98,31 @@ public class MessageController implements MessageApi {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping(params = "page")
+    @GetMapping(params = {"page", "pagination!=cursor"})
     @Override
-    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
+    public ResponseEntity<OffsetPageResponse<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId,
             @RequestParam("page") int page
     ) {
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId, page));
     }
 
+    @Override
+    @GetMapping(params = "pagination=cursor")
+    public ResponseEntity<PageResponse<MessageDto>> findAllByCursor(
+            @RequestParam("channelId") UUID channelId,
+            @RequestParam(value = "cursorCreatedAt", required = false) Instant cursorCreatedAt,
+            @RequestParam(value = "cursorId", required = false) UUID cursorId
+    ) {
+        if ((cursorCreatedAt == null) != (cursorId == null)) {
+            throw new IllegalArgumentException("cursorCreatedAt과 cursorId를 함께 입력해주세요.");
+        }
+        MessageCursor cursor = cursorCreatedAt == null ? null : new MessageCursor(cursorCreatedAt, cursorId);
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, cursor));
+    }
+
     @Hidden
-    @GetMapping(params = "!page")
+    @GetMapping(params = {"!page", "pagination!=cursor"})
     public ResponseEntity<List<MessageDto>> findRecentMessages(
             @RequestParam("channelId") UUID channelId
     ) {
