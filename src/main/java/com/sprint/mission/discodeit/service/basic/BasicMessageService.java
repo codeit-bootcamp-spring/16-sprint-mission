@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.MessageDto;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -11,12 +12,17 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.*;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.MessageService;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +36,7 @@ public class BasicMessageService implements MessageService {
   private final MessageRepository messageRepository;
   private final BinaryContentRepository binaryContentRepository;
   private final MessageMapper messageMapper;
+  private final PageResponseMapper pageResponseMapper;
 
   @Transactional
   @Override
@@ -95,6 +102,25 @@ public class BasicMessageService implements MessageService {
   public void delete(UUID id) {
     Message message = getMessageOrThrow(id);
     messageRepository.deleteById(id);
+  }
+
+  @Override
+  public PageResponse<MessageDto> findAllByChannelId(
+      UUID channelId, Instant cursor, Pageable pageable) {
+    Pageable firstPage = PageRequest.of(0, pageable.getPageSize(), pageable.getSort());
+
+    Slice<Message> slice =
+        cursor == null
+            ? messageRepository.findAllByChannelId(channelId, firstPage)
+            : messageRepository.findAllByChannelIdAndCreatedAtLessThan(
+                channelId, cursor, firstPage);
+
+    Instant nextCursor =
+        slice.hasNext()
+            ? slice.getContent().get(slice.getContent().size() - 1).getCreatedAt()
+            : null;
+
+    return pageResponseMapper.fromSlice(slice.map(messageMapper::toDto), nextCursor);
   }
 
   private Message getMessageOrThrow(UUID id) {

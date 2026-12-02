@@ -25,7 +25,8 @@ public class BasicBinaryContentService implements BinaryContentService {
   public BinaryContentDto create(BinaryContentCreateRequest request) {
     BinaryContent binaryContent =
         binaryContentRepository.save(
-            new BinaryContent(request.fileName(), request.contentType(), request.bytes()));
+            new BinaryContent(
+                request.fileName(), request.contentType(), (long) request.bytes().length));
     return binaryContentMapper.toDto(binaryContent);
   }
 
