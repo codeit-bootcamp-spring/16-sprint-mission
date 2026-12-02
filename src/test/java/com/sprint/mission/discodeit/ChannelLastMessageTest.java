@@ -38,15 +38,16 @@ class ChannelLastMessageTest {
         String name = "jpa-" + UUID.randomUUID();
         var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1});
         var user = users.create(new UserCreateRequest(name, name + "@example.com", "password", profile));
+        var peer = users.create(new UserCreateRequest(name + "-peer", name + "-peer@example.com", "password", null));
         var outsider = users.create(new UserCreateRequest(name + "-other", name + "-other@example.com", "password", null));
         entityManager.flush();
         entityManager.clear();
         assertEquals(user.id(), auth.login(new AuthLoginRequest(name, "password")).id());
         assertTrue(users.findById(user.id()).online());
 
-        var channel = channels.createPrivate(new PrivateChannelCreateRequest(List.of(user.id(), user.id())));
+        var channel = channels.createPrivate(new PrivateChannelCreateRequest(List.of(user.id(), peer.id(), user.id())));
         var publicChannel = channels.createPublic(new PublicChannelCreateRequest("public", "test"));
-        assertEquals(List.of(user.id()), channels.findById(channel.id()).participantUserIds());
+        assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(channels.findById(channel.id()).participantUserIds()));
         assertEquals(1, reads.findAllByUserId(user.id()).size());
         assertThrows(IllegalArgumentException.class,
                 () -> messages.create(new MessageCreateRequest("denied", channel.id(), outsider.id(), List.of())));
@@ -68,7 +69,7 @@ class ChannelLastMessageTest {
         assertEquals(user.profileId(), stored.get(0).author().profile().id());
         assertEquals("note.txt", stored.get(1).attachments().get(0).fileName());
         assertNull(stored.get(1).attachments().get(0).bytes());
-        assertEquals(user.id(), latest.participants().get(0).id());
+        assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(latest.participantUserIds()));
         assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
         try (var stream = ((org.springframework.core.io.Resource) binaries.download(attachmentId).getBody()).getInputStream()) {
             assertArrayEquals(new byte[]{2, 3}, stream.readAllBytes());
@@ -90,7 +91,8 @@ class ChannelLastMessageTest {
     void privateChannelListDoesNotIssueMoreQueriesAsChannelCountGrows() {
         String name = "query-" + UUID.randomUUID();
         var user = users.create(new UserCreateRequest(name, name + "@example.com", "password", null));
-        var request = new PrivateChannelCreateRequest(List.of(user.id()));
+        var peer = users.create(new UserCreateRequest(name + "-peer", name + "-peer@example.com", "password", null));
+        var request = new PrivateChannelCreateRequest(List.of(user.id(), peer.id()));
         UUID first = channels.createPrivate(request).id();
         Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         boolean originallyEnabled = statistics.isStatisticsEnabled();

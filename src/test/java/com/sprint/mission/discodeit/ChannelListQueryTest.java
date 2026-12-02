@@ -1,6 +1,8 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.ChannelController;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.User;
@@ -15,6 +17,7 @@ import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.basic.BasicChannelService;
 import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,6 +25,10 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 class ChannelListQueryTest {
     private final ChannelRepository channels = mock(ChannelRepository.class);
@@ -31,6 +38,21 @@ class ChannelListQueryTest {
     private final UserDtoReader userDtoReader = new UserDtoReader(users, new UserMapperImpl(new BinaryContentMapperImpl()));
     private final BasicChannelService service = new BasicChannelService(channels, statuses, messages,
             users, mock(MessageService.class), userDtoReader, new ChannelMapperImpl());
+
+    @Test
+    void rejectsOneDistinctParticipantBeforeQueryingTheDatabase() throws Exception {
+        UUID userId = UUID.randomUUID();
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        for (String participantIds : List.of("\"%s\"".formatted(userId), "\"%s\",\"%s\"".formatted(userId, userId))) {
+            mvc.perform(post("/api/channels/private").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"participantIds\":[%s]}".formatted(participantIds)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("PRIVATE_CHANNEL_MIN_PARTICIPANTS"))
+                    .andExpect(jsonPath("$.message").value("비공개 채널에는 서로 다른 사용자 2명 이상이 필요합니다."));
+        }
+        verifyNoInteractions(users, channels, statuses);
+    }
 
     @Test
     void privateChannelCreationLooksUpDistinctParticipantsInOneCall() {

@@ -35,6 +35,12 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), exception);
     }
 
+    @ExceptionHandler(PrivateChannelMinimumParticipantsException.class)
+    public ResponseEntity<ErrorResponse> handlePrivateChannelMinimumParticipants(
+            PrivateChannelMinimumParticipantsException exception) {
+        return error(HttpStatus.BAD_REQUEST, "PRIVATE_CHANNEL_MIN_PARTICIPANTS", exception.getMessage(), exception);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", exception.getMessage(), exception);

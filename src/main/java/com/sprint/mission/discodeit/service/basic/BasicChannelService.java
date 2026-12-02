@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.PrivateChannelMinimumParticipantsException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -56,14 +57,18 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public ChannelDto createPrivate(PrivateChannelCreateRequest request) {
-        if (request == null || request.participantUserIds() == null || request.participantUserIds().isEmpty()) {
-            throw new IllegalArgumentException("비공개 채널에는 참여자가 필요합니다.");
+        if (request == null || request.participantUserIds() == null) {
+            throw new PrivateChannelMinimumParticipantsException();
         }
 
         List<UUID> participantIds = new LinkedHashSet<>(request.participantUserIds()).stream().toList();
         if (participantIds.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
         }
+        if (participantIds.size() < 2) {
+            throw new PrivateChannelMinimumParticipantsException();
+        }
+
         Map<UUID, User> participants = userRepository.findAllById(participantIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
         for (UUID participantId : participantIds) {
