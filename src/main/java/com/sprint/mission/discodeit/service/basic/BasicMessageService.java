@@ -33,6 +33,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -116,19 +117,38 @@ public class BasicMessageService implements MessageService {
         }
         validateChannelExists(channelId);
 
-        var newest = PageRequest.of(0, size, NEWEST_FIRST);
-        Slice<Message> slice;
-        if (cursor == null) {
-            slice = messageRepository.findByChannel_Id(channelId, newest);
-        } else if (cursor.id() == null) {
-            slice = messageRepository.findByChannel_IdAndCreatedAtLessThan(channelId, cursor.createdAt(), newest);
-        } else {
-            slice = messageRepository.findBeforeCursor(
-                    channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, size));
-        }
+        Slice<Message> slice = cursor != null && cursor.id() != null
+                ? messageRepository.findBeforeCursor(
+                        channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, size))
+                : findWithoutSplittingTimestamp(channelId, cursor, size);
 
         return pageResponseMapper.fromSlice(toDtoSlice(slice),
                 last -> new MessageCursor(last.createdAt(), last.id()));
+    }
+
+    private Slice<Message> findWithoutSplittingTimestamp(UUID channelId, MessageCursor cursor, int size) {
+        var requestedPage = PageRequest.of(0, size, NEWEST_FIRST);
+        var probe = PageRequest.of(0, size + 1, NEWEST_FIRST);
+        var rows = (cursor == null
+                ? messageRepository.findByChannel_Id(channelId, probe)
+                : messageRepository.findByChannel_IdAndCreatedAtLessThan(channelId, cursor.createdAt(), probe))
+                .getContent();
+        if (rows.size() <= size) {
+            return new SliceImpl<>(rows, requestedPage, false);
+        }
+
+        Instant boundary = rows.get(size).getCreatedAt();
+        int end = size;
+        while (end > 0 && rows.get(end - 1).getCreatedAt().equals(boundary)) {
+            end--;
+        }
+        if (end > 0) {
+            return new SliceImpl<>(rows.subList(0, end), requestedPage, true);
+        }
+
+        // A time-only cursor cannot split a group that alone exceeds the page size.
+        return new SliceImpl<>(messageRepository.findAllByChannel_IdAndCreatedAtOrderByIdDesc(channelId, boundary),
+                requestedPage, messageRepository.existsByChannel_IdAndCreatedAtLessThan(channelId, boundary));
     }
 
     private void validateChannelExists(UUID channelId) {

@@ -32,6 +32,10 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
                                     @Param("id") UUID id,
                                     Pageable pageable);
 
+    List<Message> findAllByChannel_IdAndCreatedAtOrderByIdDesc(UUID channelId, Instant createdAt);
+
+    boolean existsByChannel_IdAndCreatedAtLessThan(UUID channelId, Instant createdAt);
+
     Optional<Message> findFirstByChannel_IdOrderByCreatedAtDesc(UUID channelId);
 
     @Query("""

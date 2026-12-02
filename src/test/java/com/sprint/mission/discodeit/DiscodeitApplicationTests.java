@@ -341,19 +341,17 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.content[0].id").value(ids[1].toString()))
 				.andExpect(jsonPath("$.nextCursor").value(nullValue()));
 
-		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("size", "51"))
-				.andExpect(status().isBadRequest());
-
 		// Put a timestamp tie exactly across the cursor boundary.
 		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(2), ids[1]);
+		entityManager.clear();
 		String boundaryId = java.util.stream.Stream.of(ids[1], ids[2]).map(UUID::toString)
 				.max(String::compareTo).orElseThrow();
 		String nextId = boundaryId.equals(ids[1].toString()) ? ids[2].toString() : ids[1].toString();
 		var cursorRequest = get("/api/messages").param("channelId", channelId.toString());
 		mvc.perform(cursorRequest)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.content", hasSize(50)))
-				.andExpect(jsonPath("$.nextCursor.id").value(boundaryId))
+				.andExpect(jsonPath("$.content", hasSize(49)))
+				.andExpect(jsonPath("$.nextCursor.id").value(ids[3].toString()))
 				.andExpect(jsonPath("$.hasNext").value(true))
 				.andExpect(jsonPath("$.number").doesNotHaveJsonPath());
 
@@ -376,6 +374,24 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.content[0].id").value(nextId))
 				.andExpect(jsonPath("$.content[1].id").value(ids[0].toString()))
 				.andExpect(jsonPath("$.nextCursor").value(nullValue()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(3).toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(3)))
+				.andExpect(jsonPath("$.content[0].id").value(boundaryId))
+				.andExpect(jsonPath("$.content[1].id").value(nextId))
+				.andExpect(jsonPath("$.content[2].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("size", "51"))
+				.andExpect(status().isBadRequest());
+
+		jdbc.update("update messages set created_at = ? where channel_id = ?", baseTime, channelId);
+		entityManager.clear();
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(53)))
 				.andExpect(jsonPath("$.hasNext").value(false));
 
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
