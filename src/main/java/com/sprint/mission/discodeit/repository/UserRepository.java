@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.repository;
 import com.sprint.mission.discodeit.entity.User;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
@@ -19,5 +20,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     List<User> findAllByIdIn(List<UUID> ids);
 
+    @EntityGraph(attributePaths = {"status", "profile"})
     Slice<User> findAllByCreatedAtLessThanOrderByCreatedAtDesc(Instant cursor, Pageable pageable);
 }
