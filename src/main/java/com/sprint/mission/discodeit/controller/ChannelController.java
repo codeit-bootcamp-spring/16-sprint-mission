@@ -1,61 +1,69 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.PrivateChannelBody;
+import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateBody;
+import com.sprint.mission.discodeit.dto.response.ChannelListResponse;
+import com.sprint.mission.discodeit.dto.response.ChannelResponse;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
-import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.controller.api.ChannelApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/channels")
 @RequiredArgsConstructor
-public class ChannelController {
+public class ChannelController implements ChannelApi {
     private final ChannelService channelService;
 
-    @RequestMapping(
-            value = "/public",
-            method = RequestMethod.POST,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PostMapping(value = "/public", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Override
     public ResponseEntity<ChannelResponse> createChannel(
-            @RequestBody PublicChannelCreateRequest request
+            @Valid @RequestBody PublicChannelCreateRequest request
     ) {
         ChannelDto result = channelService.createPublic(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ChannelResponse(result));
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/channels/{id}")
+                .buildAndExpand(result.id())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/private",
-            method = RequestMethod.POST,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PostMapping(value = "/private", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Override
     public ResponseEntity<ChannelResponse> createPrivate(
-            @RequestBody PrivateChannelBody request
+            @Valid @RequestBody PrivateChannelBody request
     ) {
         ChannelDto result = channelService.createPrivate(new PrivateChannelCreateRequest(request.participantIds()));
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ChannelResponse(result));
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/channels/{id}")
+                .buildAndExpand(result.id())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/{channelId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{channelId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Override
     public ResponseEntity<ChannelResponse> update(
             @PathVariable("channelId") UUID channelId,
-            @RequestBody PublicChannelUpdateBody request
+            @Valid @RequestBody PublicChannelUpdateBody request
     ) {
         ChannelUpdateRequest serviceRequest = new ChannelUpdateRequest(
                 channelId,
@@ -69,10 +77,8 @@ public class ChannelController {
         return ResponseEntity.ok(new ChannelResponse(result));
     }
 
-    @RequestMapping(
-            value = "/{channelId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping(value = "/{channelId}")
+    @Override
     public ResponseEntity<Void> delete(
             @PathVariable("channelId") UUID channelId
     ) {
@@ -81,7 +87,8 @@ public class ChannelController {
         return ResponseEntity.noContent().build();
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
+    @Override
     public ResponseEntity<List<ChannelListResponse>> findAllByUserId(
             @RequestParam("userId") UUID userId
     ) {
@@ -92,38 +99,4 @@ public class ChannelController {
         return ResponseEntity.ok(channels);
     }
 
-    public record PrivateChannelBody(List<UUID> participantIds) {
-    }
-
-    public record PublicChannelUpdateBody(String newName, String newDescription) {
-    }
-
-    public record ChannelResponse(
-            UUID id,
-            Instant createdAt,
-            Instant updatedAt,
-            ChannelType type,
-            String name,
-            String description
-    ) {
-        public ChannelResponse(ChannelDto channel) {
-            this(channel.id(), channel.createdAt(), channel.updatedAt(),
-                    channel.type(), channel.name(), channel.description());
-        }
-    }
-
-    public record ChannelListResponse(
-            UUID id,
-            ChannelType type,
-            String name,
-            String description,
-            List<UUID> participantIds,
-            Instant lastMessageAt
-    ) {
-        public ChannelListResponse(ChannelDto channel) {
-            this(channel.id(), channel.type(), channel.name(), channel.description(),
-                    channel.participantUserIds(), channel.lastMessageAt());
-        }
-    }
 }
-

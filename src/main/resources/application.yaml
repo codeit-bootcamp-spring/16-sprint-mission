@@ -2,11 +2,37 @@ spring:
   application:
     name: discodeit
 
+  datasource:
+    url: jdbc:postgresql://localhost:5432/discodeit # DataGrip의 호스트·포트·DB 이름과 맞추기
+    username: discodeit_user                     # DataGrip에서 접속에 쓰는 DB 계정
+    password: discodeit1234                     # 실행 환경 변수에서 DB 비밀번호 읽기
+
+  jpa:
+    open-in-view: false                          # 지연 로딩은 서비스 트랜잭션 안에서 처리
+    hibernate:
+      ddl-auto: none                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
+    properties:
+      hibernate:
+        format_sql: true                         # SQL을 여러 줄로 정렬해서 출력
+
+  sql:
+    init:
+      mode: never                                # 시작할 때 schema.sql을 다시 실행하지 않음
+
 discodeit:
-  repository:
-    type: file
-    file-directory: '${DISCODEIT_REPOSITORY_FILE_DIRECTORY:.discodeit}'
+  message:
+    max-attachment-size: 1MB
+  storage:
+    type: local
+    local:
+      root-path: ${DISCODEIT_STORAGE_DIRECTORY:.discodeit/binary-storage}
 
 springdoc:
   swagger-ui:
-    url: /api-docs.json
+    url: /api-docs_1.2.json
+
+logging:
+  pattern:
+    level: '%5p [traceId=%X{traceId:-SYSTEM}]'
+  level:
+    org.hibernate.orm.jdbc.bind: OFF

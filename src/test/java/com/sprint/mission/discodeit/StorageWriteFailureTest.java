@@ -1,21 +1,29 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.controller.UserController;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import tools.jackson.databind.json.JsonMapper;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
-import com.sprint.mission.discodeit.repository.file.FileBinaryContentRepository;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.service.basic.BasicBinaryContentService;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
+import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
+import com.sprint.mission.discodeit.service.basic.AccountPasswords;
+import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,27 +32,23 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 class StorageWriteFailureTest {
 
     @Test
-    void returns500WhenProfileCannotBeSaved(@TempDir Path directory) throws Exception {
-        // 저장소를 만들면 임시 경로에 binary-contents 폴더가 생깁니다.
-        Path storagePath = directory.resolve("binary-contents");
-        var binaryRepository = new FileBinaryContentRepository(storagePath);
-
-        // 폴더를 옮기고 그 자리에 일반 파일을 만들어 쓰기를 실패시킵니다.
-        Files.move(storagePath, directory.resolve("binary-contents-backup"));
-        Files.createFile(storagePath);
-
-        var userService = new BasicUserService(
-                mock(UserRepository.class),
-                binaryRepository,
-                mock(UserStatusRepository.class)
-        );
+    void returns500WhenProfileCannotBeSaved() throws Exception {
+        var binaryRepository = mock(BinaryContentRepository.class);
+        var storage = mock(LocalBinaryContentStorage.class);
+        doThrow(new IllegalStateException("write failed")).when(storage).put(any(), any());
+        var binaryService = new BasicBinaryContentService(binaryRepository, storage, new BinaryContentMapperImpl());
+        var userService = new BasicUserService(mock(UserRepository.class), binaryService,
+                mock(UserDtoReader.class), mock(UserMapper.class), new AccountPasswords());
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class)
-        )).setControllerAdvice(new GlobalExceptionHandler()).build();
+        ))
+                .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
+                        new JacksonJsonHttpMessageConverter())
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
 
-        var user = new MockMultipartFile(
-                "userCreateRequest", "", "application/json",
+        var user = new MockPart(
+                "userCreateRequest",
                 """
                 {
                   "username": "storage-write-test",
@@ -59,7 +63,7 @@ class StorageWriteFailureTest {
                 "profile", "avatar.png", "image/png", new byte[]{1}
         );
 
-        mvc.perform(multipart("/api/users").file(user).file(profile))
+        mvc.perform(multipart("/api/users").part(user).file(profile))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message")
                         .value("저장소에서 데이터를 처리하지 못했습니다."));

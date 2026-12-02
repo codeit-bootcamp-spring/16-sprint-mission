@@ -1,7 +1,7 @@
 const API_BASE_URL = '/api';
 const DEFAULT_AVATAR_URL = '/images/default-avatar.png';
 const ENDPOINTS = {
-    USERS: `${API_BASE_URL}/user/findAll`,
+    USERS: `${API_BASE_URL}/users`,
     BINARY_CONTENT: `${API_BASE_URL}/binaryContents`
 };
 
@@ -22,11 +22,11 @@ async function fetchAndRenderUsers() {
 
 async function fetchUserProfile(profileId) {
     try {
-        const response = await fetch(`${ENDPOINTS.BINARY_CONTENT}/${profileId}`);
+        const response = await fetch(`${ENDPOINTS.BINARY_CONTENT}/${profileId}/metadata`);
         if (!response.ok) throw new Error('Failed to fetch profile');
         const profile = await response.json();
 
-        return `data:${profile.contentType};base64,${profile.bytes}`;
+        return profile.downloadUrl;
     } catch (error) {
         console.error('Error fetching profile:', error);
         return null;

@@ -1,13 +1,445 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.controller.AuthController;
+import com.sprint.mission.discodeit.controller.MessageController;
+import com.sprint.mission.discodeit.controller.ReadStatusController;
+import com.sprint.mission.discodeit.controller.UserController;
+import com.sprint.mission.discodeit.dto.AuthLoginRequest;
+import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
+import com.sprint.mission.discodeit.dto.UserUpdateRequest;
+import com.sprint.mission.discodeit.dto.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.UserCreateRequest;
+import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.service.AuthService;
+import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.service.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 @SpringBootTest
 class DiscodeitApplicationTests {
 
+	@PersistenceContext
+	private EntityManager entityManager;
+
+	@Autowired
+	private UserService users;
+
+	@Autowired
+	private ChannelService channels;
+
+	@Autowired
+	private MessageService messages;
+
+	@Autowired
+	private ReadStatusController readStatusController;
+
+	@Autowired
+	private AuthController authController;
+
+	@Autowired
+	private AuthService auth;
+
+	@Autowired
+	private UserController userController;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	@Autowired
+	private BinaryContentService binaryContents;
+
+	@Value("${discodeit.storage.local.root-path}")
+	private Path storageRoot;
+
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	@Transactional
+	void loginReturnsUserProfileAndOnlineStatus() throws Exception {
+		String username = "login-" + UUID.randomUUID();
+		var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1, 2});
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", profile));
+		entityManager.flush();
+		entityManager.clear();
+
+		standaloneSetup(authController).build().perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"%s","password":"test-password"}
+								""".formatted(username)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(user.id().toString()))
+				.andExpect(jsonPath("$.username").value(username))
+				.andExpect(jsonPath("$.email").value(username + "@example.com"))
+				.andExpect(jsonPath("$.profile.id").value(user.profile().id().toString()))
+				.andExpect(jsonPath("$.profile.fileName").value("avatar.png"))
+				.andExpect(jsonPath("$.online").value(true))
+				.andExpect(jsonPath("$.password").doesNotHaveJsonPath());
+	}
+
+	@Test
+	@Transactional
+	void storesOnlyHashesForNewAndChangedPasswords() {
+		String username = "hash-" + UUID.randomUUID();
+		String original = "가".repeat(40);
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", original, null));
+		String firstHash = jdbc.queryForObject("select password from users where id = ?", String.class, user.id());
+		assertTrue(firstHash.startsWith("{pbkdf2@SpringSecurity_v5_8}"));
+		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, original)).id());
+
+		users.update(new UserUpdateRequest(user.id(), null, "updated-" + username + "@example.com", null, null));
+		assertEquals(firstHash, jdbc.queryForObject("select password from users where id = ?", String.class, user.id()));
+		users.update(new UserUpdateRequest(user.id(), null, null, "new-password", null));
+		assertThrows(IllegalArgumentException.class, () -> auth.login(new AuthLoginRequest(username, original)));
+		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, "new-password")).id());
+	}
+
+	@Test
+	@Transactional
+	void upgradesLegacyPasswordOnSuccessfulLogin() {
+		String username = "legacy-" + UUID.randomUUID();
+		var user = new User(username, username + "@example.com", "legacy-password");
+		new UserStatus(user, Instant.now());
+		entityManager.persist(user);
+		entityManager.flush();
+		entityManager.clear();
+
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
+		String stored = jdbc.queryForObject("select password from users where id = ?", String.class, user.getId());
+		assertTrue(stored.startsWith("{pbkdf2@SpringSecurity_v5_8}"));
+		entityManager.clear();
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
+	}
+
+	@Test
+	@Transactional
+	void auditingSetsTimestampsWhenPersistingAndUpdating() {
+		Channel channel = new Channel("audit test", "before update");
+		// Clear the fallback values to verify that JPA supplies both timestamps.
+		ReflectionTestUtils.setField(channel, "createdAt", null);
+		ReflectionTestUtils.setField(channel, "updatedAt", null);
+		entityManager.persist(channel);
+		entityManager.flush();
+		entityManager.refresh(channel);
+
+		Instant createdAt = channel.getCreatedAt();
+		assertNotNull(createdAt);
+		assertEquals(createdAt, channel.getUpdatedAt());
+
+		channel.update("audit test", "after update");
+		ReflectionTestUtils.setField(channel, "updatedAt", null);
+		entityManager.flush();
+		entityManager.refresh(channel);
+
+		assertEquals(createdAt, channel.getCreatedAt());
+		assertNotNull(channel.getUpdatedAt());
+	}
+
+	@Test
+	@Transactional
+	void userPersistsItsStatusAndRemovingTheLinkDeletesTheOrphan() {
+		String username = "orphan-" + UUID.randomUUID();
+		User user = new User(username, username + "@example.com", "test-password");
+		UserStatus status = new UserStatus(user, Instant.now());
+
+		entityManager.persist(user);
+		entityManager.flush();
+		entityManager.clear();
+
+		User storedUser = entityManager.find(User.class, user.getId());
+		UserStatus storedStatus = storedUser.getStatus();
+		assertEquals(status.getId(), storedStatus.getId());
+
+		storedUser.removeStatus(storedStatus);
+		entityManager.flush();
+		entityManager.clear();
+
+		assertNotNull(entityManager.find(User.class, user.getId()));
+		assertNull(entityManager.find(UserStatus.class, status.getId()));
+	}
+
+	@Test
+	@Transactional
+	void deletesFollowTheDatabaseForeignKeysAndKeepAttachmentFiles() {
+		String username = "delete-" + UUID.randomUUID();
+		BinaryContent profile = new BinaryContent("avatar.png", "image/png", 1);
+		BinaryContent attachment = new BinaryContent("note.txt", "text/plain", 1);
+		User user = new User(username, username + "@example.com", "test-password", profile);
+		UserStatus status = new UserStatus(user, Instant.now());
+		Channel channel = new Channel("delete test", "test");
+		Message message = new Message("test", user, channel, List.of(attachment));
+		ReadStatus readStatus = new ReadStatus(user, channel, Instant.now());
+		entityManager.persist(profile);
+		entityManager.persist(attachment);
+		entityManager.persist(user);
+		entityManager.persist(channel);
+		entityManager.persist(message);
+		entityManager.persist(readStatus);
+		entityManager.flush();
+		entityManager.clear();
+
+		entityManager.remove(entityManager.find(BinaryContent.class, profile.getId()));
+		entityManager.flush();
+		entityManager.clear();
+		User storedUser = entityManager.find(User.class, user.getId());
+		assertNull(storedUser.getProfile());
+
+		entityManager.remove(storedUser);
+		entityManager.flush();
+		entityManager.clear();
+		assertNull(entityManager.find(UserStatus.class, status.getId()));
+		assertNull(entityManager.find(ReadStatus.class, readStatus.getId()));
+		Message remainingMessage = entityManager.find(Message.class, message.getId());
+		assertNotNull(remainingMessage);
+		assertNull(remainingMessage.getAuthor());
+		assertEquals(List.of(attachment.getId()), remainingMessage.getAttachmentIds());
+
+		entityManager.clear();
+		entityManager.remove(entityManager.find(Channel.class, channel.getId()));
+		entityManager.flush();
+		entityManager.clear();
+		assertNull(entityManager.find(Message.class, message.getId()));
+		assertNotNull(entityManager.find(BinaryContent.class, attachment.getId()));
+	}
+
+	@Test
+	void statusEndpointsReturnDtosAfterServiceTransactionsClose() throws Exception {
+		String username = "status-" + UUID.randomUUID();
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", null));
+		UUID channelId = null;
+		try {
+			channelId = channels.createPublic(new PublicChannelCreateRequest("status test", "test")).id();
+			var mvc = standaloneSetup(readStatusController, userController).build();
+			var created = mvc.perform(post("/api/readStatuses")
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("""
+							{"userId":"%s","channelId":"%s","lastReadAt":"2025-01-01T00:00:00Z"}
+							""".formatted(user.id(), channelId)))
+					.andExpect(status().isCreated())
+					.andExpect(jsonPath("$.channelId").value(channelId.toString()))
+					.andReturn();
+
+			String location = created.getResponse().getHeader("Location");
+			assertNotNull(location);
+			mvc.perform(patch(java.net.URI.create(location))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"newLastReadAt\":\"2025-01-02T00:00:00Z\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.lastReadAt").value("2025-01-02T00:00:00Z"));
+			mvc.perform(get("/api/readStatuses").param("userId", user.id().toString()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[0].userId").value(user.id().toString()))
+					.andExpect(jsonPath("$[0].lastReadAt").value("2025-01-02T00:00:00Z"));
+			mvc.perform(patch("/api/users/{id}/userStatus", user.id())
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"newLastActiveAt\":\"2025-01-03T00:00:00Z\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.userId").value(user.id().toString()));
+		} finally {
+			if (channelId != null) {
+				channels.delete(channelId);
+			}
+			users.delete(user.id());
+		}
+	}
+
+	@Test
+	void attachmentWriteFailureRollsBackTheWholeMessageCreation() {
+		String username = "rollback-" + UUID.randomUUID();
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", null));
+		UUID channelId = null;
+		try {
+			UUID savedChannelId = channels.createPublic(new PublicChannelCreateRequest("rollback test", "test")).id();
+			channelId = savedChannelId;
+			String validName = UUID.randomUUID() + ".txt";
+			var validFile = new BinaryContentCreateRequest(validName, "text/plain", new byte[]{1});
+			var invalidFile = new BinaryContentCreateRequest("x".repeat(256), "text/plain", new byte[]{2});
+
+			assertThrows(DataIntegrityViolationException.class, () -> messages.create(
+					new MessageCreateRequest("test", savedChannelId, user.id(), List.of(validFile, invalidFile))));
+			assertTrue(messages.findAllByChannelId(savedChannelId, 0).content().isEmpty());
+			assertEquals(0, jdbc.queryForObject(
+					"select count(*) from binary_contents where file_name = ?", Integer.class, validName));
+		} finally {
+			if (channelId != null) {
+				channels.delete(channelId);
+			}
+			users.delete(user.id());
+		}
+	}
+
+	@Test
+	void binaryContentStoresMetadataInPostgresAndRemovesFileAfterCommit() throws Exception {
+		byte[] bytes = {1, 2, 3};
+		var metadata = binaryContents.create(new BinaryContentCreateRequest("file.txt", "text/plain", bytes));
+		Path path = storageRoot.resolve(metadata.getId().toString());
+		try {
+			assertEquals(bytes.length, binaryContents.findMetadataById(metadata.getId()).size());
+			assertTrue(Files.isRegularFile(path));
+			Resource resource = (Resource) binaryContents.download(metadata.getId()).getBody();
+			assertNotNull(resource);
+			try (var stream = resource.getInputStream()) {
+				assertArrayEquals(bytes, stream.readAllBytes());
+			}
+		} finally {
+			binaryContents.delete(metadata.getId());
+		}
+		assertFalse(Files.exists(path));
+	}
+
+	@Test
+	@Transactional
+	void messagePagesSupportV12CursorAndLegacyOffset() throws Exception {
+		UUID channelId = channels.createPublic(new PublicChannelCreateRequest("pagination", "test")).id();
+		entityManager.flush();
+		var baseTime = OffsetDateTime.parse("2025-01-01T00:00:00Z");
+		UUID[] ids = new UUID[52];
+		for (int i = 0; i < ids.length; i++) {
+			ids[i] = UUID.randomUUID();
+			jdbc.update("insert into messages (id, created_at, content, channel_id) values (?, ?, ?, ?)",
+					ids[i], baseTime.plusSeconds(i), "message " + i, channelId);
+		}
+		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(51), ids[50]);
+		String newestId = java.util.stream.Stream.of(ids[50], ids[51]).map(UUID::toString)
+				.max(String::compareTo).orElseThrow();
+		var mvc = standaloneSetup(new MessageController(messages))
+				.setControllerAdvice(new com.sprint.mission.discodeit.exception.GlobalExceptionHandler()).build();
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "0"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(50)))
+				.andExpect(jsonPath("$.number").value(0))
+				.andExpect(jsonPath("$.content[0].id").value(newestId))
+				.andExpect(jsonPath("$.content[49].id").value(ids[2].toString()))
+				.andExpect(jsonPath("$.hasNext").value(true))
+				.andExpect(jsonPath("$.totalElements").value(nullValue()));
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(ids[1].toString()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "-1"))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("size", "3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(3)))
+				.andExpect(jsonPath("$.size").value(3))
+				.andExpect(jsonPath("$.nextCursor.id").value(ids[49].toString()));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(2).toString()).param("size", "50"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(ids[1].toString()))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()));
+
+		// Put a timestamp tie exactly across the cursor boundary.
+		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(2), ids[1]);
+		entityManager.clear();
+		String boundaryId = java.util.stream.Stream.of(ids[1], ids[2]).map(UUID::toString)
+				.max(String::compareTo).orElseThrow();
+		String nextId = boundaryId.equals(ids[1].toString()) ? ids[2].toString() : ids[1].toString();
+		var cursorRequest = get("/api/messages").param("channelId", channelId.toString());
+		mvc.perform(cursorRequest)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(49)))
+				.andExpect(jsonPath("$.nextCursor.id").value(ids[3].toString()))
+				.andExpect(jsonPath("$.hasNext").value(true))
+				.andExpect(jsonPath("$.number").doesNotHaveJsonPath());
+
+		jdbc.update("insert into messages (id, created_at, content, channel_id) values (?, ?, ?, ?)",
+				UUID.randomUUID(), baseTime.plusSeconds(60), "new message", channelId);
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(2).toString()).param("cursorId", boundaryId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(nextId))
+				.andExpect(jsonPath("$.content[1].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor[createdAt]", baseTime.plusSeconds(2).toString())
+						.param("cursor[id]", boundaryId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(nextId))
+				.andExpect(jsonPath("$.content[1].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(3).toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(3)))
+				.andExpect(jsonPath("$.content[0].id").value(boundaryId))
+				.andExpect(jsonPath("$.content[1].id").value(nextId))
+				.andExpect(jsonPath("$.content[2].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("size", "51"))
+				.andExpect(status().isBadRequest());
+
+		jdbc.update("update messages set created_at = ? where channel_id = ?", baseTime, channelId);
+		entityManager.clear();
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(53)))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursorId", boundaryId))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor[id]", boundaryId))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(2).toString())
+						.param("cursor[id]", boundaryId))
+				.andExpect(status().isBadRequest());
 	}
 
 }

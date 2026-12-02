@@ -1,13 +1,14 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.mapper.UserMapper;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
@@ -22,12 +23,15 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
-    private final BinaryContentRepository binaryContentRepository;
-    private final UserStatusRepository userStatusRepository;
+    private final BinaryContentService binaryContentService;
+    private final UserDtoReader userDtoReader;
+    private final UserMapper userMapper;
+    private final AccountPasswords accountPasswords;
 
 
     @Override
@@ -40,81 +44,42 @@ public class BasicUserService implements UserService {
         validatePassword(request.password());
         validateEmail(request.email());
 
-        List<User> users = userRepository.findAll();
-
-        boolean usernameExists = users.stream()
-                .anyMatch(user ->
-                        user.getUsername().equalsIgnoreCase(request.username())
-                );
-        if (usernameExists) {
+        if (userRepository.existsByUsernameIgnoreCase(request.username())) {
             throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
         }
 
-        boolean emailExists = users.stream()
-                .anyMatch(user ->
-                        user.getEmail().equalsIgnoreCase(request.email())
-                );
-        if (emailExists) {
+        if (userRepository.existsByEmailIgnoreCase(request.email())) {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        UUID profileId = null;
+        BinaryContent profile = null;
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            BinaryContent profile = new BinaryContent(
-                    profileRequest.fileName(),
-                    profileRequest.contentType(),
-                    profileRequest.data()
-            );
-            binaryContentRepository.save(profile);
-            profileId = profile.getId();
+            profile = binaryContentService.create(profileRequest);
         }
 
         User user = new User(
                 request.username(),
                 request.email(),
-                request.password(),
-                profileId
+                accountPasswords.encode(request.password()),
+                profile
         );
-        userRepository.save(user);
-
-        UserStatus userStatus = new UserStatus(user.getId(), Instant.now());
-        userStatusRepository.save(userStatus);
-
-        return toDto(user);
-    }
-
-    private UserDto toDto(User user) {
-        boolean online = userStatusRepository.findByUserId(user.getId())
-                .map(UserStatus::isOnline)
-                .orElse(false);
-
-        return new UserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getProfileId(),
-                user.getCreatedAt(),
-                user.getUpdatedAt(),
-                online
-        );
+        new UserStatus(user, Instant.now());
+        return userMapper.toDto(userRepository.saveAndFlush(user));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDto findById(UUID id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
-
-        return toDto(user);
+        return userDtoReader.findById(id);
     }
 
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDto> findAll() {
-        return userRepository.findAll().stream()
-                .map(this::toDto)
-                .toList();
+        return userDtoReader.findAll();
     }
 
     @Override
@@ -128,50 +93,38 @@ public class BasicUserService implements UserService {
 
         String username = request.username() == null ? user.getUsername() : request.username();
         String email = request.email() == null ? user.getEmail() : request.email();
-        String password = request.password() == null ? user.getPassword() : request.password();
 
         validateUsername(username);
-        validatePassword(password);
+        String password = user.getPassword();
+        if (request.password() != null) {
+            validatePassword(request.password());
+            password = accountPasswords.encode(request.password());
+        }
         validateEmail(email);
 
-        List<User> users = userRepository.findAll();
-
-        boolean usernameExists = users.stream()
-                .anyMatch(other -> !other.getId().equals(user.getId())
-                        && other.getUsername().equalsIgnoreCase(username));
-        if (usernameExists) {
+        if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, user.getId())) {
             throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
         }
 
-        boolean emailExists = users.stream()
-                .anyMatch(other -> !other.getId().equals(user.getId())
-                        && other.getEmail().equalsIgnoreCase(email));
-        if (emailExists) {
+        if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        UUID profileId = user.getProfileId();
-        UUID oldProfileId = profileId;
+        BinaryContent profile = user.getProfile();
+        UUID oldProfileId = user.getProfileId();
         BinaryContentCreateRequest profileRequest = request.profileImage();
 
         if (profileRequest != null) {
-            BinaryContent profile = new BinaryContent(
-                    profileRequest.fileName(),
-                    profileRequest.contentType(),
-                    profileRequest.data()
-            );
-            binaryContentRepository.save(profile);
-            profileId = profile.getId();
+            profile = binaryContentService.create(profileRequest);
         }
 
-        user.update(username, email, password, profileId);
-        userRepository.save(user);
-
+        user.update(username, email, password, profile);
+        userRepository.flush();
         if (profileRequest != null && oldProfileId != null) {
-            binaryContentRepository.deleteById(oldProfileId);
+            binaryContentService.deleteUnreferencedByIds(List.of(oldProfileId));
         }
 
-        return toDto(user);
+        return userDtoReader.findById(user.getId());
     }
 
     @Override
@@ -179,14 +132,11 @@ public class BasicUserService implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
-        if (user.getProfileId() != null) {
-            binaryContentRepository.deleteById(user.getProfileId());
+        UUID profileId = user.getProfileId();
+        userRepository.delete(user);
+        if (profileId != null) {
+            binaryContentService.deleteUnreferencedByIds(List.of(profileId));
         }
-
-        userStatusRepository.findByUserId(id)
-                .ifPresent(userStatus -> userStatusRepository.deleteById(userStatus.getId()));
-
-        userRepository.deleteById(id);
     }
 
     private void validateEmail(String email) {
