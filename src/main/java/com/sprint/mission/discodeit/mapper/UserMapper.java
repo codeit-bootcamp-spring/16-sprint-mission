@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.user.UserDto;
+import com.sprint.mission.discodeit.dto.user.UserResponse;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import org.mapstruct.Mapper;
@@ -39,6 +40,13 @@ public interface UserMapper {
     참고로, qualifiedByName과 @Named에 지정한 문자열은 서로 일치해야 하지만,
     실제 메서드 이름인 resolveOnlineStatus()와는 일치하지 않아도 됩니다.
      */
+
+    @Mapping(source = "user.id", target = "id")
+    @Mapping(source = "user.createdAt", target = "createdAt")
+    @Mapping(source = "user.updatedAt", target = "updatedAt")
+    @Mapping(source = "user.profile.id", target = "profileId")
+    @Mapping(source = "userStatus.online", target = "online")
+    UserResponse toUserResponse(User user, UserStatus userStatus);
 }
 
 /*

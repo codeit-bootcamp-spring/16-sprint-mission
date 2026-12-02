@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.mapper;
 
+/*
 import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.message.MessageDto;
 import com.sprint.mission.discodeit.dto.message.MessageResponse;
@@ -46,46 +47,5 @@ public class MessageMapper {
                 attachments
         );
     }
-
-    /*
-    public PageResponse<MessageDto> toDto(Page<Message> messages) {
-        Page<MessageDto> page = messages.map(this::toDto);
-
-        return new PageResponse<>(
-                page.getContent(),
-                page.getNumber(),
-                page.getSize(),
-                page.hasNext(),
-                page.getTotalElements()
-        );
-    }
-     */
-
-    public MessageResponse toMessageResponse(Message message) {
-        UUID channelId = null;
-        UUID authorId = null;
-        List<UUID> attachmentIds = new ArrayList<>();
-
-        if (message.getChannel() != null) {
-            channelId = message.getChannel().getId();
-        }
-        if (message.getAuthor() != null) {
-            authorId = message.getAuthor().getId();
-        }
-        if (message.getAttachments() != null && !message.getAttachments().isEmpty()) {
-            attachmentIds = message.getAttachments().stream()
-                    .map(BaseEntity::getId)
-                    .toList();
-        }
-
-        return new MessageResponse(
-                message.getId(),
-                message.getCreatedAt(),
-                message.getUpdatedAt(),
-                message.getContent(),
-                channelId,
-                authorId,
-                attachmentIds
-        );
-    }
 }
+ */
