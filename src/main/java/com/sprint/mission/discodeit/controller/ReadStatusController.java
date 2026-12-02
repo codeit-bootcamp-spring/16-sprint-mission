@@ -29,7 +29,6 @@ public class ReadStatusController implements ReadStatusControllerDocs {
 
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<PageResponse<ReadStatusDto>> findAllReadStatusByUserId(@Valid @ModelAttribute ReadStatusFindAllRequest findRequest,
-                                                                                 @ParameterObject
                                                                                  @PageableDefault(
                                                                                          size = 50,
                                                                                          page = 0,
