@@ -2,8 +2,13 @@ package com.sprint.mission.discodeit.mapper;
 
 
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import org.mapstruct.Mapper;
+
+import java.time.Instant;
+import java.util.List;
+
 /*
 MapStructr를 사용해 ChannelMapper를 리팩터링할 때,
 데이터 조회 로직은 서비스 레이어에서 처리하고
@@ -13,7 +18,11 @@ Mapper는 매핑 로직만 담당하도록 하는 것이 좋습니다.
 @Mapper(componentModel = "spring")
 public interface ChannelMapper {
 
-    ChannelDto toDto(Channel channel);
+    ChannelDto toDto(
+            Channel channel,
+            List<UserDto> participants,
+            Instant lastMessageAt
+    );
 }
 //import com.sprint.mission.discodeit.dto.channel.ChannelDto;
 //import com.sprint.mission.discodeit.dto.channel.ChannelResponse;

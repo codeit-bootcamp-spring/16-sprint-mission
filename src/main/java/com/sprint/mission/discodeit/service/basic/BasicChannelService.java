@@ -41,7 +41,7 @@ public class BasicChannelService implements ChannelService {
                 channel,
                 participants,
                 lastMessageAt
-        )
+        );
     }
 
     @Override
@@ -51,7 +51,7 @@ public class BasicChannelService implements ChannelService {
         publicChannel = this.channelRepository.save(publicChannel);
 
         // return this.channelMapper.toDto(publicChannel);
-        this.buildChannelDto(publicChannel);
+        return this.buildChannelDto(publicChannel);
     }
 
     @Override
