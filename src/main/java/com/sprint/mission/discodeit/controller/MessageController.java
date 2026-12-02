@@ -96,7 +96,7 @@ public class MessageController implements MessageApi {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping(params = {"page", "!cursor", "!cursorId"})
+    @GetMapping(params = {"page", "!cursor", "!cursorId", "!cursor[createdAt]", "!cursor[id]"})
     @Override
     public ResponseEntity<OffsetPageResponse<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId,
@@ -111,12 +111,20 @@ public class MessageController implements MessageApi {
             @RequestParam("channelId") UUID channelId,
             @RequestParam(value = "cursor", required = false) Instant cursor,
             @RequestParam(value = "cursorId", required = false) UUID cursorId,
+            @RequestParam(value = "cursor[createdAt]", required = false) Instant frontendCursorCreatedAt,
+            @RequestParam(value = "cursor[id]", required = false) UUID frontendCursorId,
             @RequestParam(value = "size", defaultValue = "50") int size
     ) {
-        if (cursor == null && cursorId != null) {
-            throw new IllegalArgumentException("cursorId를 사용하려면 cursor도 입력해주세요.");
+        boolean hasFrontendCursor = frontendCursorCreatedAt != null || frontendCursorId != null;
+        if (hasFrontendCursor && (cursor != null || cursorId != null)) {
+            throw new IllegalArgumentException("커서 요청 형식은 하나만 사용해주세요.");
         }
-        MessageCursor position = cursor == null ? null : new MessageCursor(cursor, cursorId);
+        Instant createdAt = hasFrontendCursor ? frontendCursorCreatedAt : cursor;
+        UUID id = hasFrontendCursor ? frontendCursorId : cursorId;
+        if (createdAt == null && id != null) {
+            throw new IllegalArgumentException("커서 ID를 사용하려면 작성 시각도 입력해주세요.");
+        }
+        MessageCursor position = createdAt == null ? null : new MessageCursor(createdAt, id);
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId, position, size));
     }
 }

@@ -366,7 +366,24 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.hasNext").value(false));
 
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor[createdAt]", baseTime.plusSeconds(2).toString())
+						.param("cursor[id]", boundaryId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(2)))
+				.andExpect(jsonPath("$.content[0].id").value(nextId))
+				.andExpect(jsonPath("$.content[1].id").value(ids[0].toString()))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()))
+				.andExpect(jsonPath("$.hasNext").value(false));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
 						.param("cursorId", boundaryId))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor[id]", boundaryId))
+				.andExpect(status().isBadRequest());
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.plusSeconds(2).toString())
+						.param("cursor[id]", boundaryId))
 				.andExpect(status().isBadRequest());
 	}
 

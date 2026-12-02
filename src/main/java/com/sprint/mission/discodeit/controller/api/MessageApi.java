@@ -53,7 +53,10 @@ public interface MessageApi {
 
     @Operation(summary = "채널별 메시지 커서 조회")
     @ApiResponse(responseCode = "200", description = "처리 성공", useReturnTypeSchema = true)
-    ResponseEntity<PageResponse<MessageDto>> findAllByCursor(UUID channelId, Instant cursor, UUID cursorId, int size);
+    ResponseEntity<PageResponse<MessageDto>> findAllByCursor(
+            UUID channelId, Instant cursor, UUID cursorId,
+            Instant frontendCursorCreatedAt, UUID frontendCursorId, int size
+    );
 
     @Operation(
             summary = "메시지 생성",
