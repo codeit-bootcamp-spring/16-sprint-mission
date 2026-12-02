@@ -1,24 +1,26 @@
 package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.response.ChannelDto;
+import com.sprint.mission.discodeit.dto.response.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
-import com.sprint.mission.discodeit.entity.ReadStatus;
-import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.repository.ReadStatusRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-@Component
-@RequiredArgsConstructor
-public class ChannelMapper {
-    private final MessageRepository messageRepository;
-    private final ReadStatusRepository readStatusRepository;
-    private final UserMapper userMapper;
+import java.time.Instant;
+import java.util.List;
 
-    public ChannelDto toDto(Channel channel) {
-        return new ChannelDto(channel.getId(), channel.getType(), channel.getName(),
-                channel.getDescription(), readStatusRepository.findAllByChannel_Id(channel.getId())
-                    .stream().map(ReadStatus::getUser).map(userMapper::toDto).toList(),
-                messageRepository.findLastMessageAt(channel.getId()));
-    }
+@Mapper(componentModel = "spring")
+public interface ChannelMapper {
+
+    @Mapping(target = "id", source = "channel.id")
+    @Mapping(target = "type", source = "channel.type")
+    @Mapping(target = "name", source = "channel.name")
+    @Mapping(target = "description", source = "channel.description")
+    @Mapping(target = "participants", source = "participants")
+    @Mapping(target = "lastMessageAt", source = "lastMessageAt")
+    ChannelDto toDto(
+            Channel channel,
+            List<UserDto> participants,
+            Instant lastMessageAt
+    );
 }
