@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.UserApi;
 import com.sprint.mission.discodeit.dto.data.UserDto;
+import com.sprint.mission.discodeit.dto.data.UserStatusDto;
 import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
@@ -27,7 +28,7 @@ public class UserController implements UserApi {
     private final UserStatusService userStatusService;
 
     @Override
-    public ResponseEntity<User> createUser(UserCreateRequest request, MultipartFile profile) {
+    public ResponseEntity<UserDto> createUser(UserCreateRequest request, MultipartFile profile) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(request, profile));
     }
 
@@ -37,7 +38,7 @@ public class UserController implements UserApi {
     }
 
     @Override
-    public ResponseEntity<User> updateUser(UUID userId, UserUpdateRequest request, MultipartFile profile) {
+    public ResponseEntity<UserDto> updateUser(UUID userId, UserUpdateRequest request, MultipartFile profile) {
         return ResponseEntity.ok(userService.update(userId, request, profile));
     }
 
@@ -48,7 +49,7 @@ public class UserController implements UserApi {
     }
 
     @Override
-    public ResponseEntity<UserStatus> updateUserStatusByUserId(UUID userId, UserStatusUpdateRequest request) {
+    public ResponseEntity<UserStatusDto> updateUserStatusByUserId(UUID userId, UserStatusUpdateRequest request) {
         return ResponseEntity.ok(userStatusService.updateByUserId(userId, request));
     }
 }

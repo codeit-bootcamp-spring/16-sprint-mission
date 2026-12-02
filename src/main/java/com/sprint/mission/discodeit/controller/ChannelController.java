@@ -22,12 +22,12 @@ public class ChannelController implements ChannelApi {
     private final ChannelService channelService;
 
     @Override
-    public ResponseEntity<Channel> createPublicChannel(PublicChannelCreateRequest request) {
+    public ResponseEntity<ChannelDto> createPublicChannel(PublicChannelCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(channelService.create(request));
     }
 
     @Override
-    public ResponseEntity<Channel> createPrivateChannel(PrivateChannelCreateRequest request) {
+    public ResponseEntity<ChannelDto> createPrivateChannel(PrivateChannelCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(channelService.create(request));
     }
 
@@ -37,7 +37,7 @@ public class ChannelController implements ChannelApi {
     }
 
     @Override
-    public ResponseEntity<Channel> updateChannel(UUID channelId, PublicChannelUpdateRequest request) {
+    public ResponseEntity<ChannelDto> updateChannel(UUID channelId, PublicChannelUpdateRequest request) {
         return ResponseEntity.ok(channelService.update(channelId, request));
     }
 

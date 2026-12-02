@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.MessageApi;
+import com.sprint.mission.discodeit.dto.data.MessageDto;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.Message;
@@ -22,17 +23,17 @@ public class MessageController implements MessageApi {
     private final MessageService messageService;
 
     @Override
-    public ResponseEntity<Message> createMessage(MessageCreateRequest request, List<MultipartFile> attachments) {
+    public ResponseEntity<MessageDto> createMessage(MessageCreateRequest request, List<MultipartFile> attachments) {
         return ResponseEntity.status(HttpStatus.CREATED).body(messageService.create(request, attachments));
     }
 
     @Override
-    public ResponseEntity<List<Message>> findAllByChannelId(UUID channelId) {
+    public ResponseEntity<List<MessageDto>> findAllByChannelId(UUID channelId) {
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId));
     }
 
     @Override
-    public ResponseEntity<Message> updateMessage(UUID messageId, MessageUpdateRequest request) {
+    public ResponseEntity<MessageDto> updateMessage(UUID messageId, MessageUpdateRequest request) {
         return ResponseEntity.ok(messageService.update(messageId, request));
     }
 
