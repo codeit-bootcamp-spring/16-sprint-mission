@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/auth")
+@RequestMapping("/api/auth")
 public class AuthController implements AuthControllerDocs {
     private final AuthService authService;
 
-    @RequestMapping(value = "/login", method = RequestMethod.POST)
+    @PostMapping("/login")
     public ResponseEntity<UserDto> login(@Valid @RequestBody AuthUserRequest userRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.authService.login(userRequest));
     }

@@ -24,11 +24,11 @@ import java.util.UUID;
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/messages")
+@RequestMapping("/api/messages")
 public class MessageController implements MessageControllerDocs {
     private final MessageService messageService;
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessageFindAllRequest pageRequest,
                                                                                       @PageableDefault(
                                                                                               size = 50,
@@ -39,21 +39,19 @@ public class MessageController implements MessageControllerDocs {
         return ResponseEntity.status(HttpStatus.OK).body(this.messageService.findMessagesByChannelIdWithCursor(pageRequest, pageable));
     }
 
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<MessageDto> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
                                                     @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.messageService.create(createRequest, attachments));
     }
 
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.PATCH)
+    @PatchMapping("/{messageId}")
     public ResponseEntity<MessageDto> updateMessage(@NotNull @PathVariable UUID messageId,
                                                     @RequestBody MessageUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.messageService.update(messageId, updateRequest));
     }
 
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{messageId}")
     public ResponseEntity<Void> deleteMessage(@NotNull @PathVariable UUID messageId) {
         this.messageService.delete(messageId);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

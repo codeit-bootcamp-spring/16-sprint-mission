@@ -32,7 +32,7 @@ public interface ChannelControllerDocs {
                     description = "공개 채널이 성공적으로 생성됨"
             )
     })
-    @RequestMapping(value = "/public", method = RequestMethod.POST)
+    @PostMapping("/public")
     ResponseEntity<ChannelDto> createPublicChannel(@Valid @RequestBody PublicChannelCreateRequest createRequest);
 
     @Operation(summary = "비공개 채널 생성")
@@ -42,7 +42,7 @@ public interface ChannelControllerDocs {
                     description = "비공개 채널이 성공적으로 생성됨"
             )
     )
-    @RequestMapping(value = "/private", method = RequestMethod.POST)
+    @PostMapping("/private")
     ResponseEntity<ChannelDto> createPrivateChannel(@Valid @RequestBody PrivateChannelCreateRequest createRequest);
 
     @Operation(summary = "공개 채널 정보 수정")
@@ -66,7 +66,7 @@ public interface ChannelControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{channelId}", method = RequestMethod.PATCH)
+    @PatchMapping("/{channelId}")
     ResponseEntity<ChannelDto> updatePublicChannel(@Parameter(description = "수정할 공개 채널 ID") @NotNull @PathVariable UUID channelId,
                                                    @RequestBody PublicChannelUpdateRequest updateRequest);
 
@@ -78,7 +78,7 @@ public interface ChannelControllerDocs {
             )
     })
     @PageableAsQueryParam
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     ResponseEntity<PageResponse<ChannelDto>> findAllChannels(@Valid @ModelAttribute FindAllChannelsRequest findRequest,
                                                              @ParameterObject
                                                              @PageableDefault(
@@ -99,6 +99,6 @@ public interface ChannelControllerDocs {
                     description = "삭제할 채널을 찾을 수 없음"
             )
     })
-    @RequestMapping(value = "/{channelId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{channelId}")
     ResponseEntity<Void> deleteChannel(@Parameter(description = "삭제할 채널 ID") @NotNull @PathVariable UUID channelId);
 }

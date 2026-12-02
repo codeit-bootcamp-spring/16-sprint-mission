@@ -23,11 +23,11 @@ import java.util.UUID;
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/readStatuses")
+@RequestMapping("/api/readStatuses")
 public class ReadStatusController implements ReadStatusControllerDocs {
     private final ReadStatusService readStatusService;
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<PageResponse<ReadStatusDto>> findAllReadStatusByUserId(@Valid @ModelAttribute ReadStatusFindAllRequest findRequest,
                                                                                  @PageableDefault(
                                                                                          size = 50,
@@ -38,12 +38,12 @@ public class ReadStatusController implements ReadStatusControllerDocs {
         return ResponseEntity.status(HttpStatus.OK).body(this.readStatusService.findAllByUserId(findRequest, pageable));
     }
 
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     public ResponseEntity<ReadStatusDto> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.readStatusService.create(createRequest));
     }
 
-    @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
+    @PatchMapping("/{readStatusId}")
     public ResponseEntity<ReadStatusDto> updateReadStatus(@NotNull @PathVariable UUID readStatusId,
                                                           @Valid @RequestBody ReadStatusUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.readStatusService.update(readStatusId, updateRequest));

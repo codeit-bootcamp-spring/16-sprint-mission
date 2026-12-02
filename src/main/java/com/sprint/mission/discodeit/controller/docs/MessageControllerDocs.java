@@ -38,7 +38,7 @@ public interface MessageControllerDocs {
             )
     })
     @PageableAsQueryParam
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessageFindAllRequest pageRequest,
                                                                                @ParameterObject
                                                                                @PageableDefault(
@@ -63,9 +63,7 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<MessageDto> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
                                              @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
                                              @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest);
@@ -84,7 +82,7 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.PATCH)
+    @PatchMapping("/{messageId}")
     ResponseEntity<MessageDto> updateMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId,
                                              @RequestBody MessageUpdateRequest updateRequest);
 
@@ -102,6 +100,6 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{messageId}")
     ResponseEntity<Void> deleteMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId);
 }

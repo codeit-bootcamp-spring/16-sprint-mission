@@ -34,7 +34,7 @@ public interface ReadStatusControllerDocs {
                     description = "사용자의 메세지 읽음 상태 조회 성공"
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     ResponseEntity<PageResponse<ReadStatusDto>> findAllReadStatusByUserId(@Valid @ModelAttribute ReadStatusFindAllRequest findRequest,
                                                                           @ParameterObject
                                                                           @PageableDefault(
@@ -65,7 +65,7 @@ public interface ReadStatusControllerDocs {
                     ))
             )
     })
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     ResponseEntity<ReadStatusDto> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest);
 
     @Operation(summary = "메세지 읽음 상태 수정")
@@ -82,7 +82,7 @@ public interface ReadStatusControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
+    @PatchMapping("/{readStatusId}")
     ResponseEntity<ReadStatusDto> updateReadStatus(@Parameter(description = "메세지 읽음 상태 ID") @NotNull @PathVariable UUID readStatusId,
                                                    @Valid @RequestBody ReadStatusUpdateRequest updateRequest);
 }

@@ -38,7 +38,7 @@ public interface UserControllerDocs {
                     description = "조회 성공"
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     ResponseEntity<PageResponse<UserDto>> findAllUser(
             @Parameter(
                     description = "페이징 커서 정보",
@@ -68,9 +68,7 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<UserDto> createUser(
             @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
             @Valid
@@ -98,10 +96,7 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<UserDto> updateUser(@Parameter(description = "사용자 ID") @NotNull @PathVariable UUID userId,
                                        @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
                                        @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
@@ -128,9 +123,7 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            value = "/{userId}/userStatus",
-            method = RequestMethod.PATCH)
+    @PatchMapping("/{userId}/userStatus")
     ResponseEntity<UserStatusDto> updateUserStatus(@Parameter(description = "상태를 변경할 사용자 ID") @NotNull @PathVariable UUID userId,
                                                    @Valid @RequestBody UserStatusUpdateRequest updateRequest);
 
@@ -148,6 +141,6 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{userId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{userId}")
     ResponseEntity<Void> deleteUser(@Parameter(description = "삭제할 사용자 ID") @NotNull @PathVariable UUID userId);
 }

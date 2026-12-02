@@ -17,22 +17,22 @@ import java.util.UUID;
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/binaryContents")
+@RequestMapping("/api/binaryContents")
 public class BinaryContentController implements BinaryContentControllerDocs {
     private final BinaryContentService binaryContentService;
     private final BinaryContentStorage storage;
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ResponseEntity<List<BinaryContentDto>> findAllFilesByIds(@RequestParam("binaryContentIds") @NotNull List<@NotNull UUID> binaryContentIds) {
         return ResponseEntity.status(HttpStatus.OK).body(this.binaryContentService.findAllByIdIn(binaryContentIds));
     }
 
-    @RequestMapping(value = "/{binaryContentId}", method = RequestMethod.GET)
+    @GetMapping("/{binaryContentId}")
     public ResponseEntity<BinaryContentDto> findById(@NotNull @PathVariable UUID binaryContentId) {
         return ResponseEntity.status(HttpStatus.OK).body(this.binaryContentService.findById(binaryContentId));
     }
 
-    @RequestMapping(value = "/{binaryContentId}/download", method = RequestMethod.GET)
+    @GetMapping("/{binaryContentId}/download")
     public ResponseEntity<?> download(@NotNull @PathVariable UUID binaryContentId) {
         return this.storage.download(this.binaryContentService.findById(binaryContentId));
     }
