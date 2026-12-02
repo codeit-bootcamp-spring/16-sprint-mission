@@ -29,6 +29,21 @@ public class BasicChannelService implements ChannelService {
     private final ChannelMapper channelMapper;
     private final UserMapper userMapper;
 
+    private ChannelDto buildChannelDto(Channel channel) {
+        List<UserDto> participants = this.readStatusRepository
+                .findAllByChannelId(channel.getId()).stream()
+                .map(readStatus -> this.userMapper.toDto(readStatus.getUser()))
+                .toList();
+
+        Instant lastMessageAt = this.findLastMessageAt(channel.getId());
+
+        return this.channelMapper.toDto(
+                channel,
+                participants,
+                lastMessageAt
+        )
+    }
+
     @Override
     @Transactional
     public ChannelDto createPublicChannel(PublicChannelCreateRequest request) {
