@@ -1,14 +1,19 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.user.*;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,7 +29,8 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final UserStatusRepository userStatusRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final UserMapper mapper;
+    private final UserMapper userMapper;
+    private final PageableMapper pageableMapper;
 
     @Override
     public UserDto create(UserCreateRequest createRequest, MultipartFile profileImage) {
@@ -50,7 +56,7 @@ public class BasicUserService implements UserService {
         UserStatus userStatus = new UserStatus(user, Instant.now());
         this.userStatusRepository.save(userStatus);
 
-        return mapper.toDto(user);
+        return userMapper.toDto(user);
     }
 
     @Override
@@ -58,16 +64,15 @@ public class BasicUserService implements UserService {
     public UserDto findById(UUID id) {
         User user = this.userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("사용자가 존재하지 않습니다."));
-        return mapper.toDto(user);
+        return userMapper.toDto(user);
     }
 
     @Transactional(readOnly = true)
     @Override
-    public List<UserDto> findAll() {
-        return this.userRepository.findAll()
-                .stream()
-                .map(mapper::toDto)
-                .toList();
+    public PageResponse<UserDto> findAll(Instant requestCursor, Pageable pageable) {
+        Instant cursor = requestCursor != null ? requestCursor : Instant.now();
+        Slice<User> slice = this.userRepository.findAllByCreatedAtLessThanOrderByCreatedAtDesc(cursor, pageable);
+        return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, userMapper::toDto);
     }
 
     @Override
@@ -93,7 +98,7 @@ public class BasicUserService implements UserService {
             BinaryContent binaryContent = this.binaryContentService.createEntity(profileImage);
             user.setProfile(binaryContent);
         }
-        return mapper.toDto(user);
+        return userMapper.toDto(user);
     }
 
     @Override
