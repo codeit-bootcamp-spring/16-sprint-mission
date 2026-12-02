@@ -1,21 +1,32 @@
 package com.sprint.mission.discodeit.entity;
 
 
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
 
 import java.time.Instant;
 import java.util.UUID;
 
-
+@Table(name = "users")
+@Entity
 @Getter
 public class User extends BaseUpdatableEntity {
 
+    @Column(nullable = false, unique = true, length = 50)
     private String username;
+
+    @Column(nullable = false, length = 60)
     private String password;
+
+    @Column(nullable = false, unique = true, length = 100)
     private String email;
+
+    @OneToOne
+    @JoinColumn(name = "profile_id", unique = true)
     private BinaryContent profile;
+
+    @OneToOne(mappedBy = "user")
     private UserStatus status;
 
 
@@ -24,6 +35,8 @@ public class User extends BaseUpdatableEntity {
         return this.status;
     }
 
+    protected User() {
+    }
     public User(String username, String password, String email) {
 
         this.username = username;

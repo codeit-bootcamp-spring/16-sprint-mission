@@ -1,30 +1,39 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
-
+@Entity
+@Table(name = "binary_contents")
 @Getter
-public final class BinaryContent extends BaseEntity {
+public class BinaryContent extends BaseEntity {
 
-    private final String fileName;
-    private final String contentType;
-    private final byte[] bytes;
+    @Column(name = "file_name", nullable = false, length = 255)
+    private String fileName;
 
-    public BinaryContent(String fileName, String contentType, byte[] bytes) {
+    @Column(nullable = false)
+    private long size;
 
-        this.fileName = fileName;
-        this.contentType = contentType;
-        this.bytes = (bytes == null) ? new byte[0] : bytes.clone();
+    @Column(name = "content_type", nullable = false, length = 100)
+    private String contentType;
+
+    @Column(nullable = false, columnDefinition = "bytea")
+    private byte[] bytes;
+
+    protected BinaryContent() {
     }
 
-    //얘는  Lombok한테 시키면  배열 그대로 반환해서 따로 만듬
+    public BinaryContent(String fileName, String contentType, byte[] bytes) {
+        this.fileName = fileName;
+        this.contentType = contentType;
+        this.bytes = bytes == null ? new byte[0] : bytes.clone();
+        this.size = this.bytes.length;
+    }
+
     public byte[] getBytes() {
         return this.bytes.clone();
     }
-
-    public long getSize() {
-        return bytes.length;
-    }
-
 }
