@@ -19,6 +19,8 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     Slice<Message> findByChannel_Id(UUID channelId, Pageable pageable);
 
+    Slice<Message> findByChannel_IdAndCreatedAtLessThan(UUID channelId, Instant createdAt, Pageable pageable);
+
     @Query(value = """
             select m.* from messages m
             where m.channel_id = :channelId

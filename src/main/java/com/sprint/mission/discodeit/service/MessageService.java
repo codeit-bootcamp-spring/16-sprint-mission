@@ -16,7 +16,7 @@ public interface MessageService {
 
     OffsetPageResponse<MessageDto> findAllByChannelId(UUID channelId, int page);
 
-    PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor);
+    PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor, int size);
 
     MessageDto update(MessageUpdateRequest request);
 

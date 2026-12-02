@@ -110,12 +110,22 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor) {
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor, int size) {
+        if (size < 1) {
+            throw new IllegalArgumentException("size는 1 이상이어야 합니다.");
+        }
         validateChannelExists(channelId);
-        Slice<Message> slice = cursor == null
-                ? messageRepository.findByChannel_Id(channelId, PageRequest.of(0, MESSAGE_PAGE_SIZE, NEWEST_FIRST))
-                : messageRepository.findBeforeCursor(
-                        channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, MESSAGE_PAGE_SIZE));
+
+        var newest = PageRequest.of(0, size, NEWEST_FIRST);
+        Slice<Message> slice;
+        if (cursor == null) {
+            slice = messageRepository.findByChannel_Id(channelId, newest);
+        } else if (cursor.id() == null) {
+            slice = messageRepository.findByChannel_IdAndCreatedAtLessThan(channelId, cursor.createdAt(), newest);
+        } else {
+            slice = messageRepository.findBeforeCursor(
+                    channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, size));
+        }
 
         return pageResponseMapper.fromSlice(toDtoSlice(slice),
                 last -> new MessageCursor(last.createdAt(), last.id()));

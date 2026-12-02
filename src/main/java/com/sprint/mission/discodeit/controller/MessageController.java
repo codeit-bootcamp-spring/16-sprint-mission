@@ -11,7 +11,6 @@ import com.sprint.mission.discodeit.controller.api.MessageApi;
 import com.sprint.mission.discodeit.dto.MessageCursor;
 import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
-import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.Part;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -98,7 +96,7 @@ public class MessageController implements MessageApi {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping(params = {"page", "pagination!=cursor"})
+    @GetMapping(params = {"page", "!cursor", "!cursorId"})
     @Override
     public ResponseEntity<OffsetPageResponse<MessageDto>> findAllByChannelId(
             @RequestParam("channelId") UUID channelId,
@@ -108,26 +106,17 @@ public class MessageController implements MessageApi {
     }
 
     @Override
-    @GetMapping(params = "pagination=cursor")
+    @GetMapping
     public ResponseEntity<PageResponse<MessageDto>> findAllByCursor(
             @RequestParam("channelId") UUID channelId,
-            @RequestParam(value = "cursorCreatedAt", required = false) Instant cursorCreatedAt,
-            @RequestParam(value = "cursorId", required = false) UUID cursorId
+            @RequestParam(value = "cursor", required = false) Instant cursor,
+            @RequestParam(value = "cursorId", required = false) UUID cursorId,
+            @RequestParam(value = "size", defaultValue = "50") int size
     ) {
-        if ((cursorCreatedAt == null) != (cursorId == null)) {
-            throw new IllegalArgumentException("cursorCreatedAt과 cursorId를 함께 입력해주세요.");
+        if (cursor == null && cursorId != null) {
+            throw new IllegalArgumentException("cursorId를 사용하려면 cursor도 입력해주세요.");
         }
-        MessageCursor cursor = cursorCreatedAt == null ? null : new MessageCursor(cursorCreatedAt, cursorId);
-        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, cursor));
-    }
-
-    @Hidden
-    @GetMapping(params = {"!page", "pagination!=cursor"})
-    public ResponseEntity<List<MessageDto>> findRecentMessages(
-            @RequestParam("channelId") UUID channelId
-    ) {
-        List<MessageDto> messages = new ArrayList<>(messageService.findAllByChannelId(channelId, 0).content());
-        Collections.reverse(messages);
-        return ResponseEntity.ok(messages);
+        MessageCursor position = cursor == null ? null : new MessageCursor(cursor, cursorId);
+        return ResponseEntity.ok(messageService.findAllByChannelId(channelId, position, size));
     }
 }
