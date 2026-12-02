@@ -23,12 +23,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -59,21 +60,23 @@ public class BasicChannelService implements ChannelService {
             throw new IllegalArgumentException("비공개 채널에는 참여자가 필요합니다.");
         }
 
-        List<User> participants = new ArrayList<>();
-        for (UUID userId : new LinkedHashSet<>(request.participantUserIds())) {
-            if (userId == null) {
-                throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
+        List<UUID> participantIds = new LinkedHashSet<>(request.participantUserIds()).stream().toList();
+        if (participantIds.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
+        }
+        Map<UUID, User> participants = userRepository.findAllById(participantIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        for (UUID participantId : participantIds) {
+            if (!participants.containsKey(participantId)) {
+                throw new IllegalArgumentException("참여자를 찾을 수 없습니다: " + participantId);
             }
-            participants.add(userRepository.findById(userId)
-                    .orElseThrow(() -> new IllegalArgumentException("참여자를 찾을 수 없습니다: " + userId)));
         }
 
         Channel channel = channelRepository.save(new Channel(ChannelType.PRIVATE, null, null));
         Instant createdAt = Instant.now();
-        for (User participant : participants) {
-            readStatusRepository.save(new ReadStatus(participant, channel, createdAt));
+        for (UUID participantId : participantIds) {
+            readStatusRepository.save(new ReadStatus(participants.get(participantId), channel, createdAt));
         }
-        List<UUID> participantIds = participants.stream().map(User::getId).toList();
         return channelMapper.toDto(channel, null, participantIds, userDtoReader.findByIds(participantIds));
     }
 

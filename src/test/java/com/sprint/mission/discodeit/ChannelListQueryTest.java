@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.User;
@@ -30,6 +31,22 @@ class ChannelListQueryTest {
     private final UserDtoReader userDtoReader = new UserDtoReader(users, new UserMapperImpl(new BinaryContentMapperImpl()));
     private final BasicChannelService service = new BasicChannelService(channels, statuses, messages,
             users, mock(MessageService.class), userDtoReader, new ChannelMapperImpl());
+
+    @Test
+    void privateChannelCreationLooksUpDistinctParticipantsInOneCall() {
+        var user = new User("reader", "reader@example.com", "password");
+        UUID missing = UUID.randomUUID();
+        var ids = List.of(user.getId(), missing);
+        when(users.findAllById(ids)).thenReturn(List.of(user));
+
+        var request = new PrivateChannelCreateRequest(List.of(user.getId(), missing, user.getId()));
+        var error = assertThrows(IllegalArgumentException.class, () -> service.createPrivate(request));
+
+        assertTrue(error.getMessage().contains(missing.toString()));
+        verify(users).findAllById(ids);
+        verifyNoMoreInteractions(users);
+        verifyNoInteractions(channels, statuses);
+    }
 
     @Test
     void batchesLatestTimesAndParticipantsForVisibleChannels() {
