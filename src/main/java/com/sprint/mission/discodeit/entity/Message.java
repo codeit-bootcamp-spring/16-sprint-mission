@@ -39,11 +39,11 @@ public class Message extends BaseUpdatableEntity {
   )
   private List<BinaryContent> attachments = new ArrayList<>();
 
-  public Message(List<BinaryContent> attachments, User author, Channel channel, String content) {
-    this.attachments = attachments;
-    this.author = author;
-    this.channel = channel;
+  public Message(String content, Channel channel, User author, List<BinaryContent> attachments) {
     this.content = content;
+    this.channel = channel;
+    this.author = author;
+    this.attachments = attachments;
   }
 
   public void update(String newContent) {
