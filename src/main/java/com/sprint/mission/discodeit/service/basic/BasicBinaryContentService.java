@@ -6,6 +6,8 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,19 +21,23 @@ public class BasicBinaryContentService implements BinaryContentService {
 
   private final BinaryContentRepository binaryContentRepository;
   private final BinaryContentMapper binaryContentMapper;
+  private final BinaryContentStorage binaryContentStorage;
 
   @Override
   public BinaryContent create(BinaryContentCreateRequest request) {
-    String fileName = request.fileName();
-    byte[] bytes = request.bytes();
-    String contentType = request.contentType();
+    byte[] bytes = request.bytes(); // 배열로 되어있는 byte
+
     BinaryContent binaryContent = new BinaryContent(
-        fileName,
+        request.fileName(),
         (long) bytes.length,
-        contentType,
-        bytes
+        request.contentType()
     );
-    return binaryContentRepository.save(binaryContent);
+
+    // 파일명, 크기, 타입 저장
+    BinaryContent savedContent = binaryContentRepository.save(binaryContent);
+    // 저장한 파일명과 동일한 UUID로 실제 데이터 저장
+    binaryContentStorage.put(savedContent.getId(), bytes);
+    return savedContent;
   }
 
   @Override

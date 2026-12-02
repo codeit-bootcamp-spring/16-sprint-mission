@@ -19,3 +19,11 @@ spring:
     properties:
       hibernate:
         format_sql: true # SQL문 정렬
+
+## discodeit.storage.local.root-path 설정값을 정의하고, 이 값을 통해 주입합니다.
+discodeit:
+  storage:
+    type: local
+    local:
+      # C:\dev\16-sprint-mission-6-base\discodeit\storage
+      root-path: discodeit/storage # 여기 값이 Path 객체로 변환 후 root에 들어감
