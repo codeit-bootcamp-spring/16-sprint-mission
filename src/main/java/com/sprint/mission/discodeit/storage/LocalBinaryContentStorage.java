@@ -6,15 +6,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.NoSuchElementException;
@@ -70,11 +68,16 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     @Override
     public ResponseEntity<Resource> download(BinaryContentDto dto) {
         InputStreamResource resource = new InputStreamResource(this.get(dto.id()));
+        MediaType mediaType = MediaType.parseMediaType(dto.contentType());
+        String disposition = ContentDisposition.attachment()
+                .filename(dto.fileName(), StandardCharsets.UTF_8)
+                .build()
+                .toString();
 
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .contentType(MediaType.parseMediaType(dto.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION)
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
                 .contentLength(dto.size())
                 .body(resource);
     }
