@@ -43,6 +43,42 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {
+            "channel",
+            "author",
+            "author.profile",
+            "author.userStatus"
+    })
+    @Query("""
+    /* 특정 채널에서 이전에 조회한 마지막 메시지보다, 더 오래된 메시지를 조회합니다. */
+    SELECT m
+    FROM messages m
+    WHERE m.channel.id = :channelId
+      AND (
+          m.createdAt < :cursor
+          /* createdAt + id 로 복합 커서를 사용합니다 */
+          /* 현재 커서가 메시지의 생성 시각과 같다면, 
+          메시지의 ID가 현재 커서의 ID 보다 적은 것 까지 불러옵니다 */
+          /* 동일한 시각에 생성된 메시지를 처리하기 위함입니다 */
+          /* UUID도 정렬이 가능합니다. 
+            메시지의 생성 시각이 동일할 때, 가져올 메시지를 구분할 수 있습니다
+            메시지 ID (UUID)	                        createdAt
+            c1230000-0000-4000-8000-000000000000	09:04:00
+            b1230000-0000-4000-8000-000000000000	09:04:00
+            a1230000-0000-4000-8000-000000000000	09:04:00
+           */
+          OR (m.createdAt = :cursor AND m.id < :cursorId)
+      )
+    ORDER BY m.createdAt DESC, m.id DESC
+    """)
+    Slice<Message> findAllByChannelIdBeforeCursor(
+            @Param("channelId") UUID channelId,
+            @Param("cursor") Instant cursor,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
+    );
+
+
     // attachments는 별도로 조회, 메시지 하나에 여러 첨부파일이 존재하기때문에 별로도 로딩
     @EntityGraph(attributePaths = {"attachments"})
     List<Message> findAllByIdIn(Collection<UUID> messageIds);
