@@ -341,6 +341,9 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.content[0].id").value(ids[1].toString()))
 				.andExpect(jsonPath("$.nextCursor").value(nullValue()));
 
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("size", "51"))
+				.andExpect(status().isBadRequest());
+
 		// Put a timestamp tie exactly across the cursor boundary.
 		jdbc.update("update messages set created_at = ? where id = ?", baseTime.plusSeconds(2), ids[1]);
 		String boundaryId = java.util.stream.Stream.of(ids[1], ids[2]).map(UUID::toString)

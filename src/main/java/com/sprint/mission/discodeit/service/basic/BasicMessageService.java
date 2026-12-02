@@ -111,8 +111,8 @@ public class BasicMessageService implements MessageService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor, int size) {
-        if (size < 1) {
-            throw new IllegalArgumentException("size는 1 이상이어야 합니다.");
+        if (size < 1 || size > MESSAGE_PAGE_SIZE) {
+            throw new IllegalArgumentException("size는 1 이상 50 이하여야 합니다.");
         }
         validateChannelExists(channelId);
 
