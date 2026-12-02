@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusCreateRequest;
@@ -57,7 +58,7 @@ public class BasicReadStatusService implements ReadStatusService {
         readStatusRepository.findByUser_IdAndChannel_Id(
                 user.getId(), channel.getId()
         ).ifPresent(readStatus -> {
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "이미 존재하는 읽음 상태입니다.");
         });
 

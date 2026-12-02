@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
@@ -50,7 +51,7 @@ public class BasicChannelService implements ChannelService {
         if (channelRepository.existsByTypeAndName(
                 ChannelType.PUBLIC, request.name())) {
 
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "중복된 채널 이름입니다.");
         }
 
@@ -181,7 +182,7 @@ public class BasicChannelService implements ChannelService {
                 newChannelName,
                 channelId)) {
 
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "중복된 채널 이름입니다.");
         }
 

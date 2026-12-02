@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
 import com.sprint.mission.discodeit.exceptions.FileProcessingException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
@@ -48,12 +49,12 @@ public class BasicUserService implements UserService {
 
         // 1. 사용자 이름 중복 검사
         if (userRepository.existsByUsername(request.username())) {
-            throw new IllegalArgumentException("중복된 이름입니다.");
+            throw new DuplicateResourceException("중복된 이름입니다.");
         }
 
         // 2. 이메일 중복 검사
         if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("중복된 이메일입니다.");
+            throw new DuplicateResourceException("중복된 이메일입니다.");
         }
 
         // 3. 프로필 이미지가 전달된 경우
@@ -167,12 +168,12 @@ public class BasicUserService implements UserService {
 
         // 2. 사용자 이름 중복 검사 (본인 제외)
         if (userRepository.existsByUsernameAndIdNot(username, userId)) {
-            throw new IllegalArgumentException("중복된 사용자 이름입니다.");
+            throw new DuplicateResourceException("중복된 사용자 이름입니다.");
         }
 
         // 3. 이메일 중복 검사 (본인 제외)
         if (userRepository.existsByEmailAndIdNot(email, userId)) {
-            throw new IllegalArgumentException("중복된 이메일입니다.");
+            throw new DuplicateResourceException("중복된 이메일입니다.");
         }
 
         // 새 비밀번호가 전달된 경우 암호화하고,
