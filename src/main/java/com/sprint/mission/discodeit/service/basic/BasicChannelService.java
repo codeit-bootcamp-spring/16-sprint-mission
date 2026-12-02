@@ -5,6 +5,8 @@ import com.sprint.mission.discodeit.dto.request.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +22,8 @@ public class BasicChannelService implements ChannelService {
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
     private final MessageRepository messageRepository;
-    private final UserRepository userRepository;
+    private final ChannelMapper channelMapper;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
@@ -57,10 +60,16 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public ChannelDto find(UUID channelId) {
-        return channelRepository.findById(channelId)
-                .map(this::toDto)
-                .orElseThrow(() -> new NoSuchElementException("Channel with id " + channelId + " not found"));
+        Channel channel = channelRepository.findById(channelId)
+                .orElseThrow(() -> new NoSuchElementException("Channel not found"));
+
+
+        List<Message> messages = messageRepository.findAllByChannelId(channel.getId());
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelId(channel.getId());
+
+        return channelMapper.toDtoWithEntities(channel, messages, readStatuses, userMapper);
     }
+}
 
     @Override
     public List<ChannelDto> findAllByUserId(UUID userId) {
