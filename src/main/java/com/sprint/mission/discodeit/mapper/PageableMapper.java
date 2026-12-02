@@ -14,12 +14,13 @@ public interface PageableMapper {
                 .stream()
                 .map(converter)
                 .toList();
-    
+
         return new PageResponse<>(
                 content,
                 nextCursor,
                 slice.getSize(),
-                slice.hasNext()
+                slice.hasNext(),
+                null
         );
     }
 }

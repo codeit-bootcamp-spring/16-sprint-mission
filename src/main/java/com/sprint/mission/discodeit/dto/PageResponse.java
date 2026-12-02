@@ -6,6 +6,7 @@ public record PageResponse<T>(
         List<T> content,
         Object nextCursor,
         int size,
-        boolean hasNext
+        boolean hasNext,
+        Long totalElements
 ) {
 }
