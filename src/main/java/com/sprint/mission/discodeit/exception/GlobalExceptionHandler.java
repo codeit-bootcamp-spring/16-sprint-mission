@@ -24,11 +24,6 @@ public class GlobalExceptionHandler {
     return toResponse(HttpStatus.BAD_REQUEST, "INVALID_INPUT", e);
   }
 
-  @ExceptionHandler(AlreadyJoinedChannelException.class)
-  public ResponseEntity<ErrorResponse> handleAlreadyJoinedChannel(AlreadyJoinedChannelException e) {
-    return toResponse(HttpStatus.CONFLICT, "ALREADY_JOINED_CHANNEL", e);
-  }
-
   @ExceptionHandler(UserNotFoundException.class)
   public ResponseEntity<ErrorResponse> handleUserNotFound(UserNotFoundException e) {
     return toResponse(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", e);
@@ -53,12 +48,6 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponse> handlePrivateChannelUpdateNotAllowed(
       PrivateChannelUpdateNotAllowedException e) {
     return toResponse(HttpStatus.BAD_REQUEST, "PRIVATE_CHANNEL_UPDATE_NOT_ALLOWED", e);
-  }
-
-  @ExceptionHandler(PrivateChannelJoinNotAllowedException.class)
-  public ResponseEntity<ErrorResponse> handlePrivateChannelJoinNotAllowed(
-      PrivateChannelJoinNotAllowedException e) {
-    return toResponse(HttpStatus.BAD_REQUEST, "PRIVATE_CHANNEL_JOIN_NOT_ALLOWED", e);
   }
 
   @ExceptionHandler(MessageNotFoundException.class)
