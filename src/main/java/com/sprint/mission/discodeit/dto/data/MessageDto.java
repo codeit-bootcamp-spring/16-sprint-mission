@@ -13,6 +13,6 @@ public record MessageDto(
         String content,
         UUID channelId,
         UserDto author,
-        List<BinaryContent> attachments
+        List<BinaryContentDto> attachments
 ) {
 }

@@ -34,7 +34,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public Channel create(PrivateChannelCreateRequest request) {
+    public ChannelDto create(PrivateChannelCreateRequest request) {
         List<UUID> participantIds = request.participantIds();
         if (participantIds == null || participantIds.isEmpty()) {
             throw new IllegalArgumentException("비공개 채널을 생성하려면 최소 1명 이상의 참여자가 지정되어야 합니다.");

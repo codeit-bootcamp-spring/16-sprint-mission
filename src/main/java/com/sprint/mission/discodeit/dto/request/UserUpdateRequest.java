@@ -1,4 +1,3 @@
-/*
 package com.sprint.mission.discodeit.dto.request;
 
 public record UserUpdateRequest(
@@ -7,4 +6,3 @@ public record UserUpdateRequest(
         String newPassword
 ) {
 }
-*/

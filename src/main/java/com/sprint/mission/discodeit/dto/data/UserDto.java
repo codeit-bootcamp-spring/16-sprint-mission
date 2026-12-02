@@ -9,7 +9,7 @@ public record UserDto(
         UUID id,
         String username,
         String email,
-        BinaryContent profile,
+        BinaryContentDto profile,
         Boolean online
 ) {
 }
