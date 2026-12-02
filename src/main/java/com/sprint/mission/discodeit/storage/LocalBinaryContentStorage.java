@@ -68,7 +68,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     }
 
     @Override
-    public ResponseEntity<?> download(BinaryContentDto.Response binaryContent) {
+    public ResponseEntity<Resource> download(BinaryContentDto.Response binaryContent) {
         InputStreamResource resource = new InputStreamResource(get(binaryContent.getId()));
 
         ResponseEntity.BodyBuilder response = ResponseEntity.ok()
