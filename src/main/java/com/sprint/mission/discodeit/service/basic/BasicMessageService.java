@@ -4,12 +4,14 @@ import com.sprint.mission.discodeit.dto.data.MessageDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.Base;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -17,6 +19,10 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -37,6 +43,7 @@ public class BasicMessageService implements MessageService {
   private final MessageMapper messageMapper;
   //
   private final BinaryContentStorage binaryContentStorage;
+  private final PageResponseMapper pageResponseMapper;
 
   @Override
   public MessageDto create(MessageCreateRequest messageCreateRequest,
@@ -108,5 +115,17 @@ public class BasicMessageService implements MessageService {
             .forEach(binaryContentRepository::deleteById);
 
     messageRepository.deleteById(messageId);
+  }
+
+  @Override
+  public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
+    Pageable pageable = PageRequest.of(
+            page, 50, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+
+    Slice<MessageDto> messages = messageRepository
+            .findAllByChannelId(channelId, pageable)
+            .map(messageMapper::toDto);
+
+    return pageResponseMapper.fromSlice(messages);
   }
 }

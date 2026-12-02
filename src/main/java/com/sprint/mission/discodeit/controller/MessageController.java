@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.data.MessageDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
@@ -77,5 +78,13 @@ public class MessageController implements MessageApi {
     return ResponseEntity
         .status(HttpStatus.OK)
         .body(messages);
+  }
+
+  @GetMapping
+  public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
+          @RequestParam("channelId") UUID channelId,
+          @RequestParam(name = "page", defaultValue = "0") int page
+  ) {
+    return ResponseEntity.ok(messageService.findAllByChannelId(channelId, page));
   }
 }
