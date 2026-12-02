@@ -89,3 +89,7 @@ CREATE TABLE read_statuses
         ON DELETE CASCADE,
     last_read_at TIMESTAMPTZ NOT NULL
 );
+
+-- 복합 인덱스 추가
+CREATE INDEX idx_messages_channel_created_at_id
+    ON messages (channel_id, created_at DESC, id DESC);
