@@ -2,13 +2,13 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageDto;
-import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +25,7 @@ public class BasicMessageService implements MessageService {
     private final MessageRepository messageRepository;
     private final ChannelRepository channelRepository;
     private final UserRepository userRepository;
+    private final BinaryContentService binaryContentService;
 
     @Override
     @Transactional
@@ -43,7 +44,7 @@ public class BasicMessageService implements MessageService {
         Optional.ofNullable(attachments)
                 .orElse(List.of())
                 .stream()
-                .map(this::createBinaryContent)
+                .map(binaryContentService::create)
                 .forEach(message.getAttachments()::add);
 
         return messageRepository.save(message);
@@ -78,10 +79,5 @@ public class BasicMessageService implements MessageService {
     public void delete(UUID messageId) {
         // 첨부파일은 orphanRemoval로 함께 삭제됨
         messageRepository.delete(find(messageId));
-    }
-
-    private BinaryContent createBinaryContent(BinaryContentDto.Request request) {
-        return new BinaryContent(request.getFilename(),
-                request.getSize(), request.getContentType(), request.getBytes());
     }
 }

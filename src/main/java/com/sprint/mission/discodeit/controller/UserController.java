@@ -4,10 +4,8 @@ import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.ErrorResponse;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
-import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.service.UserService;
@@ -38,7 +36,6 @@ public class UserController {
     private final UserStatusService userStatusService;
     private final UserMapper userMapper;
     private final UserStatusMapper userStatusMapper;
-    private final BinaryContentMapper binaryContentMapper;
 
     @Operation(summary = "사용자 생성", description = "사용자를 생성합니다. 프로필 이미지는 선택입니다.")
     // JSON 파트의 Content-Type을 명시해야 Swagger UI에서 보낸 요청이 415로 거절되지 않는다
@@ -51,11 +48,8 @@ public class UserController {
     public ResponseEntity<UserDto.Response> postUser(@RequestPart("userCreateRequest") UserDto.Request request,
                                                  @RequestPart(value = "profile", required = false) MultipartFile profile) throws IOException {
 
-        BinaryContent profileContent = getProfile(profile);
-        User user = userMapper.toEntity(request);
-        user.setProfile(profileContent);
-
-        UserDto.Response response = userMapper.toDto(userService.create(user));
+        User user = userService.create(userMapper.toEntity(request), getProfile(profile));
+        UserDto.Response response = userMapper.toDto(user);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -79,9 +73,7 @@ public class UserController {
     public ResponseEntity<UserDto.Response> updateUser(@RequestPart("userUpdateRequest") UserDto.Request request,
                                                            @RequestPart(value = "profile", required = false) MultipartFile profile,
                                                            @PathVariable UUID userId) throws IOException {
-        BinaryContent profileContent = getProfile(profile);
-
-        User user = userService.update(userId, profileContent, request);
+        User user = userService.update(userId, getProfile(profile), request);
         UserDto.Response response = userMapper.toDto(user);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
@@ -110,11 +102,10 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    private BinaryContent getProfile(MultipartFile profile) throws IOException {
+    private BinaryContentDto.Request getProfile(MultipartFile profile) throws IOException {
         if (profile != null) {
-            BinaryContentDto.Request contentRequest = new BinaryContentDto.Request(profile.getOriginalFilename(), profile.getContentType(),
+            return new BinaryContentDto.Request(profile.getOriginalFilename(), profile.getContentType(),
                     profile.getBytes(), profile.getSize());
-            return binaryContentMapper.toEntity(contentRequest);
         } else {
             return null;
         }

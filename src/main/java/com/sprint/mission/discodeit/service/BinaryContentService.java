@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface BinaryContentService {
-    BinaryContent create(BinaryContent request);
+    BinaryContent create(BinaryContentDto.Request request);
 
     BinaryContent find(UUID contentId);
 

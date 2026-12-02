@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,11 +21,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
     private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
     @Transactional
-    public BinaryContent create(BinaryContent binaryContent) {
-        binaryContentRepository.save(binaryContent);
+    public BinaryContent create(BinaryContentDto.Request request) {
+        BinaryContent binaryContent = binaryContentRepository.save(
+                new BinaryContent(request.getFilename(), request.getSize(), request.getContentType()));
+        binaryContentStorage.put(binaryContent.getId(), request.getBytes());
         return binaryContent;
     }
 
