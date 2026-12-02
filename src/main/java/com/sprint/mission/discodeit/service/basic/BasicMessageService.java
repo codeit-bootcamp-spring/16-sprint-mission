@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -29,10 +30,11 @@ public class BasicMessageService implements MessageService {
     private final MessageRepository messageRepository;
     private final ChannelRepository channelRepository;
     private final UserRepository userRepository;
+    private final MessageMapper messageMapper;
 
     @Override
     @Transactional
-    public Message create(MessageCreateRequest messageCreateRequest, List<MultipartFile> attachments) {
+    public MessageDto create(MessageCreateRequest messageCreateRequest, List<MultipartFile> attachments) {
         UUID channelId = messageCreateRequest.channelId();
         UUID authorId = messageCreateRequest.authorId();
 
@@ -62,18 +64,20 @@ public class BasicMessageService implements MessageService {
         }
 
         Message message = new Message(messageCreateRequest.content(), channel, author, attachmentEntities);
-        return messageRepository.save(message);
+        return messageMapper.toDto(messageRepository.save(message));
     }
 
     @Override
     public MessageDto find(UUID messageId) {
         return messageRepository.findById(messageId)
+                .map(messageMapper::toDto)
                 .orElseThrow(() -> new NoSuchElementException("Message with id " + messageId + " not found"));
     }
 
     @Override
     public List<MessageDto> findAllByChannelId(UUID channelId) {
         return messageRepository.findAllByChannelId(channelId).stream()
+                .map(messageMapper::toDto)
                 .toList();
     }
 
@@ -84,7 +88,7 @@ public class BasicMessageService implements MessageService {
                 .orElseThrow(() -> new NoSuchElementException("Message with id " + messageId + " not found"));
         //Dirty Checking으로 UPDATE 쿼리 자동 실행
         message.update(request.newContent());
-        return message;
+        return messageMapper.toDto(message);
     }
 
     @Override

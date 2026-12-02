@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.UserService;
@@ -26,6 +27,7 @@ import java.util.UUID;
 public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
@@ -42,19 +44,19 @@ public class BasicUserService implements UserService {
         BinaryContent profileContent=createProfile(profile);
         User user= new User(username,email,userCreateRequest.password(),profileContent);
         new UserStatus(user,Instant.now());
-        return userRepository.save(user);
+        return userMapper.toDto(userRepository.save(user));
     }
 
     @Override
     public UserDto find(UUID userId) {
         return userRepository.findById(userId)
-                .map(this::toDto)
+                .map(userMapper::toDto)
                 .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
     }
 
     @Override
     public List<UserDto> findAll() {
-        return userRepository.findAll().stream().map(this::toDto).toList();
+        return userRepository.findAll().stream().map(userMapper::toDto).toList();
     }
 
     @Override
@@ -74,7 +76,7 @@ public class BasicUserService implements UserService {
         }
         BinaryContent newProfileContent= createProfile(profile);
         user.update(newUsername,newEmail,userUpdateRequest.newPassword(),newProfileContent);
-        return user;
+        return userMapper.toDto(user);
     }
 
     @Override
@@ -97,17 +99,5 @@ public class BasicUserService implements UserService {
         } catch (IOException e) {
             throw new RuntimeException("프로필 파일 처리 중 오류가 발생했습니다.", e);
         }
-    }
-
-    private UserDto toDto(User user) {
-        return new UserDto(
-                user.getId(),
-                user.getCreatedAt(),
-                user.getUpdatedAt(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getProfileId(),
-                user.isOnline()
-        );
     }
 }

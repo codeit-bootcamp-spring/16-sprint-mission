@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.request.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -22,6 +23,7 @@ import java.util.UUID;
 public class BasicUserStatusService implements UserStatusService {
     private final UserStatusRepository userStatusRepository;
     private final UserRepository userRepository;
+    private final UserStatusMapper userStatusMapper;
 
     @Override
     @Transactional
@@ -35,18 +37,20 @@ public class BasicUserStatusService implements UserStatusService {
         }
 
         UserStatus userStatus = new UserStatus(user, request.lastActiveAt());
-        return userStatusRepository.save(userStatus);
+        return userStatusMapper.toDto(userStatusRepository.save(userStatus));
     }
 
     @Override
     public UserStatusDto find(UUID userStatusId) {
         return userStatusRepository.findById(userStatusId)
+                .map(userStatusMapper::toDto)
                 .orElseThrow(() -> new NoSuchElementException("UserStatus with id " + userStatusId + " not found"));
     }
 
     @Override
     public List<UserStatusDto> findAll() {
         return userStatusRepository.findAll().stream()
+                .map(userStatusMapper::toDto)
                 .toList();
     }
 
@@ -57,7 +61,7 @@ public class BasicUserStatusService implements UserStatusService {
                 .orElseThrow(() -> new NoSuchElementException("UserStatus with id " + userStatusId + " not found"));
 
         userStatus.update(request.newLastActiveAt());
-        return userStatus;
+        return userStatusMapper.toDto(userStatus);
     }
 
     @Override
@@ -67,7 +71,7 @@ public class BasicUserStatusService implements UserStatusService {
                 .orElseThrow(() -> new NoSuchElementException("UserStatus with userId " + userId + " not found"));
 
         userStatus.update(request.newLastActiveAt());
-        return userStatus;
+        return userStatusMapper.toDto(userStatus);
     }
 
     @Override
