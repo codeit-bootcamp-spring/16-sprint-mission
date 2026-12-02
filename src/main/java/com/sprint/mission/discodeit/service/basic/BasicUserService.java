@@ -31,6 +31,7 @@ public class BasicUserService implements UserService {
     private final BinaryContentService binaryContentService;
     private final UserDtoReader userDtoReader;
     private final UserMapper userMapper;
+    private final AccountPasswords accountPasswords;
 
 
     @Override
@@ -61,7 +62,7 @@ public class BasicUserService implements UserService {
         User user = new User(
                 request.username(),
                 request.email(),
-                request.password(),
+                accountPasswords.encode(request.password()),
                 profile
         );
         new UserStatus(user, Instant.now());
@@ -92,10 +93,13 @@ public class BasicUserService implements UserService {
 
         String username = request.username() == null ? user.getUsername() : request.username();
         String email = request.email() == null ? user.getEmail() : request.email();
-        String password = request.password() == null ? user.getPassword() : request.password();
 
         validateUsername(username);
-        validatePassword(password);
+        String password = user.getPassword();
+        if (request.password() != null) {
+            validatePassword(request.password());
+            password = accountPasswords.encode(request.password());
+        }
         validateEmail(email);
 
         if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, user.getId())) {

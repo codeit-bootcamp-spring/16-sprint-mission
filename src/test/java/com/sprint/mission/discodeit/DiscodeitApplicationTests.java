@@ -5,7 +5,9 @@ import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.controller.ReadStatusController;
 import com.sprint.mission.discodeit.controller.UserController;
+import com.sprint.mission.discodeit.dto.AuthLoginRequest;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
+import com.sprint.mission.discodeit.dto.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
@@ -15,6 +17,7 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.MessageService;
@@ -80,6 +83,9 @@ class DiscodeitApplicationTests {
 	private AuthController authController;
 
 	@Autowired
+	private AuthService auth;
+
+	@Autowired
 	private UserController userController;
 
 	@Autowired
@@ -117,6 +123,40 @@ class DiscodeitApplicationTests {
 				.andExpect(jsonPath("$.profile.fileName").value("avatar.png"))
 				.andExpect(jsonPath("$.online").value(true))
 				.andExpect(jsonPath("$.password").doesNotHaveJsonPath());
+	}
+
+	@Test
+	@Transactional
+	void storesOnlyHashesForNewAndChangedPasswords() {
+		String username = "hash-" + UUID.randomUUID();
+		String original = "가".repeat(40);
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", original, null));
+		String firstHash = jdbc.queryForObject("select password from users where id = ?", String.class, user.id());
+		assertTrue(firstHash.startsWith("{pbkdf2@SpringSecurity_v5_8}"));
+		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, original)).id());
+
+		users.update(new UserUpdateRequest(user.id(), null, "updated-" + username + "@example.com", null, null));
+		assertEquals(firstHash, jdbc.queryForObject("select password from users where id = ?", String.class, user.id()));
+		users.update(new UserUpdateRequest(user.id(), null, null, "new-password", null));
+		assertThrows(IllegalArgumentException.class, () -> auth.login(new AuthLoginRequest(username, original)));
+		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, "new-password")).id());
+	}
+
+	@Test
+	@Transactional
+	void upgradesLegacyPasswordOnSuccessfulLogin() {
+		String username = "legacy-" + UUID.randomUUID();
+		var user = new User(username, username + "@example.com", "legacy-password");
+		new UserStatus(user, Instant.now());
+		entityManager.persist(user);
+		entityManager.flush();
+		entityManager.clear();
+
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
+		String stored = jdbc.queryForObject("select password from users where id = ?", String.class, user.getId());
+		assertTrue(stored.startsWith("{pbkdf2@SpringSecurity_v5_8}"));
+		entityManager.clear();
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
 	}
 
 	@Test

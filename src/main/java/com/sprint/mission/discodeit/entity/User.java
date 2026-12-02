@@ -9,11 +9,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.UUID;
 
 @Getter
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User extends BaseUpdatableEntity {
 
@@ -21,7 +23,7 @@ public class User extends BaseUpdatableEntity {
     private String username;
     @Column(nullable = false, unique = true, length = 100)
     private String email;
-    @Column(nullable = false, length = 60)
+    @Column(nullable = false, length = 255)
     private String password;
 
     @OneToOne(fetch = FetchType.LAZY)

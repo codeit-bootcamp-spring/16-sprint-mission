@@ -22,6 +22,7 @@ public class BasicAuthService implements AuthService {
     private final UserRepository userRepository;
     private final UserStatusService userStatusService;
     private final UserMapper userMapper;
+    private final AccountPasswords accountPasswords;
 
     @Override
     public UserDto login(AuthLoginRequest request) {
@@ -30,8 +31,17 @@ public class BasicAuthService implements AuthService {
                         "User with username " + request.username() + " not found"
                 ));
 
-        if (!user.getPassword().equals(request.password())) {
+        String storedPassword = user.getPassword();
+        if (!accountPasswords.matches(request.password(), storedPassword)) {
             throw new IllegalArgumentException("Wrong password");
+        }
+        if (accountPasswords.isLegacy(storedPassword)) {
+            int changed = userRepository.upgradeLegacyPassword(
+                    user.getId(), storedPassword, accountPasswords.encode(request.password()));
+            if (changed == 0 && userRepository.findStoredPasswordById(user.getId())
+                    .filter(password -> accountPasswords.matches(request.password(), password)).isEmpty()) {
+                throw new IllegalArgumentException("Wrong password");
+            }
         }
 
         userStatusService.updateByUserId(user.getId(), Instant.now());

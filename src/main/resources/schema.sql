@@ -12,7 +12,7 @@ CREATE TABLE users (
        updated_at timestamptz,               -- 수정 시각. NULL 허용
        username   varchar(50) NOT NULL UNIQUE,  -- NN, UK. 중복 가입 이름 금지
        email      varchar(100) NOT NULL UNIQUE, -- NN, UK. 중복 이메일 금지
-       password   varchar(60) NOT NULL,      -- NN. 비밀번호 저장 필드
+       password   varchar(255) NOT NULL,      -- NN. 비밀번호 해시 저장 필드
        profile_id uuid UNIQUE                -- UK. 하나의 프로필 파일을 여러 사용자가 참조할 수 없음
            REFERENCES binary_contents (id)   -- FK. 프로필 파일 참조
                                   ON DELETE SET NULL                -- 파일 삭제 시 사용자는 남기고 profile_id만 NULL

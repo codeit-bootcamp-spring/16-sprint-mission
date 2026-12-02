@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.repository;
 import com.sprint.mission.discodeit.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
@@ -27,6 +28,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<UserSummary> findSummariesByIds(@Param("ids") Collection<UUID> ids);
 
     Optional<User> findByUsername(String username);
+
+    @Modifying
+    @Query("""
+            update User u set u.password = :encodedPassword
+            where u.id = :id and u.password = :previousPassword
+            """)
+    int upgradeLegacyPassword(@Param("id") UUID id,
+                              @Param("previousPassword") String previousPassword,
+                              @Param("encodedPassword") String encodedPassword);
+
+    @Query("select u.password from User u where u.id = :id")
+    Optional<String> findStoredPasswordById(@Param("id") UUID id);
 
     boolean existsByUsernameIgnoreCase(String username);
 

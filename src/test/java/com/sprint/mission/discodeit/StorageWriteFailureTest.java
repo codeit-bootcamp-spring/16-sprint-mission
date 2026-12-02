@@ -13,6 +13,7 @@ import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.storage.LocalBinaryContentStorage;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
+import com.sprint.mission.discodeit.service.basic.AccountPasswords;
 import com.sprint.mission.discodeit.service.basic.UserDtoReader;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -37,7 +38,7 @@ class StorageWriteFailureTest {
         doThrow(new IllegalStateException("write failed")).when(storage).put(any(), any());
         var binaryService = new BasicBinaryContentService(binaryRepository, storage, new BinaryContentMapperImpl());
         var userService = new BasicUserService(mock(UserRepository.class), binaryService,
-                mock(UserDtoReader.class), mock(UserMapper.class));
+                mock(UserDtoReader.class), mock(UserMapper.class), new AccountPasswords());
         var mvc = standaloneSetup(new UserController(
                 userService,
                 mock(UserStatusService.class),

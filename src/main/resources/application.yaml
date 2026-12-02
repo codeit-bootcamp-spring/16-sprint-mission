@@ -33,5 +33,4 @@ logging:
   pattern:
     level: '%5p [traceId=%X{traceId:-SYSTEM}]'
   level:
-    org.hibernate.SQL: DEBUG                     # Hibernate가 실행하는 SQL 출력
-    org.hibernate.orm.jdbc.bind: TRACE           # SQL의 ?에 들어가는 실제 값 출력
+    org.hibernate.orm.jdbc.bind: OFF
