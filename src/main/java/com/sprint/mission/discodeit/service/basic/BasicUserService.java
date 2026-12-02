@@ -140,9 +140,10 @@ public class BasicUserService implements UserService {
     @Override
     public List<UserDto> readAllUser() {
 
-        // 전체 사용자를 조회하고 각 사용자의 연관 객체 정보를
-        // 포함하여 DTO로 변환한다.
-        return userRepository.findAll().stream()
+        // Fetch Join을 통해 전체 사용자와 프로필 및 사용자 상태를 함께 조회한다.
+        // N+1 문제를 방지하고 조회한 엔티티를 DTO 목록으로 변환한다.
+        return userRepository.findAllWithProfileAndStatus()
+                .stream()
                 .map(userMapper::toDto)
                 .toList();
     }
