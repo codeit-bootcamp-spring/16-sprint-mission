@@ -12,7 +12,8 @@ public class PageResponseMapper {
                 slice.getContent(),
                 slice.getNumber(),
                 slice.getSize(),
-                null
+                null,
+                slice.hasNext()
         );
     }
 }
