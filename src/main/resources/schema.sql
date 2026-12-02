@@ -4,7 +4,7 @@ CREATE TABLE binary_contents
     created_at   TIMESTAMP WITH TIME ZONE NOT NULL,
     file_name    VARCHAR(255)             NOT NULL,
     size         BIGINT                   NOT NULL,
-    content_type VARCHAR(100)             NOT NULL,
+    content_type VARCHAR(100)             NOT NULL
 );
 
 CREATE TABLE users
@@ -20,12 +20,12 @@ CREATE TABLE users
         FOREIGN KEY (profile_id) REFERENCES binary_contents (id) ON DELETE SET NULL
 );
 
-CREATE TABLE user_status
+CREATE TABLE user_statuses
 (
     id             UUID PRIMARY KEY,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at     TIMESTAMP WITH TIME ZONE,
-    user_id        UUID                     NOT NULL,
+    user_id        UUID                     NOT NULL UNIQUE,
     last_active_at TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT fk_user_status_user
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE

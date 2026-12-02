@@ -3,5 +3,16 @@ spring:
     name: discodeit
   profiles:
     active: dev
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
 server:
   port: ${PORT:8080}
+
+discodeit:
+  storage:
+    type: local
+    local:
+      root-path: .discodeit/storage
