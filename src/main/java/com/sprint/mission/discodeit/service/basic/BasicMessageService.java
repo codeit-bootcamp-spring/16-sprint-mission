@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.response.PageResponse;
+import com.sprint.mission.discodeit.dto.common.PageResponse;
 import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.message.MessageDto;
 import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
@@ -23,13 +23,16 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -127,17 +130,42 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     public PageResponse<MessageDto> findAllMessagesByChannelId(
             UUID channelId,
+            Instant cursor,
             Pageable pageable
     ) {
         findChannelEntity(channelId);
 
-        Slice<Message> messages =
-                messageRepository.findByChannelId(channelId, pageable);
+        Pageable cursorPageable = PageRequest.of(
+                0,
+                pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Slice<Message> messages;
+
+        if (cursor == null) {
+            messages = messageRepository.findByChannelId(
+                    channelId, cursorPageable
+            );
+        } else {
+            messages = messageRepository.findByChannelIdAndCreatedAtBefore(
+                    channelId, cursor, cursorPageable
+            );
+        }
+
+        Instant nextCursor = null;
+
+        if (messages.hasNext() && messages.hasContent()) {
+            List<Message> content = messages.getContent();
+
+            nextCursor = content.get(content.size() - 1)
+                    .getCreatedAt();
+        }
 
         Slice<MessageDto> messageDtos =
                 messages.map(messageMapper::messageToMessageDto);
 
-        return pageResponseMapper.fromSlice(messageDtos);
+        return pageResponseMapper.fromSlice(messageDtos, nextCursor);
     }
 
     @Override
