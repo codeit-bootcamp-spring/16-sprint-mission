@@ -75,6 +75,10 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             @Param("channelId") UUID channelId,
             @Param("cursor") Instant cursor,
             @Param("cursorId") UUID cursorId,
+            // 오프셋 페이지네이션은 PageRequest.of(2, 50)으로
+            // 시작(OFFSET 100)과 조회할 갯수(LIMIT 50)를 정하지만
+            // 커서 페이지네이션은 시작 위치를 커서가 정하기 때문에 조회할 갯수만 정하면 됩니다.
+            // PageRequest.of(0, 50)
             Pageable pageable
     );
 
