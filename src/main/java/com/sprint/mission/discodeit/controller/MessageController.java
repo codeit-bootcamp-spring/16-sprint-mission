@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.query.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.UUID;
 
@@ -307,6 +309,7 @@ public class MessageController {
     }
      */
 
+    /*
     @GetMapping
     public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
             @RequestParam("channelId") UUID channelId,
@@ -318,6 +321,61 @@ public class MessageController {
                 this.messageService.findAllByChannelId(
                         channelId,
                         cursor,
+                        cursorId,
+                        size
+                );
+
+        return ResponseEntity.ok(messageDtos);
+    }
+     */
+
+    @GetMapping
+    public ResponseEntity<PageResponse<MessageDto>> findAllMessage(
+        @RequestParam("channelId") UUID channelId,
+        // 커서와 커서 ID가 합쳐져서 문자열의 형태로 FE에서 전달됩니다.
+        /*
+        기존에 구현한 방식
+        e.g.
+        {
+            "nextCursor": {
+            "cursor": "2026-12-02T06:30:00Z",
+            "cursorId": "a1230000-0000-4000-8000-000000000000"
+            }
+        }
+         */
+        /*
+        FE에서 사용하는 방식.
+        e.g.
+        {
+            "nextCursor": "2026-12-02T06:30:00Z|a1230000-0000-4000-8000-000000000000"
+        }
+         */
+        @RequestParam(value = "cursor", required = false) String cursor,
+        @RequestParam(value = "size", defaultValue = "50") int size
+    ) {
+        Instant cursorTime = null;
+        UUID cursorId = null;
+
+        // 복합 커서 문자열을 생성 시각과 메시지 ID로 분리합니다.
+        if (cursor != null) {
+            String[] cursorParts = cursor.split("\\|", -1);
+
+            if (cursorParts.length != 2) {
+                throw new IllegalArgumentException("잘못된 커서 형식입니다.");
+            }
+
+            try {
+                cursorTime = Instant.parse(cursorParts[0]);
+                cursorId = UUID.fromString(cursorParts[1]);
+            } catch (DateTimeParseException | IllegalArgumentException e) {
+                throw new IllegalArgumentException("잘못된 커서 형식입니다.");
+            }
+        }
+
+        PageResponse<MessageDto> messageDtos =
+                this.messageService.findAllByChannelId(
+                        channelId,
+                        cursorTime,
                         cursorId,
                         size
                 );
