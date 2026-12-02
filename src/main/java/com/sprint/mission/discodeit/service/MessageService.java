@@ -1,8 +1,9 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.message.MessageCreateRequestDto;
-import com.sprint.mission.discodeit.dto.message.MessageUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.message.MessageResponseDto;
+import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.message.MessageDto;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -11,16 +12,16 @@ import java.util.UUID;
 
 public interface MessageService {
 
-    MessageResponseDto createMessage(
-            MessageCreateRequestDto dto,
+    MessageDto createMessage(
+            MessageCreateRequest dto,
             List<MultipartFile> attachments
     ) throws IOException;
 
-    MessageResponseDto findMessage(UUID messageId);
+    MessageDto findMessage(UUID messageId);
 
-    List<MessageResponseDto> findAllMessagesByChannelId(UUID channelId);
+    List<MessageDto> findAllMessagesByChannelId(UUID channelId);
 
-    MessageResponseDto updateMessage(UUID messageId, MessageUpdateRequestDto dto);
+    MessageDto updateMessage(UUID messageId, MessageUpdateRequest dto);
 
     void deleteMessage(UUID messageId);
 }

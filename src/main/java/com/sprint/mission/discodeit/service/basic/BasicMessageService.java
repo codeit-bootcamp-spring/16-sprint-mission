@@ -1,24 +1,23 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.message.MessageCreateRequestDto;
-import com.sprint.mission.discodeit.dto.message.MessageResponseDto;
-import com.sprint.mission.discodeit.dto.message.MessageUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.message.MessageDto;
+import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
-import com.sprint.mission.discodeit.entity.MessageType;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.DataCleanupService;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,22 +39,27 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
     private final DataCleanupService dataCleanupService;
+    private final BinaryContentStorage binaryContentStorage;
+    private final MessageMapper messageMapper;
 
     @Override
-    @Transactional
-    public MessageResponseDto createMessage(
-            MessageCreateRequestDto dto,
+    @Transactional(rollbackFor = IOException.class)
+    public MessageDto createMessage(
+            MessageCreateRequest dto,
             List<MultipartFile> attachments
     ) throws IOException {
-        User user = findUserEntity(dto.getAuthorId());
-        Channel channel = findChannelEntity(dto.getChannelId());
+        User user = findUserEntity(dto.authorId());
+        Channel channel = findChannelEntity(dto.channelId());
 
         if (channel.getType() == ChannelType.PRIVATE
-                && readStatusRepository.findByUserIdAndChannelId(user.getId(), channel.getId()).isEmpty()) {
-            throw new BusinessLogicException(ExceptionCode.USER_NOT_PARTICIPANT);
+                && readStatusRepository.findByUserIdAndChannelId(
+                user.getId(), channel.getId()).isEmpty()) {
+            throw new BusinessLogicException(
+                    ExceptionCode.USER_NOT_PARTICIPANT
+            );
         }
 
-        String content = dto.getContent();
+        String content = dto.content();
 
         boolean hasContent = content != null && !content.isBlank();
         boolean hasAttachments = attachments != null
@@ -68,6 +72,7 @@ public class BasicMessageService implements MessageService {
         }
 
         List<BinaryContent> binaryContents = new ArrayList<>();
+        List<byte[]> attachmentBytes = new ArrayList<>();
 
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {
@@ -77,11 +82,12 @@ public class BasicMessageService implements MessageService {
 
                 BinaryContent binaryContent = new BinaryContent(
                         attachment.getOriginalFilename(),
-                        attachment.getContentType(),
-                        attachment.getBytes()
+                        attachment.getSize(),
+                        attachment.getContentType()
                 );
 
                 binaryContents.add(binaryContent);
+                attachmentBytes.add(attachment.getBytes());
             }
         }
 
@@ -94,39 +100,45 @@ public class BasicMessageService implements MessageService {
 
         Message savedMessage = messageRepository.save(message);
 
-        return toResponseDto(savedMessage);
+        for (int i = 0; i < binaryContents.size(); i++) {
+            binaryContentStorage.put(
+                    binaryContents.get(i).getId(),
+                    attachmentBytes.get(i)
+            );
+        }
+
+        return messageMapper.messageToMessageDto(savedMessage);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public MessageResponseDto findMessage(UUID messageId) {
+    public MessageDto findMessage(UUID messageId) {
         Message message = findMessageEntity(messageId);
 
-        return toResponseDto(message);
+        return messageMapper.messageToMessageDto(message);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<MessageResponseDto> findAllMessagesByChannelId(UUID channelId) {
+    public List<MessageDto> findAllMessagesByChannelId(UUID channelId) {
         findChannelEntity(channelId);
 
-        return messageRepository.findByChannelId(channelId)
-                .stream()
-                .map(this::toResponseDto)
-                .toList();
+        return messageMapper.messagesToMessageDtos(
+                messageRepository.findByChannelId(channelId)
+        );
     }
 
     @Override
     @Transactional
-    public MessageResponseDto updateMessage(
+    public MessageDto updateMessage(
             UUID messageId,
-            MessageUpdateRequestDto dto
+            MessageUpdateRequest dto
     ) {
         Message message = findMessageEntity(messageId);
 
-        message.updateContent(dto.getNewContent());
+        message.updateContent(dto.newContent());
 
-        return toResponseDto(message);
+        return messageMapper.messageToMessageDto(message);
     }
 
     @Override
@@ -138,32 +150,21 @@ public class BasicMessageService implements MessageService {
     private Message findMessageEntity(UUID messageId) {
         return messageRepository.findById(messageId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.MESSAGE_NOT_FOUND, messageId));
+                        new BusinessLogicException(
+                                ExceptionCode.MESSAGE_NOT_FOUND, messageId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.CHANNEL_NOT_FOUND, channelId));
+                        new BusinessLogicException(
+                                ExceptionCode.CHANNEL_NOT_FOUND, channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.USER_NOT_FOUND, userId));
-    }
-
-    private MessageResponseDto toResponseDto(Message message) {
-        return MessageResponseDto.builder()
-                .id(message.getId())
-                .createdAt(message.getCreatedAt())
-                .updatedAt(message.getUpdatedAt())
-                .content(message.getContent())
-                .channelId(message.getChannel().getId())
-                .authorId(message.getAuthor().getId())
-                .attachmentIds(message.getAttachments().stream()
-                        .map(BaseEntity::getId)
-                        .toList())
-                .build();
+                        new BusinessLogicException(
+                                ExceptionCode.USER_NOT_FOUND, userId));
     }
 }
