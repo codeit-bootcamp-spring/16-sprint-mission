@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.MessageController;
-import com.sprint.mission.discodeit.controller.MultipartJsonReader;
+import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageDto;
@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockPart;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -40,8 +41,10 @@ class MessageMultipartBindingTest {
 
     MessageMultipartBindingTest() {
         validator.afterPropertiesSet();
-        var reader = new MultipartJsonReader(JsonMapper.builder().build(), validator);
-        mvc = standaloneSetup(new MessageController(service, reader))
+        mvc = standaloneSetup(new MessageController(service))
+                .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
+                        new JacksonJsonHttpMessageConverter())
+                .setValidator(validator)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -143,7 +146,7 @@ class MessageMultipartBindingTest {
         mvc.perform(multipart("/api/messages")
                         .part(rawPart("{broken")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+                .andExpect(jsonPath("$.code").value("INVALID_JSON"));
         verifyNoInteractions(service);
     }
 

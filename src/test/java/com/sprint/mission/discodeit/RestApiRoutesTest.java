@@ -5,7 +5,6 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.controller.BinaryContentDownloadController;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.controller.UserController;
-import com.sprint.mission.discodeit.controller.MultipartJsonReader;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
@@ -27,7 +26,7 @@ class RestApiRoutesTest {
     private final UserService users = mock(UserService.class);
     private final BinaryContentService files = mock(BinaryContentService.class);
     private final MockMvc mvc = standaloneSetup(
-            new UserController(users, mock(UserStatusService.class), mock(MultipartJsonReader.class)),
+            new UserController(users, mock(UserStatusService.class)),
             new BinaryContentController(files, new BinaryContentMapperImpl(), mock(BinaryContentStorage.class)),
             new BinaryContentDownloadController(files))
             .setControllerAdvice(new GlobalExceptionHandler()).build();

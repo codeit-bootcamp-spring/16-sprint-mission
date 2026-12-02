@@ -1,8 +1,8 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.controller.MultipartJsonReader;
+import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.controller.UserController;
-import jakarta.validation.Validator;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.mapper.UserMapper;
@@ -41,9 +41,11 @@ class StorageWriteFailureTest {
                 mock(UserDtoReader.class), mock(UserMapper.class), new AccountPasswords());
         var mvc = standaloneSetup(new UserController(
                 userService,
-                mock(UserStatusService.class),
-                new MultipartJsonReader(JsonMapper.builder().build(), mock(Validator.class))
-        )).setControllerAdvice(new GlobalExceptionHandler()).build();
+                mock(UserStatusService.class)
+        ))
+                .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
+                        new JacksonJsonHttpMessageConverter())
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
 
         var user = new MockPart(
                 "userCreateRequest",

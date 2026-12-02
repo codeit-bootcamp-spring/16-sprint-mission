@@ -11,10 +11,8 @@ import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import com.sprint.mission.discodeit.controller.api.UserApi;
-import jakarta.servlet.http.Part;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,15 +36,13 @@ public class UserController implements UserApi {
     private final UserService userService;
 
     private final UserStatusService userStatusService;
-    private final MultipartJsonReader multipartJsonReader;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Override
     public ResponseEntity<UserResponse> create(
-            @RequestPart("userCreateRequest") Part jsonPart,
+            @Valid @RequestPart("userCreateRequest") RegistrationPart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
-    ) throws IOException, BindException {
-        RegistrationPart request = multipartJsonReader.readAndValidate(jsonPart, RegistrationPart.class);
+    ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
 
         if (profile != null && !profile.isEmpty()) {
@@ -98,10 +94,9 @@ public class UserController implements UserApi {
     @Override
     public ResponseEntity<UserResponse> updateWithProfile(
             @PathVariable("userId") UUID userId,
-            @RequestPart("userUpdateRequest") Part jsonPart,
+            @Valid @RequestPart("userUpdateRequest") UpdatePart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
-    ) throws IOException, BindException {
-        UpdatePart request = multipartJsonReader.readAndValidate(jsonPart, UpdatePart.class);
+    ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
 
         if (profile != null && !profile.isEmpty()) {

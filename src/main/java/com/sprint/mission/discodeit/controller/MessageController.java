@@ -11,12 +11,10 @@ import com.sprint.mission.discodeit.controller.api.MessageApi;
 import com.sprint.mission.discodeit.dto.MessageCursor;
 import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
-import jakarta.servlet.http.Part;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.BindException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -37,15 +35,13 @@ public class MessageController implements MessageApi {
     private static final long MAX_ATTACHMENT_BYTES = 1024L * 1024;
 
     private final MessageService messageService;
-    private final MultipartJsonReader multipartJsonReader;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Override
     public ResponseEntity<MessageDto> create(
-            @RequestPart("messageCreateRequest") Part jsonPart,
+            @Valid @RequestPart("messageCreateRequest") MessagePart request,
             @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
-    ) throws IOException, BindException {
-        MessagePart request = multipartJsonReader.readAndValidate(jsonPart, MessagePart.class);
+    ) throws IOException {
         List<BinaryContentCreateRequest> files = new ArrayList<>();
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {

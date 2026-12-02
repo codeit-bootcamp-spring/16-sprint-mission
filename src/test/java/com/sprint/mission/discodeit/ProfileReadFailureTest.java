@@ -1,8 +1,8 @@
 package com.sprint.mission.discodeit;
 
-import com.sprint.mission.discodeit.controller.MultipartJsonReader;
+import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.controller.UserController;
-import jakarta.validation.Validator;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.UserService;
@@ -28,9 +28,11 @@ class ProfileReadFailureTest {
         // 실제 컨트롤러와 예외 처리기를 테스트 요청에 연결합니다.
         MockMvc mvc = standaloneSetup(new UserController(
                 mock(UserService.class),
-                mock(UserStatusService.class),
-                new MultipartJsonReader(JsonMapper.builder().build(), mock(Validator.class))
-        )).setControllerAdvice(new GlobalExceptionHandler()).build();
+                mock(UserStatusService.class)
+        ))
+                .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
+                        new JacksonJsonHttpMessageConverter())
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
 
         // Postman에서 보내던 form-data의 userCreateRequest 파트입니다.
         MockPart user = new MockPart(

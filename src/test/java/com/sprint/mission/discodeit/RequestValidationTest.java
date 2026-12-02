@@ -10,6 +10,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockPart;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
@@ -39,9 +40,10 @@ class RequestValidationTest {
 
     RequestValidationTest() {
         validator.afterPropertiesSet();
-        var reader = new MultipartJsonReader(JsonMapper.builder().build(), validator);
-        mvc = standaloneSetup(new AuthController(auth), new UserController(users, userStatuses, reader),
-                new ChannelController(channels), new MessageController(messages, reader), new ReadStatusController(reads))
+        mvc = standaloneSetup(new AuthController(auth), new UserController(users, userStatuses),
+                new ChannelController(channels), new MessageController(messages), new ReadStatusController(reads))
+                .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
+                        new JacksonJsonHttpMessageConverter())
                 .setValidator(validator)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
