@@ -27,26 +27,28 @@ public class BinaryContent extends BaseEntity {
     @Column(nullable = false, length = 100)
     private String contentType;
 
-    @Schema(example = "aGVsbG8=")
-    @Column(nullable = false)
-    private byte[] bytes;
+//    @Schema(example = "aGVsbG8=")
+//    @Column(nullable = false)
+//    private byte[] bytes;
 
     public BinaryContent(
             String fileName,
-            String contentType,
-            byte[] bytes
+            Long size,
+            String contentType
     ) {
         Validation.validateNull(fileName, "fileName");
+        Validation.validateNull(size, "size");
         Validation.validateNull(contentType, "contentType");
-        Validation.validateNull(bytes, "bytes");
+//        Validation.validateNull(bytes, "bytes");
 
         this.fileName = fileName;
-        this.size = (long) bytes.length;
+//        this.size = (long) bytes.length;
+        this.size = size;
         this.contentType = contentType;
-        this.bytes = bytes.clone();
+//        this.bytes = bytes.clone();
     }
 
-    public byte[] getBytes() {
-        return bytes.clone();
-    }
+//    public byte[] getBytes() {
+//        return bytes.clone();
+//    }
 }
