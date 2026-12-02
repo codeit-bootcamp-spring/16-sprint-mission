@@ -1,12 +1,17 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.ReadStatusControllerDocs;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.readStatus.*;
 import com.sprint.mission.discodeit.service.basic.ReadStatusService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -23,8 +28,15 @@ public class ReadStatusController implements ReadStatusControllerDocs {
     private final ReadStatusService readStatusService;
 
     @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<ReadStatusDto>> findAllReadStatusByUserId(@NotNull @RequestParam UUID userId) {
-        return ResponseEntity.status(HttpStatus.OK).body(this.readStatusService.findAllByUserId(userId));
+    public ResponseEntity<PageResponse<ReadStatusDto>> findAllReadStatusByUserId(@Valid @ModelAttribute ReadStatusFindAllRequest findRequest,
+                                                                                 @ParameterObject
+                                                                                 @PageableDefault(
+                                                                                         size = 50,
+                                                                                         page = 0,
+                                                                                         sort = "createdAt",
+                                                                                         direction = Sort.Direction.DESC
+                                                                                 ) Pageable pageable) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.readStatusService.findAllByUserId(findRequest, pageable));
     }
 
     @RequestMapping(method = RequestMethod.POST)

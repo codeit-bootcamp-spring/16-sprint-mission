@@ -1,15 +1,20 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.readStatus.*;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +30,8 @@ public class ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
-    private final ReadStatusMapper mapper;
+    private final ReadStatusMapper readStatusMapper;
+    private final PageableMapper pageableMapper;
 
     public ReadStatusDto create(ReadStatusCreateRequest createRequest) {
         UUID userId = createRequest.userId();
@@ -42,22 +48,26 @@ public class ReadStatusService {
 
         ReadStatus readStatus = new ReadStatus(user, channel);
         this.readStatusRepository.save(readStatus);
-        return mapper.toDto(readStatus);
+        return readStatusMapper.toDto(readStatus);
     }
 
     @Transactional(readOnly = true)
     public ReadStatusDto findById(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
-        return mapper.toDto(readStatus);
+        return readStatusMapper.toDto(readStatus);
     }
 
     @Transactional(readOnly = true)
-    public List<ReadStatusDto> findAllByUserId(UUID userId) {
-        return this.readStatusRepository.findAllByUserId(userId)
-                .stream()
-                .map(mapper::toDto)
-                .toList();
+    public PageResponse<ReadStatusDto> findAllByUserId(ReadStatusFindAllRequest findRequest, Pageable pageable) {
+        UUID userId = findRequest.userId();
+        Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
+        Slice<ReadStatus> slice = this.readStatusRepository.findAllByUserIdAndCreatedAtLessThanOrderByCreatedAtDesc(
+                userId,
+                cursor,
+                pageable);
+
+        return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, readStatusMapper::toDto);
     }
 
     public ReadStatusDto update(UUID id, ReadStatusUpdateRequest updateRequest) {
@@ -66,7 +76,7 @@ public class ReadStatusService {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
         readStatus.update(lastReadTime);
-        return mapper.toDto(readStatus);
+        return readStatusMapper.toDto(readStatus);
     }
 
     public void delete(UUID id) {
