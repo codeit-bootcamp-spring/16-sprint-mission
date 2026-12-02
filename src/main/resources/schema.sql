@@ -106,14 +106,17 @@ CREATE TABLE IF NOT EXISTS messages (
     ON DELETE SET NULL
     );
 
+
 -- ==========================================
 -- 7. message_attachments (메시지 첨부파일)
 -- ==========================================
 CREATE TABLE IF NOT EXISTS message_attachments (
 
     message_id UUID NOT NULL,
-    attachment_id UUID NOT NULL,
+    attachment_id UUID NOT NULL UNIQUE,
+
     PRIMARY KEY (message_id, attachment_id),
+
     CONSTRAINT fk_message_attachments_message
     FOREIGN KEY (message_id)
     REFERENCES messages(id)

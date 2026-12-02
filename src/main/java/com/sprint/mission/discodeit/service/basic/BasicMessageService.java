@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.response.message.MessageDto;
+import com.sprint.mission.discodeit.dto.response.user.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
@@ -12,8 +13,9 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.UserNotFoundException;
+import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -24,8 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -40,9 +42,10 @@ public class BasicMessageService implements MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentService binaryContentService;
     private final PageResponseMapper pageResponseMapper;
+    private final BinaryContentMapper binaryContentMapper;
+    private final UserMapper userMapper;
 
     @Override
     public MessageDto create(MessageCreateRequest request) {
@@ -104,8 +107,8 @@ public class BasicMessageService implements MessageService {
             BinaryContentDto attachment =
                     binaryContentService.create(file);
 
-            BinaryContent binaryContent = binaryContentRepository
-                    .findById(attachment.id())
+            BinaryContent binaryContent = binaryContentService
+                    .findEntityById(attachment.id())
                     .orElseThrow(() ->
                             new IllegalStateException("첨부파일을 찾을 수 없습니다.")
                     );
@@ -199,25 +202,36 @@ public class BasicMessageService implements MessageService {
                 );
 
         for (BinaryContent attachment : message.getAttachments()) {
-            binaryContentService.deleteById(attachment.getId());
+            binaryContentService.deleteStorageById(attachment.getId());
         }
 
-        messageRepository.deleteById(id);
+        messageRepository.delete(message);
     }
 
     private MessageDto toDto(Message message) {
+        User author = message.getAuthor();
+
+        UserDto authorDto = author == null
+                ? null
+                : userMapper.toDto(
+                author,
+                author.getStatus() != null
+                        && author.getStatus().isOnline()
+        );
+
+        List<BinaryContentDto> attachments = message.getAttachments()
+                .stream()
+                .map(binaryContentMapper::toDto)
+                .toList();
+
         return new MessageDto(
                 message.getId(),
                 message.getCreatedAt(),
                 message.getUpdatedAt(),
                 message.getContent(),
-                message.getAuthor() == null
-                        ? null
-                        : message.getAuthor().getId(),
                 message.getChannel().getId(),
-                message.getAttachments().stream()
-                        .map(BinaryContent::getId)
-                        .toList()
+                authorDto,
+                attachments
         );
     }
 }

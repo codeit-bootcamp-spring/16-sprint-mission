@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.request.channel.ChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.channel.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.request.channel.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.response.channel.ChannelDto;
+import com.sprint.mission.discodeit.dto.response.user.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
@@ -12,11 +13,12 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.DuplicateResourceException;
 import com.sprint.mission.discodeit.exception.UserNotFoundException;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.ChannelService;
 import java.time.Instant;
 import java.util.List;
@@ -36,7 +38,8 @@ public class BasicChannelService implements ChannelService {
     private final UserRepository userRepository;
     private final MessageRepository messageRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentService binaryContentService;
+    private final UserMapper userMapper;
 
     @Override
     public ChannelDto createPublic(ChannelCreateRequest request) {
@@ -211,10 +214,10 @@ public class BasicChannelService implements ChannelService {
 
         for (Message message : messagesToDelete) {
             for (var attachment : message.getAttachments()) {
-                binaryContentRepository.deleteById(attachment.getId());
+                binaryContentService.deleteStorageById(attachment.getId());
             }
 
-            messageRepository.deleteById(message.getId());
+            messageRepository.delete(message);
         }
 
         List<ReadStatus> readStatusesToDelete =
@@ -306,13 +309,18 @@ public class BasicChannelService implements ChannelService {
                 .max(Instant::compareTo)
                 .orElse(null);
 
-        List<UUID> participantIds =
+        List<UserDto> participants =
                 channel.getType() == ChannelType.PRIVATE
                         ? readStatusRepository.findAll().stream()
                         .filter(status ->
                                 channel.getId().equals(status.getChannel().getId())
                         )
-                        .map(status -> status.getUser().getId())
+                        .map(ReadStatus::getUser)
+                        .map(user -> userMapper.toDto(
+                                user,
+                                user.getStatus() != null
+                                        && user.getStatus().isOnline()
+                        ))
                         .toList()
                         : List.of();
 
@@ -324,7 +332,7 @@ public class BasicChannelService implements ChannelService {
                 channel.getCreatedAt(),
                 channel.getUpdatedAt(),
                 lastMessageAt,
-                participantIds
+                participants
         );
     }
 }

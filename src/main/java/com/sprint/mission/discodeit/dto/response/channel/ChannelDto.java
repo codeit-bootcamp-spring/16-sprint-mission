@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.dto.response.channel;
 
+import com.sprint.mission.discodeit.dto.response.user.UserDto;
 import com.sprint.mission.discodeit.entity.ChannelType;
 
 import java.time.Instant;
@@ -14,6 +15,9 @@ public record ChannelDto(
         Instant createdAt,
         Instant updatedAt,
         Instant lastMessageAt,
-        List<UUID> participantIds
+        List<UserDto> participants
 ) {
+    public ChannelDto {
+        participants = List.copyOf(participants);
+    }
 }

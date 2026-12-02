@@ -10,7 +10,6 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -33,7 +32,6 @@ public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
     private final MessageRepository messageRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentService binaryContentService;
     private final UserStatusRepository userStatusRepository;
     private final ChannelRepository channelRepository;
@@ -110,7 +108,8 @@ public class BasicUserService implements UserService {
                 userId
         );
 
-        BinaryContent newProfile = user.getProfile();
+        BinaryContent oldProfile = user.getProfile();
+        BinaryContent newProfile = oldProfile;
 
         if (profile != null && !profile.isEmpty()) {
             BinaryContentDto image = binaryContentService.create(profile);
@@ -120,10 +119,6 @@ public class BasicUserService implements UserService {
                     .orElseThrow(() ->
                             new IllegalArgumentException("프로필 파일을 찾을 수 없습니다.")
                     );
-
-            if (user.getProfile() != null) {
-                binaryContentRepository.deleteById(user.getProfile().getId());
-            }
         }
 
         user.update(
@@ -132,6 +127,10 @@ public class BasicUserService implements UserService {
                 request.newPassword(),
                 newProfile
         );
+
+        if (oldProfile != null && oldProfile != newProfile) {
+            binaryContentService.deleteById(oldProfile.getId());
+        }
 
         return userMapper.toDto(user, isOnline(user));
     }
@@ -148,10 +147,10 @@ public class BasicUserService implements UserService {
                     && id.equals(message.getAuthor().getId())) {
 
                 for (BinaryContent attachment : message.getAttachments()) {
-                    binaryContentRepository.deleteById(attachment.getId());
+                    binaryContentService.deleteStorageById(attachment.getId());
                 }
 
-                messageRepository.deleteById(message.getId());
+                messageRepository.delete(message);
             }
         }
 
@@ -162,7 +161,8 @@ public class BasicUserService implements UserService {
         BinaryContent profile = user.getProfile();
 
         if (profile != null) {
-            binaryContentRepository.deleteById(profile.getId());
+            user.updateProfile(null);
+            binaryContentService.deleteById(profile.getId());
         }
 
         userStatusRepository.findByUser_Id(id)
@@ -170,7 +170,7 @@ public class BasicUserService implements UserService {
                         userStatusRepository.deleteById(status.getId())
                 );
 
-        userRepository.deleteById(id);
+        userRepository.delete(user);
     }
 
     @Override

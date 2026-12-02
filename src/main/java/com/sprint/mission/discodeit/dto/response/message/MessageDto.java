@@ -1,5 +1,8 @@
 package com.sprint.mission.discodeit.dto.response.message;
 
+import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.response.user.UserDto;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -9,11 +12,11 @@ public record MessageDto(
         Instant createdAt,
         Instant updatedAt,
         String content,
-        UUID authorId,
         UUID channelId,
-        List<UUID> attachmentIds
+        UserDto author,
+        List<BinaryContentDto> attachments
 ) {
     public MessageDto {
-        attachmentIds = List.copyOf(attachmentIds);
+        attachments = List.copyOf(attachments);
     }
 }
