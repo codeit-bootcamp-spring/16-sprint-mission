@@ -122,6 +122,23 @@ class MessageMultipartBindingTest {
     }
 
     @Test
+    void enforcesOneMebibytePerAttachment() throws Exception {
+        mockCreate();
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                        .file(new MockMultipartFile("attachments", "limit.bin", "application/octet-stream",
+                                new byte[1024 * 1024])))
+                .andExpect(status().isCreated());
+        clearInvocations(service);
+
+        mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                        .file(new MockMultipartFile("attachments", "oversized.bin", "application/octet-stream",
+                                new byte[1024 * 1024 + 1])))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void invalidJsonReturns400BeforeServiceRuns() throws Exception {
         mvc.perform(multipart("/api/messages")
                         .part(rawPart("{broken")))
