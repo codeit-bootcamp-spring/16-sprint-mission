@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.message.MessageDto;
 import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
@@ -11,6 +12,7 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -21,6 +23,8 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,6 +45,7 @@ public class BasicMessageService implements MessageService {
     private final DataCleanupService dataCleanupService;
     private final BinaryContentStorage binaryContentStorage;
     private final MessageMapper messageMapper;
+    private final PageResponseMapper pageResponseMapper;
 
     @Override
     @Transactional(rollbackFor = IOException.class)
@@ -120,12 +125,19 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MessageDto> findAllMessagesByChannelId(UUID channelId) {
+    public PageResponse<MessageDto> findAllMessagesByChannelId(
+            UUID channelId,
+            Pageable pageable
+    ) {
         findChannelEntity(channelId);
 
-        return messageMapper.messagesToMessageDtos(
-                messageRepository.findByChannelId(channelId)
-        );
+        Slice<Message> messages =
+                messageRepository.findByChannelId(channelId, pageable);
+
+        Slice<MessageDto> messageDtos =
+                messages.map(messageMapper::messageToMessageDto);
+
+        return pageResponseMapper.fromSlice(messageDtos);
     }
 
     @Override
