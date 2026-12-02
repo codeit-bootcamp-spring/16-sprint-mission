@@ -130,6 +130,25 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                 .body(resource);
     }
 
+    // BinaryContent의 ID를 기준으로 저장된 실제 파일을 삭제한다.
+    @Override
+    public void delete(UUID binaryContentId) {
+
+        // 1. UUID를 기준으로 삭제할 파일의 경로를 확인한다.
+        Path path = resolvePath(binaryContentId);
+
+        try {
+            // 2. 해당 경로에 파일이 존재하는 경우 삭제한다.
+            Files.deleteIfExists(path);
+
+        } catch (IOException ioException) {
+            throw new FileProcessingException(
+                    "바이너리 데이터를 삭제할 수 없습니다.",
+                    ioException
+            );
+        }
+    }
+
     // BinaryContent의 UUID를 기준으로 실제 파일 경로를 생성한다.
     private Path resolvePath(UUID binaryContentId) {
 

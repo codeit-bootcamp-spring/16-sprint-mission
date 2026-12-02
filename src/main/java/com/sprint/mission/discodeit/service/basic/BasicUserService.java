@@ -235,6 +235,7 @@ public class BasicUserService implements UserService {
         userRepository.delete(user);
 
         // 4. 프로필 이미지가 존재하면 메타 정보를 별도로 삭제한다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 파일도 삭제된다.
         if (profile != null) {
 
             // 사용자 삭제를 먼저 데이터베이스에 반영한다.

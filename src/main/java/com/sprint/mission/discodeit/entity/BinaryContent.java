@@ -2,15 +2,18 @@ package com.sprint.mission.discodeit.entity;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.entity.listener.BinaryContentEntityListener;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Table;
 import lombok.Getter;
 
 @Entity
 @Table(name = "binary_contents")
-@Getter // Lombok을 통해 모든 필드의 Getter 메서드를 자동 생성한다.
+@EntityListeners(BinaryContentEntityListener.class)
+@Getter
 @JsonPropertyOrder({
         "id",
         "createdAt",

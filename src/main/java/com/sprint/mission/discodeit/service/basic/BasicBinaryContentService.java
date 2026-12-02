@@ -105,6 +105,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContent binaryContent = findEntity(id);
 
         // 2. 조회한 영속 상태의 엔티티를 삭제한다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 파일도 삭제된다.
         binaryContentRepository.delete(binaryContent);
     }
 

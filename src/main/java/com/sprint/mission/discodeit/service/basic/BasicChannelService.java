@@ -212,6 +212,7 @@ public class BasicChannelService implements ChannelService {
 
         // 2. 해당 채널의 모든 메시지를 삭제한다.
         // 메시지에 연결된 첨부파일의 메타 정보도 영속성 전이를 통해 함께 삭제된다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
         messageRepository.deleteByChannel_Id(id);
 
         // 3. 채널에 연결된 읽음 상태를 삭제한다.

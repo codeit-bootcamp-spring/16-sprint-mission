@@ -250,6 +250,7 @@ public class BasicMessageService implements MessageService {
 
         // 2. 조회한 메시지 엔티티를 삭제한다.
         // 영속성 전이를 통해 연결된 첨부파일의 메타 정보도 함께 삭제된다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
         messageRepository.delete(targetMessage);
     }
 }
