@@ -1,11 +1,10 @@
-package com.sprint.mission.discodeit.request.channels;
+package com.sprint.mission.discodeit.dto.request.channel;
 
 import jakarta.validation.constraints.NotBlank; // null, 빈 문자열, 공백 방지
 
-public record ChannelUpdateRequest(
-
+public record PublicChannelCreateRequest(
         @NotBlank(message = "채널 이름은 필수입니다.")
-        String channelName,
+        String name,
 
         String description
 ) {

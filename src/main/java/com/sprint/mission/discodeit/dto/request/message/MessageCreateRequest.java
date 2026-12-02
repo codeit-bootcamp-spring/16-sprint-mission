@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.request.messages;
+package com.sprint.mission.discodeit.dto.request.message;
 
 import jakarta.validation.constraints.NotNull; // null 값 방지
 

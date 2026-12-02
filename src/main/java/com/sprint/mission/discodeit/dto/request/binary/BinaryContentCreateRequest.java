@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.request.binary;
+package com.sprint.mission.discodeit.dto.request.binary;
 
 import jakarta.validation.constraints.NotBlank; // null, 빈 문자열, 공백 방지
 import jakarta.validation.constraints.NotNull; // null 값 방지

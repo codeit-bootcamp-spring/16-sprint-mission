@@ -2,10 +2,9 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
-import com.sprint.mission.discodeit.request.users.UserStatusUpdateRequest;
-import com.sprint.mission.discodeit.request.users.UserCreateRequest;
-import com.sprint.mission.discodeit.request.users.UserUpdateRequest;
-import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.dto.request.users.UserStatusUpdateRequest;
+import com.sprint.mission.discodeit.dto.request.users.UserCreateRequest;
+import com.sprint.mission.discodeit.dto.request.users.UserUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 

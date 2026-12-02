@@ -4,8 +4,8 @@ import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusCrea
 import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusFindByUserIdDocs;
 import com.sprint.mission.discodeit.annotation.swagger.readstatus.ReadStatusUpdateDocs;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
-import com.sprint.mission.discodeit.request.readstatus.ReadStatusCreateRequest;
-import com.sprint.mission.discodeit.request.readstatus.ReadStatusUpdateRequest;
+import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 
 import org.springframework.http.HttpStatus;
