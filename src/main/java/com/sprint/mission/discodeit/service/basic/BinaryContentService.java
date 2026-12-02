@@ -24,18 +24,23 @@ public class BinaryContentService {
     private final BinaryContentMapper mapper;
 
     public BinaryContentDto create(MultipartFile createRequest) {
-        String fileName = createRequest.getOriginalFilename();
-        Long size = createRequest.getSize();
-        String contentType = createRequest.getContentType();
+        BinaryContent binaryContent = this.createEntity(createRequest);
+        return mapper.toDto(binaryContent);
+    }
+
+    public BinaryContent createEntity(MultipartFile multipartFile) {
+        String fileName = multipartFile.getOriginalFilename();
+        Long size = multipartFile.getSize();
+        String contentType = multipartFile.getContentType();
         BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
         this.binaryContentRepository.save(binaryContent);
 
         try {
-            this.storage.put(binaryContent.getId(), createRequest.getBytes());
+            this.storage.put(binaryContent.getId(), multipartFile.getBytes());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        return mapper.toDto(binaryContent);
+        return binaryContent;
     }
 
     @Transactional(readOnly = true)

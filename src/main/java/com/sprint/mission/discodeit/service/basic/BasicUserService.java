@@ -8,13 +8,11 @@ import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 
@@ -22,11 +20,10 @@ import java.util.*;
 @Service
 @Transactional
 public class BasicUserService implements UserService {
+    private final BinaryContentService binaryContentService;
     private final UserRepository userRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final UserStatusRepository userStatusRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final BinaryContentStorage storage;
     private final UserMapper mapper;
 
     @Override
@@ -45,17 +42,7 @@ public class BasicUserService implements UserService {
         User user = new User(name, email, password);
 
         if (profileImage != null && !profileImage.isEmpty()) {
-            BinaryContent binaryContent = new BinaryContent(
-                    profileImage.getOriginalFilename(),
-                    profileImage.getSize(),
-                    profileImage.getContentType());
-            this.binaryContentRepository.save(binaryContent);
-
-            try {
-                this.storage.put(binaryContent.getId(), profileImage.getBytes());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            BinaryContent binaryContent = this.binaryContentService.createEntity(profileImage);
             user.setProfile(binaryContent);
         }
         this.userRepository.save(user);
@@ -103,17 +90,7 @@ public class BasicUserService implements UserService {
         user.update(newName, newEmail, newPassword);
 
         if (profileImage != null && !profileImage.isEmpty()) {
-            String fileName = profileImage.getOriginalFilename();
-            Long size = profileImage.getSize();
-            String contentType = profileImage.getContentType();
-            BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
-            this.binaryContentRepository.save(binaryContent);
-
-            try {
-                this.storage.put(binaryContent.getId(), profileImage.getBytes());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            BinaryContent binaryContent = this.binaryContentService.createEntity(profileImage);
             user.setProfile(binaryContent);
         }
         return mapper.toDto(user);

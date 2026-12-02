@@ -14,7 +14,6 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 
@@ -30,11 +28,11 @@ import java.util.*;
 @Service
 @Transactional
 public class BasicMessageService implements MessageService {
+    private final BinaryContentService binaryContentService;
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final BinaryContentRepository binaryContentRepository;
-    private final BinaryContentStorage storage;
     private final MessageMapper messageMapper;
     private final PageableMapper pageableMapper;
 
@@ -54,17 +52,7 @@ public class BasicMessageService implements MessageService {
 
         if (attachments != null && !attachments.isEmpty()) {
             attachments.forEach(attachment -> {
-                String fileName = attachment.getOriginalFilename();
-                Long size = attachment.getSize();
-                String contentType = attachment.getContentType();
-                BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
-                this.binaryContentRepository.save(binaryContent);
-
-                try {
-                    this.storage.put(binaryContent.getId(), attachment.getBytes());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+                BinaryContent binaryContent = this.binaryContentService.createEntity(attachment);
                 message.addAttachment(binaryContent);
             });
         }
