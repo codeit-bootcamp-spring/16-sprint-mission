@@ -274,6 +274,9 @@ public class BasicMessageService implements MessageService {
         }
 
         // 다음 페이지 조회를 위한 복합 커서를 생성합니다.
+        // FE가 nextCursor를 받아, 다음 페이지를 요청할 때 사용합니다.
+        // e.g. GET /api/messages?channelId=...&size=50&cursor=2026-12-02T09:30:00Z
+        // &cursorId=a1230000-0000-4000-8000-000000000000
         Object nextCursor = null;
 
         if (messages.hasNext() && !messages.isEmpty()) {

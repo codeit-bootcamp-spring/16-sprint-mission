@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PageResponseMapper {
 
-    public <T> PageResponse<T> fromSlice(Slice<T> slice) {
+    public <T> PageResponse<T> fromSlice(Slice<T> slice, Object nextCursor) {
         /*
         // Slice의 구현 클래스
         public class SliceImpl<T> implements Slice<T> {
@@ -23,7 +23,8 @@ public class PageResponseMapper {
                 slice.getContent(),
                 // getNumber()와 getSize()는
                 // Slice 구현체 객체 내부의 Pageable객체로 부터 정보를 가져옵니다.
-                slice.getNumber(),
+                nextCursor,
+                // slice.getNumber(),
                 slice.getSize(),
                 slice.hasNext(),
                 null
