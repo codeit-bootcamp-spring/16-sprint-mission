@@ -42,7 +42,7 @@ public class BasicChannelService implements ChannelService {
   @Override
   public ChannelDto create(PrivateChannelCreateRequest request) {
     List<UUID> participantIds = request.participantIds();
-    
+
     List<User> participants = userRepository.findAllById(participantIds);
     if (participants.size() != participantIds.stream().distinct().count()) {
       throw new NoSuchElementException("One or more participants do not exist");
