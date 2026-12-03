@@ -27,7 +27,7 @@ import java.util.UUID;
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/users")
+@RequestMapping("/api/users")
 public class UserController implements UserControllerDocs {
     private final UserService userService;
     private final UserStatusService userStatusService;
