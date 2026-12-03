@@ -5,7 +5,6 @@ import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
-import com.sprint.mission.discodeit.entity.base.BaseEntity;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
@@ -120,10 +119,6 @@ public class BasicMessageService implements MessageService {
             .orElseThrow(
                     () -> new NoSuchElementException("Message with id " + messageId + " not found"));
 
-    message.getAttachments().stream()
-            .map(BaseEntity::getId)
-            .forEach(binaryContentRepository::deleteById);
-
-    messageRepository.deleteById(messageId);
+    messageRepository.delete(message);
   }
 }
