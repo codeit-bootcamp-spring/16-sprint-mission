@@ -22,4 +22,7 @@ public interface BinaryContentApi {
 
     @GetMapping
     ResponseEntity<List<BinaryContentDto>> findAllByIdIn(@RequestParam List<UUID> binaryContentIds);
+
+    @GetMapping("/{binaryContentId}/download")
+    ResponseEntity<?> download(@PathVariable UUID binaryContentId);
 }
