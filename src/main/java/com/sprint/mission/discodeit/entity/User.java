@@ -55,7 +55,7 @@ public class User extends BaseUpdatableEntity {
       this.password = newPassword;
       anyValueUpdated = true;
     }
-    if (newProfile != null && !newProfile.equals(this.profile) {
+    if (newProfile != null && !newProfile.equals(this.profile)) {
       this.profile = newProfile;
       anyValueUpdated = true;
     }

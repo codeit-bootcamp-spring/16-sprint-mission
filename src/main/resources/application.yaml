@@ -6,9 +6,9 @@ spring:
       maxFileSize: 10MB # 파일 하나의 최대 크기
       maxRequestSize: 30MB  # 한 번에 최대 업로드 가능 용량
   datasource:
-    url: jdbc:postgresql://localhost:5432/codeitpractice # 미리 만들어 둔 학습용 DB.
-    username: myuser
-    password: mypassword
+    url: jdbc:postgresql://localhost:5432/discodeit # 미리 만들어 둔 학습용 DB.
+    username: discodeit_user
+    password: discodeit1234
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -19,11 +19,7 @@ spring:
         format_sql: true
     defer-datasource-initialization: true # SQL을 수동 활성화했을 때 엔티티 테이블 생성 후 실행한다.
     open-in-view: false
-  sql:
-    init:
-      mode: always # api 단원의 MemberDataRunner를 기본 사용한다. data.sql은 PostgreSQL 수업 참고용이다.
-      data-locations: classpath:data.sql
-      continue-on-error: false # SQL을 수동 실행할 경우 초기화 실패를 감추지 않는다.
+
 
 discodeit:
   storage:
