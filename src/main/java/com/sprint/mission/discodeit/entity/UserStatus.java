@@ -26,6 +26,7 @@ public class UserStatus extends BaseUpdatableEntity {
   public UserStatus(User user, Instant lastActiveAt) {
     this.user = user;
     this.lastActiveAt = lastActiveAt;
+    user.updateStatus(this);
   }
 
   public void updateLastActiveAt(Instant lastActiveAt) {

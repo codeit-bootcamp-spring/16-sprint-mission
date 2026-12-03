@@ -26,6 +26,17 @@ public class User extends BaseUpdatableEntity {
   @JoinColumn(name = "profile_id", unique = true)
   private BinaryContent profile;
 
+  @OneToOne(
+      mappedBy = "user",
+      fetch = FetchType.LAZY,
+      cascade = CascadeType.ALL,
+      orphanRemoval = true)
+  private UserStatus userStatus;
+
+  public void updateStatus(UserStatus userStatus) {
+    this.userStatus = userStatus;
+  }
+
   public User(String username, String email, String password, BinaryContent profile) {
     validate(username, email, password);
     this.username = username;

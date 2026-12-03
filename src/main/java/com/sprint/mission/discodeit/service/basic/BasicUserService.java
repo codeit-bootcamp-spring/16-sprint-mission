@@ -54,11 +54,9 @@ public class BasicUserService implements UserService {
             })
             .orElse(null);
 
-    User user =
-        userRepository.save(
-            new User(request.username(), request.email(), request.password(), profile));
-
-    userStatusRepository.save(new UserStatus(user, Instant.now()));
+    User user = new User(request.username(), request.email(), request.password(), profile);
+    new UserStatus(user, Instant.now());
+    userRepository.save(user);
     return userMapper.toDto(user);
   }
 
