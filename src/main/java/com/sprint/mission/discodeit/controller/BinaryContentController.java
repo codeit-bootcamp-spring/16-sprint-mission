@@ -8,7 +8,6 @@ import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -36,7 +35,9 @@ public class BinaryContentController {
 
     // ID에 해당하는 바이너리 콘텐츠를 단건 조회한다.
     @BinaryContentReadDocs
-    @RequestMapping(value = "/{binaryContentId}", method = RequestMethod.GET)
+    @RequestMapping(
+            value = "/{binaryContentId}", method = RequestMethod.GET
+    )
     public ResponseEntity<BinaryContentDto> find(
             @PathVariable UUID binaryContentId) {
 
@@ -58,7 +59,9 @@ public class BinaryContentController {
 
     // ID에 해당하는 바이너리 콘텐츠의 다운로드 처리를 Storage에 위임한다.
     @BinaryContentDownloadDocs
-    @GetMapping("/{binaryContentId}/download")
+    @RequestMapping(
+            value = "/{binaryContentId}/download", method = RequestMethod.GET
+    )
     public ResponseEntity<?> download(
             @Parameter(
                     description = "다운로드할 파일 ID",
