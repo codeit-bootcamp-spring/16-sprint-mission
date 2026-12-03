@@ -109,6 +109,33 @@ public class BasicUserService implements UserService {
         save()시에 DB에 INSERT() 쿼리가 반드시 호출된다는 보장은 없습니다.
          */
 
+        UUID profileImageId = profileImage.getId();
+
+        // DB가 커밋에 실패하고 트랜잭션이 롤백 완료 후, 새로 생성한 파일을 다시 삭제합니다.
+        // 파일을 생성했지만 DB에 커밋에 실패한다면, 아래의 afterCompletion()이 호출됩니다.
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    // afterCompletion()은 트랜잭션 종료후 호출하는 메서드를 의미합니다.
+                    // 즉, 아래의 put()이 호출 되고,
+                    // 트랜잭션 종료 후, afterCompletion()이 호출됩니다.
+                    public void afterCompletion(int status) {
+                        // 만약 트랜잭션 종료 상태가 롤백이라면,
+                        if (status == STATUS_ROLLED_BACK) {
+                            // 프로필 이미지를 삭제합니다.
+                            // 파일이 존재하지 않을 때(앞서 프로필 이미지 파일을 생성하지 못한경우)
+                            // 도 상관없이 처리할 수 있습니다.
+                            binaryContentStorage.delete(profileImageId);
+                        }
+                    }
+                }
+        );
+        /*
+        afterCommit() - 트랜잭션 커밋 성공 이후 // 커밋이 트랜잭션에 성공하여,
+        트랜잭션의 변경 사항을 최종적으로 DB에 확정(반영)하는 것을 의미합니다.
+        afterCompletion() - 트랜잭션 종료 이후 (성공/실패 무관)
+         */
+
         // 이미지를 저장합니다, BinaryContent의 ID를 키로 이미지 바이트를 저정합니다.
         this.binaryContentStorage.put(profileImage.getId(), bytes);
 
