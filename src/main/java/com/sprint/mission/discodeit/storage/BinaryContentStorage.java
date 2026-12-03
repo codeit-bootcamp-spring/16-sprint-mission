@@ -10,4 +10,5 @@ public interface BinaryContentStorage {
     UUID put(UUID id, byte[] bytes);
     InputStream get(UUID id);
     ResponseEntity<?> download(BinaryContentDto dto);
+    void delete(UUID id);
 }

@@ -84,4 +84,18 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     private Path resolvePath(UUID id) {
         return root.resolve(id.toString());
     }
+
+    @Override
+    public void delete(UUID id) {
+        Path path = this.resolvePath(id);
+
+        try {
+            // 삭제할 파일이 존재하지 않는 경우 false를 반환합니다.
+            Files.deleteIfExists(path);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(
+                    "파일 삭제 실패: " + path, exception
+            );
+        }
+    }
 }
