@@ -1,6 +1,5 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.data.UserDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
@@ -43,7 +42,8 @@ public class BasicUserService implements UserService {
       throw new IllegalArgumentException("User with email " + email + " already exists");
     }
     if (userRepository.existsByUsername(username)) {
-      throw new IllegalArgumentException("User with username " + username + " already exists");
+      throw new IllegalArgumentException(
+              "User with username " + username + " already exists");
     }
 
     BinaryContent profile = optionalProfileCreateRequest
@@ -53,19 +53,18 @@ public class BasicUserService implements UserService {
     User user = new User(username, email, request.password(), profile);
     user.setStatus(new UserStatus(Instant.now()));
 
-    User savedUser = userRepository.save(user);
-    return toDto(savedUser);
+    return userMapper.toDto(userRepository.save(user));
   }
 
   @Override
   public UserDto find(UUID userId) {
-    return toDto(findUserOrThrow(userId));
+    return userMapper.toDto(findUserOrThrow(userId));
   }
 
   @Override
   public List<UserDto> findAll() {
     return userRepository.findAll().stream()
-            .map(this::toDto)
+            .map(userMapper::toDto)
             .toList();
   }
 
@@ -96,7 +95,7 @@ public class BasicUserService implements UserService {
             .orElse(null);
 
     user.update(newUsername, newEmail, request.newPassword(), newProfile);
-    return toDto(user);
+    return userMapper.toDto(user);
   }
 
   @Override
@@ -109,14 +108,5 @@ public class BasicUserService implements UserService {
     return userRepository.findById(userId)
             .orElseThrow(() -> new NoSuchElementException(
                     "User with id " + userId + " not found"));
-  }
-
-  private UserDto toDto(User user) {
-    BinaryContent profile = user.getProfile();
-    BinaryContentDto profileDto = profile == null
-            ? null
-            : binaryContentService.find(profile.getId());
-
-    return userMapper.toDto(user, profileDto);
   }
 }

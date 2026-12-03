@@ -6,11 +6,10 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.AuthService;
+import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -21,15 +20,14 @@ public class BasicAuthService implements AuthService {
   private final UserMapper userMapper;
 
   @Override
-  public UserDto login(LoginRequest loginRequest) {
-    String username = loginRequest.username();
-    String password = loginRequest.password();
+  public UserDto login(LoginRequest request) {
+    String username = request.username();
 
     User user = userRepository.findByUsername(username)
-        .orElseThrow(
-            () -> new NoSuchElementException("User with username " + username + " not found"));
+            .orElseThrow(() -> new NoSuchElementException(
+                    "User with username " + username + " not found"));
 
-    if (!user.getPassword().equals(password)) {
+    if (!user.getPassword().equals(request.password())) {
       throw new IllegalArgumentException("Wrong password");
     }
 

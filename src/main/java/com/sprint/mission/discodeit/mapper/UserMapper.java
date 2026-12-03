@@ -11,9 +11,8 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring", uses = BinaryContentMapper.class)
 public interface UserMapper {
 
-  @Mapping(target = "profile", source = "profile")
   @Mapping(target = "online", expression = "java(isOnline(user))")
-  UserDto toDto(User user, BinaryContentDto profile);
+  UserDto toDto(User user);
 
   default boolean isOnline(User user) {
     return user.getStatus() != null && user.getStatus().isOnline();

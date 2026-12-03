@@ -10,16 +10,9 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {UserMapper.class, BinaryContentMapper.class})
 public interface MessageMapper {
 
-  @Mapping(target = "id", source = "message.id")
-  @Mapping(target = "channelId", source = "message.channel.id")
-  @Mapping(target = "author", source = "authorDto")
-  @Mapping(target = "attachments", source = "attachments")
-  MessageDto toDto(
-          Message message,
-          UserDto authorDto,
-          List<BinaryContentDto> attachments
-  );
+  @Mapping(target = "channelId", source = "channel.id")
+  MessageDto toDto(Message message);
 }

@@ -53,19 +53,14 @@ public class BasicBinaryContentService implements BinaryContentService {
             .orElseThrow(() -> new NoSuchElementException(
                     "BinaryContent with id " + binaryContentId + " not found"));
 
-    return binaryContentMapper.toDto(
-            binaryContent,
-            readBytes(binaryContent)
-    );
+    return binaryContentMapper.toDto(binaryContent);
   }
 
   @Override
   public List<BinaryContentDto> findAllById(List<UUID> binaryContentIds) {
     return binaryContentRepository.findAllById(binaryContentIds)
             .stream()
-            .map(binaryContent -> binaryContentMapper.toDto(
-                    binaryContent,
-                    readBytes(binaryContent))
+            .map(binaryContentMapper::toDto
             )
             .toList();
   }
@@ -77,14 +72,5 @@ public class BasicBinaryContentService implements BinaryContentService {
       throw new NoSuchElementException("BinaryContent with id " + binaryContentId + " not found");
     }
     binaryContentRepository.deleteById(binaryContentId);
-  }
-
-  protected byte[] readBytes(BinaryContent binaryContent) {
-    try (InputStream stream = binaryContentStorage.get(binaryContent.getId())) {
-      return stream.readAllBytes();
-    } catch (IOException e) {
-      throw new UncheckedIOException(
-              "파일을 읽을 수 없습니다: " + binaryContent.getId(), e);
-    }
   }
 }

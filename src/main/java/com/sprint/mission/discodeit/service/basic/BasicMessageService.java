@@ -1,8 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.data.MessageDto;
-import com.sprint.mission.discodeit.dto.data.UserDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
@@ -16,9 +14,7 @@ import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +37,6 @@ public class BasicMessageService implements MessageService {
   private final MessageRepository messageRepository;
   private final ChannelRepository channelRepository;
   private final UserRepository userRepository;
-  private final UserService userService;
-  private final BinaryContentService binaryContentService;
   private final BinaryContentStorage binaryContentStorage;
   private final MessageMapper messageMapper;
   private final PageResponseMapper pageResponseMapper;
@@ -68,12 +62,12 @@ public class BasicMessageService implements MessageService {
             .collect(Collectors.toCollection(ArrayList::new));
 
     Message message = new Message(request.content(), channel, author, attachments);
-    return toDto(messageRepository.save(message));
+    return messageMapper.toDto(messageRepository.save(message));
   }
 
   @Override
   public MessageDto find(UUID messageId) {
-    return toDto(findMessageOrThrow(messageId));
+    return messageMapper.toDto(findMessageOrThrow(messageId));
   }
 
   @Override
@@ -83,7 +77,7 @@ public class BasicMessageService implements MessageService {
 
     Slice<MessageDto> messages = messageRepository
             .findAllByChannelId(channelId, pageable)
-            .map(this::toDto);
+            .map(messageMapper::toDto);
 
     return pageResponseMapper.fromSlice(messages);
   }
@@ -94,10 +88,10 @@ public class BasicMessageService implements MessageService {
     Message message = findMessageOrThrow(messageId);
     message.update(request.newContent());
 
-    // Auditing이 채운 수정 시각을 응답 DTO에 담기 위해 먼저 반영해.
+    // 수정 시각을 DTO에 담기 전에 Auditing이 실행되도록 반영해.
     messageRepository.flush();
 
-    return toDto(message);
+    return messageMapper.toDto(message);
   }
 
   @Override
@@ -119,16 +113,5 @@ public class BasicMessageService implements MessageService {
 
     binaryContentStorage.put(attachment.getId(), bytes);
     return attachment;
-  }
-
-  private MessageDto toDto(Message message) {
-    User author = message.getAuthor();
-    UserDto authorDto = author == null ? null : userService.find(author.getId());
-
-    List<BinaryContentDto> attachments = message.getAttachments().stream()
-            .map(attachment -> binaryContentService.find(attachment.getId()))
-            .toList();
-
-    return messageMapper.toDto(message, authorDto, attachments);
   }
 }
