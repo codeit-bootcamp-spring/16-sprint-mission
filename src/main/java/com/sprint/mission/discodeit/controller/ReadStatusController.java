@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.data.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.request.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -41,8 +42,8 @@ public class ReadStatusController {
                             examples = @ExampleObject(value = "ReadStatus with userId {userId} and channelId {channelId} already exists"))),
             @ApiResponse(responseCode = "201", description = "Message 읽음 상태가 성공적으로 생성됨")
     })
-    public ResponseEntity<ReadStatus> create(@RequestBody ReadStatusCreateRequest request) {
-        ReadStatus createdReadStatus = readStatusService.create(request);
+    public ResponseEntity<ReadStatusDto> create(@RequestBody ReadStatusCreateRequest request) {
+        ReadStatusDto createdReadStatus = readStatusService.create(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(createdReadStatus);
@@ -55,12 +56,12 @@ public class ReadStatusController {
             @ApiResponse(responseCode = "404", description = "Message 읽음 상태를 찾을 수 없음",
                     content = @Content(mediaType = "*/*", examples = @ExampleObject(value = "ReadStatus with id {readStatusId} not found")))
     })
-    public ResponseEntity<ReadStatus> update(
+    public ResponseEntity<ReadStatusDto> update(
             @PathVariable("readStatusId")
             @Parameter(description = "수정할 읽음 상태 ID", required = true)
             UUID readStatusId,
             @RequestBody(required = true) ReadStatusUpdateRequest request) {
-        ReadStatus updatedReadStatus = readStatusService.update(readStatusId, request);
+        ReadStatusDto updatedReadStatus = readStatusService.update(readStatusId, request);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(updatedReadStatus);
@@ -69,11 +70,11 @@ public class ReadStatusController {
     @GetMapping
     @Operation(summary = "User의 Message 읽음 상태 목록 조회")
     @ApiResponse(responseCode = "200", description = "Message 읽음 상태 목록 조회 성공")
-    public ResponseEntity<List<ReadStatus>> findAllByUserId(
+    public ResponseEntity<List<ReadStatusDto>> findAllByUserId(
             @RequestParam("userId")
             @Parameter(description = "조회할 User ID", required = true)
             UUID userId) {
-        List<ReadStatus> readStatuses = readStatusService.findAllByUserId(userId);
+        List<ReadStatusDto> readStatuses = readStatusService.findAllByUserId(userId);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(readStatuses);

@@ -1,29 +1,34 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
 @Getter
-public class UserStatus implements Serializable {
+@Entity
+@Table(name = "user_statuses")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class UserStatus extends BaseUpdatableEntity {
 
-  private static final long serialVersionUID = 1L;
-  private UUID id;
-  private Instant createdAt;
-  private Instant updatedAt;
-  //
-  private UUID userId;
+  @OneToOne
+  @JoinColumn(name = "user_id")
+  private User user;
   private Instant lastActiveAt;
 
-  public UserStatus(UUID userId, Instant lastActiveAt) {
-    this.id = UUID.randomUUID();
-    this.createdAt = Instant.now();
-    //
-    this.userId = userId;
+  public UserStatus(User user, Instant lastActiveAt) {
+    this.user = user;
     this.lastActiveAt = lastActiveAt;
+    this.assignUserStatus(user);
   }
 
   public void update(Instant lastActiveAt) {
@@ -32,9 +37,12 @@ public class UserStatus implements Serializable {
       this.lastActiveAt = lastActiveAt;
       anyValueUpdated = true;
     }
+  }
 
-    if (anyValueUpdated) {
-      this.updatedAt = Instant.now();
+  public void assignUserStatus(User user) {
+    this.user = user;
+    if(!user.getUserStatus().equals(this)) {
+      user.assignUser(this);
     }
   }
 
