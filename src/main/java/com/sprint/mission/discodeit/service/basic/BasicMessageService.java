@@ -88,7 +88,9 @@ public class BasicMessageService implements MessageService {
         Slice<Message> slice = this.messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
 
         // 영속성 컨텍스트에 메세지의 첨부파일 데이터 영속화
-        this.messageRepository.fetchAttachmentsByMessages(slice.getContent());
+        if (!slice.isEmpty()) {
+            this.messageRepository.fetchAttachmentsByMessages(slice.getContent());
+        }
 
         return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, messageMapper::toDto);
     }

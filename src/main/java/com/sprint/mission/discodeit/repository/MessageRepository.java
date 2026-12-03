@@ -28,5 +28,5 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     @Query("SELECT m FROM Message m " +
             "LEFT JOIN FETCH m.attachments " +
             "WHERE m IN :messages")
-    void fetchAttachmentsByMessages(List<Message> messages);
+    List<Message> fetchAttachmentsByMessages(List<Message> messages);
 }
