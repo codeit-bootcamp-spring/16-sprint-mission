@@ -9,8 +9,9 @@ public record PageResponse<T>(
         // 현재 페이지에서 조회된 실제 데이터 목록
         List<T> content,
 
-        // 현재 페이지 번호 (0부터 시작)
-        int number,
+        // 다음 페이지를 조회하기 위한 커서 정보
+        // 다음 페이지가 존재하지 않는 경우 null
+        Object nextCursor,
 
         // 요청한 페이지의 크기
         int size,

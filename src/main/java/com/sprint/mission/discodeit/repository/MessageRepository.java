@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,6 +28,33 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     })
     Slice<Message> findAllByChannel_Id(
             UUID channelId, Pageable pageable
+    );
+
+    // 채널 ID와 복합 커서를 기준으로 다음 메시지 목록을 조회한다.
+    // 생성 시각이 동일한 경우 메시지 ID를 비교하여 데이터 누락을 방지한다.
+    // 작성자, 사용자 상태, 프로필 정보를 함께 조회하여 N+1 문제를 방지한다.
+    @EntityGraph(attributePaths = {
+            "author",
+            "author.status",
+            "author.profile"
+    })
+    @Query("""
+            SELECT m
+            FROM Message m
+            WHERE m.channel.id = :channelId
+              AND (
+                  m.createdAt < :cursorCreatedAt
+                  OR (
+                      m.createdAt = :cursorCreatedAt
+                      AND m.id < :cursorId
+                  )
+              )
+            """)
+    Slice<Message> findAllByChannelIdWithCursor(
+            @Param("channelId") UUID channelId,
+            @Param("cursorCreatedAt") Instant cursorCreatedAt,
+            @Param("cursorId") UUID cursorId,
+            Pageable pageable
     );
 
     // 채널 ID를 기준으로 해당 채널의 모든 메시지를 삭제한다.

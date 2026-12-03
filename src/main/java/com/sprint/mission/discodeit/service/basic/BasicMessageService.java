@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.cursor.MessageCursor;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
@@ -194,7 +195,7 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     @Override
     public Slice<MessageDto> findAllByChannelId(
-            UUID channelId, Pageable pageable) {
+            UUID channelId, MessageCursor cursor, int size) {
 
         // 1. 조회 대상 채널이 존재하는지 확인한다.
         if (!channelRepository.existsById(channelId)) {
@@ -202,18 +203,51 @@ public class BasicMessageService implements MessageService {
                     "채널을 찾을 수 없습니다.");
         }
 
-        // 2. 페이지 번호를 기준으로 50개씩 최근 메시지 순으로 조회하도록 설정한다.
+        // 2. 요청한 메시지 조회 크기의 유효성을 검사한다.
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "메시지 조회 크기는 1 이상 100 이하여야 합니다.");
+        }
+
+        // 3. 커서 정보의 유효성을 검사한다.
+        if (cursor != null
+                && (cursor.createdAt() == null || cursor.id() == null)) {
+            throw new IllegalArgumentException(
+                    "커서의 생성 시각과 메시지 ID는 필수입니다.");
+        }
+
+        // 4. 페이지 번호를 0으로 고정하고 최근 메시지 순으로 정렬한다.
+        // 실제 조회 위치는 페이지 번호가 아닌 커서 정보를 기준으로 결정한다.
         Pageable messagePageable = PageRequest.of(
-                pageable.getPageNumber(),
-                50,
+                0,
+                size,
                 Sort.by(Sort.Direction.DESC, "createdAt", "id")
         );
 
-        // 3. 채널의 메시지를 Slice 기반으로 조회한다.
-        // 4. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
-        return messageRepository
-                .findAllByChannel_Id(channelId, messagePageable)
-                .map(messageMapper::toDto);
+        // 5. 커서 존재 여부에 따라 메시지 조회 방식을 구분한다.
+        Slice<Message> messageSlice;
+
+        if (cursor == null) {
+
+            // 최초 조회인 경우 가장 최근 메시지부터 조회한다.
+            messageSlice = messageRepository.findAllByChannel_Id(
+                    channelId,
+                    messagePageable
+            );
+
+        } else {
+
+            // 커서가 존재하는 경우 이전 조회의 마지막 메시지 이후부터 조회한다.
+            messageSlice = messageRepository.findAllByChannelIdWithCursor(
+                    channelId,
+                    cursor.createdAt(),
+                    cursor.id(),
+                    messagePageable
+            );
+        }
+
+        // 6. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        return messageSlice.map(messageMapper::toDto);
     }
 
     // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.

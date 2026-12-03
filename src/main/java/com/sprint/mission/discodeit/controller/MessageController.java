@@ -5,17 +5,15 @@ import com.sprint.mission.discodeit.annotation.swagger.message.MessageDeleteDocs
 import com.sprint.mission.discodeit.annotation.swagger.message.MessageReadDocs;
 import com.sprint.mission.discodeit.annotation.swagger.message.MessageUpdateDocs;
 import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.cursor.MessageCursor;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
+import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.service.MessageService;
 
-import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -47,6 +46,9 @@ public class MessageController {
 
     // 페이징 결과를 공통 응답 DTO로 변환하는 Mapper
     private final PageResponseMapper pageResponseMapper;
+
+    // 메시지의 요청 커서 및 다음 조회 커서 생성을 담당하는 Mapper
+    private final MessageCursorMapper messageCursorMapper;
 
     @MessageCreateDocs
     @RequestMapping(
@@ -68,23 +70,32 @@ public class MessageController {
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
-            @ParameterObject
-            @PageableDefault(
-                    size = 50,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            )
-            Pageable pageable) {
+            @Parameter(description = "커서의 메시지 생성 시각")
+            @RequestParam(required = false) Instant cursorCreatedAt,
 
-        // 1. Service를 통해 페이징된 메시지 목록을 조회한다.
+            @Parameter(description = "커서의 메시지 ID")
+            @RequestParam(required = false) UUID cursorId,
+
+            @Parameter(description = "조회할 메시지 개수")
+            @RequestParam(defaultValue = "50") int size) {
+
+        // 1. 요청받은 커서 정보를 복합 커서로 변환한다.
+        MessageCursor cursor =
+                messageCursorMapper.toCursor(cursorCreatedAt, cursorId);
+
+        // 2. Service를 통해 커서 기반 메시지 목록을 조회한다.
         Slice<MessageDto> messageSlice =
-                messageService.findAllByChannelId(channelId, pageable);
+                messageService.findAllByChannelId(channelId, cursor, size);
 
-        // 2. Slice 객체를 공통 페이지네이션 응답 DTO로 변환한다.
+        // 3. 조회된 메시지 목록을 기준으로 다음 조회 커서를 생성한다.
+        MessageCursor nextCursor =
+                messageCursorMapper.toNextCursor(messageSlice);
+
+        // 4. Slice 객체와 다음 커서를 공통 페이지네이션 응답 DTO로 변환한다.
         PageResponse<MessageDto> response =
-                pageResponseMapper.fromSlice(messageSlice);
+                pageResponseMapper.fromSlice(messageSlice, nextCursor);
 
-        // 3. 변환된 페이지네이션 응답을 반환한다.
+        // 5. 변환된 페이지네이션 응답을 반환한다.
         return ResponseEntity.ok(response);
     }
 
