@@ -7,10 +7,8 @@ import java.util.UUID;
 
 public record ChannelDto(
     UUID id,
-    Instant createdAt,
-    Instant updatedAt,
     ChannelType type,
     String name,
     String description,
-    List<UUID> participantIds,
+    List<UserDto> participants,
     Instant lastMessageAt) {}

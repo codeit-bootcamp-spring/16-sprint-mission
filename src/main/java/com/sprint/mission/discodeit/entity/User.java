@@ -1,39 +1,48 @@
 package com.sprint.mission.discodeit.entity;
 
-import java.io.Serial;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import java.util.*;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
+@Entity
+@Table(name = "users")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseUpdatableEntity {
+
+  @Column(length = 50, nullable = false, unique = true)
   private String username;
+
+  @Column(length = 100, nullable = false, unique = true)
   private String email;
+
+  @Column(length = 60, nullable = false)
   private String password;
-  private UUID profileId;
-  private final Set<UUID> channels = new HashSet<>();
-  private final List<UUID> messages = new ArrayList<>();
 
-  @Serial private static final long serialVersionUID = 1L;
+  @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+  @JoinColumn(name = "profile_id", unique = true)
+  private BinaryContent profile;
 
-  public User(String username, String email, String password, UUID profileId) {
-    super();
+  @OneToOne(
+      mappedBy = "user",
+      fetch = FetchType.LAZY,
+      cascade = CascadeType.ALL,
+      orphanRemoval = true)
+  private UserStatus userStatus;
+
+  public void updateStatus(UserStatus userStatus) {
+    this.userStatus = userStatus;
+  }
+
+  public User(String username, String email, String password, BinaryContent profile) {
     validate(username, email, password);
     this.username = username;
     this.email = email;
     this.password = password;
-    this.profileId = profileId;
-  }
-
-  public Set<UUID> getChannels() {
-    return Collections.unmodifiableSet(channels);
-  }
-
-  public List<UUID> getMessages() {
-    return Collections.unmodifiableList(messages);
-  }
-
-  public boolean hasChannel(UUID channelId) {
-    return channels.contains(channelId);
+    this.profile = profile;
   }
 
   public void update(String username, String email, String password) {
@@ -41,54 +50,15 @@ public class User extends BaseUpdatableEntity {
     this.username = username;
     this.email = email;
     this.password = password;
-    touch();
   }
 
-  public void updateProfileId(UUID profileId) {
-    this.profileId = profileId;
-    touch();
-  }
-
-  public void addChannel(UUID channelId) {
-    if (!channels.add(channelId)) {
-      throw new IllegalArgumentException("이미 가입된 채널입니다.");
-    }
-    touch();
-  }
-
-  public void removeChannel(UUID channelId) {
-    if (!channels.remove(channelId)) {
-      throw new IllegalArgumentException("가입하지 않은 채널입니다.");
-    }
-    touch();
-  }
-
-  public void addMessage(UUID messageId) {
-    messages.add(messageId);
-    touch();
-  }
-
-  public void removeMessage(UUID messageId) {
-    messages.remove(messageId);
-    touch();
+  public void updateProfile(BinaryContent profile) {
+    this.profile = profile;
   }
 
   @Override
   public String toString() {
-    return "User{"
-        + "username='"
-        + username
-        + '\''
-        + ", email='"
-        + email
-        + '\''
-        + ", profileId="
-        + profileId
-        + ", channels="
-        + channels
-        + ", messages="
-        + messages
-        + '}';
+    return "User{" + "username='" + username + '\'' + ", email='" + email + '\'' + '}';
   }
 
   private static void validate(String username, String email, String password) {

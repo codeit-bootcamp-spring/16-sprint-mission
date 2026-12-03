@@ -1,26 +1,24 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Message;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface MessageRepository {
-  Message save(Message message);
-
-  Optional<Message> findById(UUID id);
-
-  List<Message> findAll();
-
+public interface MessageRepository extends JpaRepository<Message, UUID> {
   List<Message> findAllByChannelId(UUID channelId);
 
-  List<Message> findAllByUserId(UUID userId);
+  Optional<Message> findTopByChannelIdOrderByCreatedAtDesc(UUID channelId);
 
-  boolean existsById(UUID id);
+  @EntityGraph(attributePaths = {"author", "author.profile", "author.userStatus"})
+  Slice<Message> findAllByChannelIdAndCreatedAtLessThan(
+      UUID channelId, Instant cursor, Pageable pageable);
 
-  void deleteById(UUID id);
-
-  void deleteAllByUserId(UUID userId);
-
-  void deleteAllByChannelId(UUID channelId);
+  @EntityGraph(attributePaths = {"author", "author.profile", "author.userStatus"})
+  Slice<Message> findAllByChannelId(UUID channelId, Pageable pageable);
 }

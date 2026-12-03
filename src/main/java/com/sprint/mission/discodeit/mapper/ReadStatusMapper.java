@@ -2,19 +2,12 @@ package com.sprint.mission.discodeit.mapper;
 
 import com.sprint.mission.discodeit.dto.response.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-@Component
-@RequiredArgsConstructor
-public class ReadStatusMapper {
-  public ReadStatusDto toDto(ReadStatus readStatus) {
-    return new ReadStatusDto(
-        readStatus.getId(),
-        readStatus.getCreatedAt(),
-        readStatus.getUpdatedAt(),
-        readStatus.getUserId(),
-        readStatus.getChannelId(),
-        readStatus.getLastReadAt());
-  }
+@Mapper(componentModel = "spring")
+public interface ReadStatusMapper {
+  @Mapping(source = "user.id", target = "userId")
+  @Mapping(source = "channel.id", target = "channelId")
+  ReadStatusDto toDto(ReadStatus readStatus);
 }
