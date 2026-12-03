@@ -205,41 +205,14 @@ public class BasicUserService implements UserService {
                 && !request.newEmail().equals(user.getEmail())) {
             this.validateUniqueEmail(request.newEmail());
         }
+        // 기존 프로필 이미지를 보관합니다.
+        BinaryContent oldProfileImage = user.getProfile();
 
-        BinaryContent profileImage = user.getProfile();
+        BinaryContent profileImage = oldProfileImage;
 
-        // 업데이트시 프로필 이미지를 업로드 했을 때
+        // 사용자가 새로운 프로필 이미지를 업로드 하였을 때
         if (profile != null) {
-            // 현재 프로필 이미지가 있다면, 기존의 프로필 이미지에 덮어씌웁니다.
-            if (profileImage != null) {
-                byte[] bytes = profile.getBytes();
-                profileImage.setFileName(profile.getOriginalFilename());
-                profileImage.setSize(profile.getSize());
-                profileImage.setContentType(profile.getContentType());
-                // this.binaryContentStorage.put(profileImage.getId(), bytes);
-                UUID profileImageId = profileImage.getId();
-
-                /*
-                파일 시스템에서 읽고 쓰는건 기본적으로 DB 트랜잭션에서 제외됩니다.
-                따라서 DB 커밋에 실패한다고 해도 파일 시스템의 작업은 롤백되지 않습니다.
-                때문에 DB 커밋에 성공한 후에만 기존 프로필 파일을 덮어써야합니다.
-                 */
-                // registerSynchronization()은 인자로 전달된 객체를 트랜잭션에 등록합니다.
-                TransactionSynchronizationManager.registerSynchronization(
-                        // 트랜잭션 진행중에 특정 시점에 호출될 메서드를 정의하는
-                        // TransactionSynchronization 인터페이스를 구현하여 객체를 생성합니다.
-                        new TransactionSynchronization() {
-                            @Override
-                            // 커밋에 성공하면 해당 메서드를 호출합니다.
-                            public void afterCommit() {
-                                binaryContentStorage.put(profileImageId, bytes);
-                            }
-                        }
-                );
-            // 현재 프로필 이미지가 없다면, 새로운 프로필 이미지를 생성합니다.
-            } else {
-                profileImage = this.createProfileImage(profile);
-            }
+            profileImage = this.createProfileImage(profile);
         }
 
         user.update(
@@ -254,6 +227,24 @@ public class BasicUserService implements UserService {
         // flush()를 호출하여 SQL 쿼리로 DB에 엔티티의 변경사항을 반영합니다.
         // 트랜잭션이 커밋되기 전까지 이 변경을 롤백할 수 있습니다.
         this.userRepository.flush();
+
+        // 프로필 이미지가 교체되었다면, 기존 이미지를 삭제합니다.
+        if (profile != null && oldProfileImage != null) {
+            UUID oldProfileImageId = oldProfileImage.getId();
+
+            // 기존 이미지의 메타데이터(BinaryContent)를 삭제합니다.
+            this.binaryContentRepository.deleteById(oldProfileImageId);
+
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            // DB 커밋 성공 후, 기존 파일을 삭제합니다.
+                            binaryContentStorage.delete(oldProfileImageId);
+                        }
+                    }
+            );
+        }
 
         return this.userMapper.toDto(user);
     }
