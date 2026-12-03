@@ -7,9 +7,11 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,8 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final ReadStatusRepository readStatusRepository;
     private final UserMapper userMapper;
+    private final BinaryContentStorage binaryContentStorage;
+    private final BinaryContentRepository binaryContentRepository;
 
     @Override
     @Transactional
@@ -95,7 +99,13 @@ public class BasicUserService implements UserService {
         }
         try {
             byte[] bytes = profile.getBytes();
-            return new BinaryContent(profile.getOriginalFilename(), (long) bytes.length, profile.getContentType(), bytes);
+            BinaryContent binaryContent = new BinaryContent(
+                    profile.getOriginalFilename(),
+                    (long) bytes.length,
+                    profile.getContentType());
+                    BinaryContent saved = binaryContentRepository.save(binaryContent);
+                    binaryContentStorage.put(saved.getId(),bytes);
+                    return saved;
         } catch (IOException e) {
             throw new RuntimeException("프로필 파일 처리 중 오류가 발생했습니다.", e);
         }

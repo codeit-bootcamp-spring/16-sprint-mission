@@ -8,10 +8,13 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+import jakarta.websocket.Decoder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +34,8 @@ public class BasicMessageService implements MessageService {
     private final ChannelRepository channelRepository;
     private final UserRepository userRepository;
     private final MessageMapper messageMapper;
+    private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
     @Transactional
@@ -50,12 +55,14 @@ public class BasicMessageService implements MessageService {
                 if (file != null && !file.isEmpty()) {
                     try {
                         byte[] bytes = file.getBytes();
-                        attachmentEntities.add(new BinaryContent(
+                        BinaryContent binaryContent = new BinaryContent(
                                 file.getOriginalFilename(),
                                 (long) bytes.length,
-                                file.getContentType(),
-                                bytes
-                        ));
+                                file.getContentType()
+                        );
+                        BinaryContent saved = binaryContentRepository.save(binaryContent);
+                        binaryContentStorage.put(saved.getId(),bytes);
+                        attachmentEntities.add(saved);
                     } catch (IOException e) {
                         throw new RuntimeException("메시지 첨부파일 저장 중 에러가 발생했습니다.", e);
                     }
