@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.repository.file;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
@@ -140,3 +141,4 @@ public class FileReadStatusRepository implements ReadStatusRepository {
                 .forEach(readStatus -> this.deleteById(readStatus.getId()));
     }
 }
+*/

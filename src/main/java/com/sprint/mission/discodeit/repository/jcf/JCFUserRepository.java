@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.User;
@@ -59,3 +60,4 @@ public class JCFUserRepository implements UserRepository {
         return this.findAll().stream().anyMatch(user -> user.getUsername().equals(username));
     }
 }
+*/

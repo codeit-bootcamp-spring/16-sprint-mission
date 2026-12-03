@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.Message;
@@ -48,3 +49,4 @@ public class JCFMessageRepository implements MessageRepository {
                 .forEach(message -> this.deleteById(message.getId()));
     }
 }
+*/
