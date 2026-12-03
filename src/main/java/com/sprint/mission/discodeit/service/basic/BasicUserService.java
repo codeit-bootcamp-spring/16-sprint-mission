@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
     @Transactional
@@ -58,9 +60,7 @@ public class BasicUserService implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> findAll() {
-        return userRepository.findAll().stream()
-                .map(userMapper::toDto)
-                .toList();
+        return userRepository.findAll().stream().map(userMapper::toDto).toList();
     }
 
     @Override
@@ -107,7 +107,8 @@ public class BasicUserService implements UserService {
         }
 
         BinaryContent binaryContent = new BinaryContent(
-                profile.getOriginalFilename(), profile.getContentType(), bytes);
+                profile.getOriginalFilename(), profile.getContentType(), bytes.length);
+        binaryContentStorage.put(binaryContent.getId(), bytes);
         user.updateProfile(binaryContent);
     }
 }

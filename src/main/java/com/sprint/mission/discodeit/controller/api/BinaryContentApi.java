@@ -31,7 +31,7 @@ public interface BinaryContentApi {
                             schema = @Schema(implementation = CustomErrorResponse.class),
                             examples = @ExampleObject(value = "{\"code\":\"404\",\"message\":\"파일을 찾을 수 없음\"}")))
     })
-    ResponseEntity<byte[]> getBinaryContent(UUID binaryContentId);
+    ResponseEntity<?> download(UUID binaryContentId);
 
     @Operation(summary = "여러 파일 정보 조회", description = "요청한 파일 ID 중 저장된 파일 정보만 목록으로 반환")
     @ApiResponses({

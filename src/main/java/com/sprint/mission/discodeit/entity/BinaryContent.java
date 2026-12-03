@@ -20,20 +20,12 @@ public class BinaryContent extends BaseEntity {
     @Column(name = "content_type", nullable = false, length = 100)
     private String contentType;
 
-    @Column(nullable = false, columnDefinition = "bytea")
-    private byte[] bytes;
-
     protected BinaryContent() {
     }
 
-    public BinaryContent(String fileName, String contentType, byte[] bytes) {
+    public BinaryContent(String fileName, String contentType, long size) {
         this.fileName = fileName;
         this.contentType = contentType;
-        this.bytes = bytes == null ? new byte[0] : bytes.clone();
-        this.size = this.bytes.length;
-    }
-
-    public byte[] getBytes() {
-        return this.bytes.clone();
+        this.size = size;
     }
 }

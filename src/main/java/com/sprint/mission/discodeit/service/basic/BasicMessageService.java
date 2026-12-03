@@ -13,6 +13,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +22,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -32,6 +35,7 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final MessageMapper messageMapper;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
     @Transactional
@@ -42,6 +46,8 @@ public class BasicMessageService implements MessageService {
                 .orElseThrow(() -> new ResourceNotFoundException("채널을 찾을 수 없음"));
 
         List<BinaryContent> files = new ArrayList<>();
+        Map<UUID, byte[]> bytesById = new HashMap<>();
+
         if (attachments != null) {
             for (MultipartFile attachment : attachments) {
                 if (attachment.isEmpty()) {
@@ -49,10 +55,11 @@ public class BasicMessageService implements MessageService {
                 }
 
                 try {
-                    files.add(new BinaryContent(
-                            attachment.getOriginalFilename(),
-                            attachment.getContentType(),
-                            attachment.getBytes()));
+                    byte[] bytes = attachment.getBytes();
+                    BinaryContent file = new BinaryContent(
+                            attachment.getOriginalFilename(), attachment.getContentType(), bytes.length);
+                    files.add(file);
+                    bytesById.put(file.getId(), bytes);
                 } catch (IOException e) {
                     throw new UncheckedIOException("첨부파일을 읽을 수 없음", e);
                 }
@@ -60,7 +67,13 @@ public class BasicMessageService implements MessageService {
         }
 
         Message message = new Message(request.content(), author, channel, files);
-        return messageMapper.toDto(messageRepository.save(message));
+        Message saved = messageRepository.save(message);
+
+        for (BinaryContent file : saved.getAttachments()) {
+            binaryContentStorage.put(file.getId(), bytesById.get(file.getId()));
+        }
+
+        return messageMapper.toDto(saved);
     }
 
     @Override
@@ -76,9 +89,7 @@ public class BasicMessageService implements MessageService {
         channelRepository.findById(channelId)
                 .orElseThrow(() -> new ResourceNotFoundException("채널을 찾을 수 없음"));
 
-        return messageRepository.findAllByChannel_Id(channelId).stream()
-                .map(messageMapper::toDto)
-                .toList();
+        return messageRepository.findAllByChannel_Id(channelId).stream().map(messageMapper::toDto).toList();
     }
 
     @Override

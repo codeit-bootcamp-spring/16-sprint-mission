@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +21,16 @@ public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentMapper binaryContentMapper;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
     @Transactional
     public BinaryContent create(BinaryContentRequest request) {
-        BinaryContent binaryContent = new BinaryContent(
-                request.fileName(), request.contentType(), request.bytes());
-        return binaryContentRepository.save(binaryContent);
+        byte[] bytes = request.bytes();
+        BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), bytes.length);
+        BinaryContent saved = binaryContentRepository.save(binaryContent);
+        binaryContentStorage.put(saved.getId(), bytes);
+        return saved;
     }
 
     @Override
@@ -45,9 +49,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     @Transactional(readOnly = true)
     public List<BinaryContentDto> findAllByIdIn(List<UUID> ids) {
-        return binaryContentRepository.findAllById(ids).stream()
-                .map(binaryContentMapper::toDto)
-                .toList();
+        return binaryContentRepository.findAllById(ids).stream().map(binaryContentMapper::toDto).toList();
     }
 
     @Override
