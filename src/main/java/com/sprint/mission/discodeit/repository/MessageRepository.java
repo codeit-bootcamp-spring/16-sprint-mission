@@ -15,10 +15,10 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
   Optional<Message> findTopByChannelIdOrderByCreatedAtDesc(UUID channelId);
 
-  @EntityGraph(attributePaths = {"author", "author.profile, author.userStatus"})
+  @EntityGraph(attributePaths = {"author", "author.profile", "author.userStatus"})
   Slice<Message> findAllByChannelIdAndCreatedAtLessThan(
       UUID channelId, Instant cursor, Pageable pageable);
 
-  @EntityGraph(attributePaths = {"author", "author.profile, author.userStatus"})
+  @EntityGraph(attributePaths = {"author", "author.profile", "author.userStatus"})
   Slice<Message> findAllByChannelId(UUID channelId, Pageable pageable);
 }
