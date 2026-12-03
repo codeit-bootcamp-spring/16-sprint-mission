@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class BinaryContentController {
 
     private final BinaryContentService binaryContentService;
+    private final BinaryContentStorage binaryContentStorage;
 
     @GetMapping("/{binarycontentId}")
     @Operation(summary = "첨부 파일 조회")
@@ -53,5 +55,14 @@ public class BinaryContentController {
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(binaryContents);
+    }
+
+    @GetMapping("/{binarycontentId}/download")
+    public ResponseEntity<?> download(@PathVariable("binarycontentId") UUID binaryContentId) {
+        BinaryContentDto binaryContentDto = binaryContentService.find(binaryContentId);
+        binaryContentStorage.download(binaryContentDto);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(binaryContentDto);
     }
 }
