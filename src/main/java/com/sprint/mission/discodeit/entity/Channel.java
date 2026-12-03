@@ -1,21 +1,28 @@
 package com.sprint.mission.discodeit.entity;
 
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
 
-import java.util.ArrayList;
-import java.util.List;
-
-
+@Table(name = "channels")
+@Entity
 @Getter
-public class Channel extends BaseEntity{
-    private static final long serialVersionUID = 1L;
+public class Channel extends BaseUpdatableEntity {
 
+    @Column(length = 100)
     private String name;
+
+    @Column(nullable = false, length = 10)
+    @Enumerated(EnumType.STRING)
     private ChannelType type;
+
+    @Column(length = 500)
     private String description;
 
 
+    protected Channel() {
+    }
     public Channel(ChannelType type,String name, String description) {
 
         this.name = name;
