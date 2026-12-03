@@ -1,18 +1,14 @@
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.ChannelType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
-public interface ChannelRepository {
+public interface ChannelRepository extends JpaRepository<Channel, UUID> {
 
-    Optional<Channel> findById(UUID channelId);
-
-    List<Channel> findAll();
-
-    Channel save(Channel channel);
-
-    void deleteById(UUID channelId);
+    List<Channel> findByType(ChannelType type);
 }

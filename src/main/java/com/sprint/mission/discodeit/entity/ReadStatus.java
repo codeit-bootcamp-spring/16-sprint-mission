@@ -1,34 +1,51 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.io.Serial;
 import java.time.Instant;
-import java.util.UUID;
 
+@Entity
+@NoArgsConstructor
 @Getter
-public class ReadStatus extends BaseEntity {
+@Table(
+        name = "read_statuses",
+        uniqueConstraints = {@UniqueConstraint(columnNames = {"user_id", "channel_id"})}
+)
+public class ReadStatus extends BaseUpdatableEntity {
 
-    @Serial
-    private static final long serialVersionUID = 2L;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
-    private final UUID userId;
-    private final UUID channelId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "channel_id", nullable = false)
+    private Channel channel;
+
+    @Column(nullable = false)
     private Instant lastReadAt;
 
-    public ReadStatus(UUID userId, UUID channelId, Instant lastReadAt) {
-        super();
+    public ReadStatus(User user, Channel channel, Instant lastReadAt) {
+        Validation.validateNull(user, "user");
+        Validation.validateNull(channel, "channel");
 
-        Validation.validateNull(userId, "userId");
-        Validation.validateNull(channelId, "channelId");
-
-        this.userId = userId;
-        this.channelId = channelId;
-        this.lastReadAt = lastReadAt != null ? lastReadAt : Instant.now();
+        this.user = user;
+        this.channel = channel;
+        this.lastReadAt = lastReadAt != null
+                ? lastReadAt
+                : Instant.now();
     }
 
     public void updateLastReadAt(Instant newLastReadAt) {
         this.lastReadAt = newLastReadAt;
-        super.update();
     }
 }
