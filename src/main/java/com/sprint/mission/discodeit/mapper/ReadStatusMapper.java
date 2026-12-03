@@ -5,7 +5,6 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.springframework.stereotype.Component;
 
 // MapStruct를 통해 ReadStatus 엔티티의 DTO 변환 구현체를 자동으로 생성한다.
 @Mapper(componentModel = "spring")

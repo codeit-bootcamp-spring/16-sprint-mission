@@ -99,10 +99,10 @@ public class BasicReadStatusService implements ReadStatusService {
     public List<ReadStatusDto> findAllByUserId(UUID userId) {
 
         // 1. 사용자가 실제로 존재하는지 확인한다.
-        userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "사용자를 찾을 수 없습니다."));
+        if (!userRepository.existsById(userId)) {
+            throw new ResourceNotFoundException(
+                    "사용자를 찾을 수 없습니다.");
+        }
 
         // 2. 해당 사용자의 읽음 상태 목록을 조회한다.
         // 3. 조회한 엔티티를 DTO 목록으로 변환하여 반환한다.
