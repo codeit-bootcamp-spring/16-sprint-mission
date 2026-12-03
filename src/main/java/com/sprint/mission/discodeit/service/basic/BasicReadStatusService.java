@@ -22,6 +22,13 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+/*
+@Transactional은, 엔티티를 EntityManager가 관리하는 영속성 컨텍스트에 등록하고,
+Service 메서드가 실행되는 동안 영속 상태를 유지하기 위해서도 @Transactional을 사용합니다.
+모든 작업이 정상적으로 완료되면 commit()을 호출합니다.
+@Transactional은 Rollback 위해서만 사용되는것이 아닙니다.
+ */
+@Transactional(readOnly = true)
 public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
@@ -65,7 +72,8 @@ public class BasicReadStatusService implements ReadStatusService {
 
         return this.readStatusMapper.toDto(readStatus);
     }
-
+    
+    // Spring의 기본 프록시 방식에서는, private 메서드에 @Transactional을 직접 선언해도 적용되지 않습니다.
     private ReadStatus findReadStatusEntity(UUID readStatusId) {
         return this.readStatusRepository.findById(readStatusId)
                 .orElseThrow(() -> new ReadStatusNotFoundException(
@@ -109,6 +117,7 @@ public class BasicReadStatusService implements ReadStatusService {
     }
 
     @Override
+    @Transactional
     public void delete(UUID readStatusId) {
         if (!this.readStatusRepository.existsById(readStatusId)) {
             throw new ReadStatusNotFoundException(
