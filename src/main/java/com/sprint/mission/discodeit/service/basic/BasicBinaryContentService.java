@@ -1,50 +1,58 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.BinaryContentRequest;
-import com.sprint.mission.discodeit.dto.response.BinaryContentResponse;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.NoSuchElementException;
 import java.util.UUID;
-
-import static com.sprint.mission.discodeit.dto.response.BinaryContentResponse.*;
 
 @Service
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
     private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentStorage binaryContentStorage;
 
     @Override
-    public BinaryContentResponse create(BinaryContentRequest request) {
-        if (request.bytes() == null || request.contentType() == null || request.filename() == null || request.size() == null) {
-            throw new IllegalArgumentException("적절하지 않은 인자입니다.");
-        }
-        BinaryContent binaryContent = new BinaryContent(request.filename(), request.size(), request.contentType(), request.bytes());
-        binaryContentRepository.save(binaryContent);
-        return from(binaryContent);
+    @Transactional
+    public BinaryContent create(BinaryContentDto.Request request) {
+        BinaryContent binaryContent = binaryContentRepository.save(
+                new BinaryContent(request.getFilename(), request.getSize(), request.getContentType()));
+        binaryContentStorage.put(binaryContent.getId(), request.getBytes());
+        return binaryContent;
     }
 
     @Override
-    public BinaryContentResponse find(UUID contentId) {
-        BinaryContent binaryContent = binaryContentRepository.findById(contentId)
+    @Transactional(readOnly = true)
+    public BinaryContent find(UUID contentId) {
+        return binaryContentRepository.findById(contentId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 content가 없습니다."));
-
-        return from(binaryContent);
     }
 
     @Override
-    public List<BinaryContentResponse> findAllByIdIn(List<UUID> contentIds) {
+    @Transactional(readOnly = true)
+    public List<BinaryContent> findAllByIdIn(List<UUID> contentIds) {
+        // id마다 조회하지 않고 IN 쿼리 한 번으로 가져온 뒤, 요청 순서대로 돌려주고 없는 id는 404
+        Map<UUID, BinaryContent> found = binaryContentRepository.findAllById(contentIds).stream()
+                .collect(Collectors.toMap(BinaryContent::getId, Function.identity()));
         return contentIds.stream()
-                .map(this::find)
+                .map(id -> Optional.ofNullable(found.get(id))
+                        .orElseThrow(() -> new NoSuchElementException("해당 id의 content가 없습니다.")))
                 .toList();
     }
 
     @Override
+    @Transactional
     public void delete(UUID contentId) {
         if (!binaryContentRepository.existsById(contentId)) {
             throw new NoSuchElementException("해당 id의 content가 없습니다.");

@@ -1,19 +1,17 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.UpdateChannelRequest;
-import com.sprint.mission.discodeit.dto.request.CreatePrivateChannelRequest;
-import com.sprint.mission.discodeit.dto.request.CreatePublicChannelRequest;
-import com.sprint.mission.discodeit.dto.response.PrivateChannelResponse;
-import com.sprint.mission.discodeit.dto.response.ChannelResponse;
-import com.sprint.mission.discodeit.dto.response.FindChannelResponse;
+import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -21,129 +19,113 @@ public class BasicChannelService implements ChannelService {
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
     private final MessageRepository messageRepository;
-    private final BinaryContentRepository binaryContentRepository;
     private final UserRepository userRepository;
+    private final ChannelMapper channelMapper;
 
     @Override
-    public ChannelResponse createPublicChannel(CreatePublicChannelRequest request) {
-        Channel channel = new Channel(ChannelType.PUBLIC, request.name(), request.description());
-        channelRepository.save(channel);
-        return ChannelResponse.from(channel);
+    @Transactional
+    public ChannelDto.Response createPublicChannel(ChannelDto.Request request) {
+        Channel channel = channelMapper.toEntity(request);
+        channel.setType(ChannelType.PUBLIC);
+        return toDto(channelRepository.save(channel));
     }
 
     @Override
-    public PrivateChannelResponse createPrivateChannel(CreatePrivateChannelRequest request) {
-        List<UUID> requestedIds = request.participantIds();
-        if (requestedIds == null || requestedIds.isEmpty()
-                || requestedIds.stream().anyMatch(Objects::isNull)) {
+    @Transactional
+    public ChannelDto.Response createPrivateChannel(List<UUID> participantIds) {
+        if (participantIds == null || participantIds.isEmpty()
+                || participantIds.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("유효한 참여자가 필요합니다.");
         }
 
         // 중복된 참여자는 한 번만 등록
-        List<UUID> userUUIDs = requestedIds.stream()
-                .distinct()
-                .toList();
+        List<UUID> userIds = participantIds.stream().distinct().toList();
+        List<User> users = userRepository.findAllById(userIds);
+        if (users.size() != userIds.size()) {
+            throw new NoSuchElementException("존재하지 않는 유저가 포함되어 있습니다.");
+        }
 
-        // 실제 존재하는 유저인지 검증
-        userUUIDs.stream()
-                .filter(uuid -> !userRepository.existsById(uuid))
-                .findFirst()
-                .ifPresent(uuid -> {
-                    throw new NoSuchElementException("해당 유저는 존재하지 않습니다.");
-                });
-
-
-        Channel channel = new Channel(ChannelType.PRIVATE, "", "");
+        Channel channel = new Channel();
+        channel.setType(ChannelType.PRIVATE);
         channelRepository.save(channel);
-        for (UUID userUUID : userUUIDs) {
-            readStatusRepository.save(new ReadStatus(userUUID, channel.getId()));
-        }
 
-        return PrivateChannelResponse.from(channel);
+        for (User user : users) {
+            ReadStatus readStatus = new ReadStatus();
+            readStatus.setUser(user);
+            readStatus.setChannel(channel);
+            readStatusRepository.save(readStatus);
+        }
+        return toDto(channel);
     }
 
     @Override
-    public FindChannelResponse find(UUID channelId) {
-        Channel channel = channelRepository.findById(channelId)
+    @Transactional(readOnly = true)
+    public Channel find(UUID channelId) {
+        return channelRepository.findById(channelId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 채널은 존재하지 않음"));
-        Instant lastMessageAt = getLastMessageAt(channelId);
+    }
 
-        List<UUID> participantIds = null;
-        if (channel.getType() == ChannelType.PRIVATE) {
-            participantIds = getParticipantIds(channelId);
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChannelDto.Response> findAllByUserId(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new NoSuchElementException("해당 id의 회원이 없음");
         }
-
-        return FindChannelResponse.from(channel, lastMessageAt, participantIds);
+        return toDtos(channelRepository.findAllByUserId(userId));
     }
 
     @Override
-    public List<FindChannelResponse> findAllByUserId(UUID userId) {
-        // PUBLIC channel부터 추가
-        List<FindChannelResponse> result = new ArrayList<>(channelRepository.findAll().stream()
-                .filter(channel -> channel.getType() == ChannelType.PUBLIC)
-                .map(channel -> FindChannelResponse.from(channel, getLastMessageAt(channel.getId()), null))
-                .toList());
-
-        // PRIVATE channel 추가
-        readStatusRepository.findAll().stream()
-                .filter(status -> userId.equals(status.getUserId()))
-                .map(status -> channelRepository.findById(status.getChannelId())
-                        .orElseThrow(() -> new NoSuchElementException("해당 id의 채널은 존재하지 않음")))
-                .filter(channel -> channel.getType() == ChannelType.PRIVATE)
-                .map(channel -> FindChannelResponse.from(channel, getLastMessageAt(channel.getId()), getParticipantIds(channel.getId())))
-                .forEach(result::add);
-
-        return result;
-    }
-
-    @Override
-    public ChannelResponse update(UUID channelId, UpdateChannelRequest request) {
-        Channel channel = channelRepository.findById(channelId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 채널이 없음"));
+    @Transactional
+    public ChannelDto.Response update(UUID channelId, ChannelDto.Request request) {
+        Channel channel = find(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
             throw new IllegalStateException("PRIVATE 채널은 수정할 수 없음");
         }
-        channel.update(request.newName(), request.newDescription());
-        channelRepository.save(channel);
-        return ChannelResponse.from(channel);
+
+        channel.update(request.getName(), request.getDescription());
+        return toDto(channelRepository.save(channel));
     }
 
     @Override
+    @Transactional // 메시지·첨부파일·채널 삭제를 한 번에 flush해야 함 (나눠지면 삭제된 메시지의 컬렉션이 남아 커밋 실패)
     public void delete(UUID channelId) {
-        if (!channelRepository.existsById(channelId)) {
-            throw new NoSuchElementException("해당 id를 가진 채널이 없음");
+        Channel channel = find(channelId);
+
+        // 메시지를 JPA로 지워야 첨부파일도 orphanRemoval로 함께 삭제됨 (DB CASCADE로는 첨부파일이 남음, ReadStatus는 DB가 CASCADE로 삭제)
+        messageRepository.deleteAll(messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId));
+        channelRepository.delete(channel);
+    }
+
+    private ChannelDto.Response toDto(Channel channel) {
+        return toDtos(List.of(channel)).get(0);
+    }
+
+    // 채널마다 조회하지 않고, 참여자와 마지막 메시지 시각을 각각 한 번의 쿼리로 모아 온 뒤 채널 id로 나눠 붙임
+    private List<ChannelDto.Response> toDtos(List<Channel> channels) {
+        if (channels.isEmpty()) {
+            return List.of();
         }
-
-        readStatusRepository.findAll()
-                .stream()
-                .filter(status -> channelId.equals(status.getChannelId()))
-                .forEach(status -> readStatusRepository.deleteById(status.getId()));
-
-        messageRepository.findAll()
-                .stream()
-                .filter(message -> channelId.equals(message.getChannelId()))
-                .forEach(message -> {
-                    message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
-                    messageRepository.deleteById(message.getId());
-                });
-
-        channelRepository.deleteById(channelId);
-    }
-
-    private List<UUID> getParticipantIds(UUID channelId) {
-        return readStatusRepository.findAll().stream()
-                .filter(status -> channelId.equals(status.getChannelId()))
-                .map(ReadStatus::getUserId)
+        List<UUID> channelIds = channels.stream().map(Channel::getId).toList();
+        // 참여자 목록은 비공개 채널만 채움
+        List<UUID> privateChannelIds = channels.stream()
+                .filter(channel -> channel.getType() == ChannelType.PRIVATE)
+                .map(Channel::getId)
                 .toList();
-    }
 
-    // 채널의 가장 최근 메시지 시간, 메시지가 없으면 null
-    private Instant getLastMessageAt(UUID channelId) {
-        return messageRepository.findAll().stream()
-                .filter(message -> channelId.equals(message.getChannelId()))
-                .map(Message::getCreatedAt)
-                .max(Instant::compareTo)
-                .orElse(null);
+        Map<UUID, List<User>> participantsByChannelId = privateChannelIds.isEmpty()
+                ? Map.of()
+                : readStatusRepository.findAllWithUserByChannelIdIn(privateChannelIds).stream()
+                        .collect(Collectors.groupingBy(readStatus -> readStatus.getChannel().getId(),
+                                Collectors.mapping(ReadStatus::getUser, Collectors.toList())));
+        Map<UUID, Instant> lastMessageAtByChannelId = messageRepository.findLastMessageAtByChannelIdIn(channelIds).stream()
+                .collect(Collectors.toMap(MessageRepository.ChannelLastMessageAt::getChannelId,
+                        MessageRepository.ChannelLastMessageAt::getLastMessageAt));
+
+        return channels.stream()
+                .map(channel -> channelMapper.toDto(channel,
+                        participantsByChannelId.getOrDefault(channel.getId(), List.of()),
+                        lastMessageAtByChannelId.get(channel.getId())))
+                .toList();
     }
 }
