@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.data.UserDto;
 import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
@@ -8,42 +9,35 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.UserService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@RequiredArgsConstructor
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BasicUserService implements UserService {
 
   private final UserRepository userRepository;
-  private final BinaryContentRepository binaryContentRepository;
-  private final UserStatusRepository userStatusRepository;
-  //
   private final UserMapper userMapper;
-  //
-  private final BinaryContentStorage binaryContentStorage;
+  private final BinaryContentService binaryContentService;
 
   @Override
   @Transactional
-  public UserDto create(UserCreateRequest userCreateRequest,
-                        Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
-    String username = userCreateRequest.username();
-    String email = userCreateRequest.email();
+  public UserDto create(
+          UserCreateRequest request,
+          Optional<BinaryContentCreateRequest> optionalProfileCreateRequest
+  ) {
+    String username = request.username();
+    String email = request.email();
 
     if (userRepository.existsByEmail(email)) {
       throw new IllegalArgumentException("User with email " + email + " already exists");
@@ -52,85 +46,77 @@ public class BasicUserService implements UserService {
       throw new IllegalArgumentException("User with username " + username + " already exists");
     }
 
-    BinaryContent nullableProfile = optionalProfileCreateRequest
-            .map(profileRequest -> {
-              byte[] bytes = profileRequest.bytes();
-              BinaryContent binaryContent = new BinaryContent(
-                      profileRequest.fileName(),
-                      (long) bytes.length,
-                      profileRequest.contentType());
-
-              BinaryContent savedBinaryContent = binaryContentRepository.save(binaryContent);
-              binaryContentStorage.put(savedBinaryContent.getId(), bytes);
-              return savedBinaryContent;
-            })
+    BinaryContent profile = optionalProfileCreateRequest
+            .map(binaryContentService::create)
             .orElse(null);
-    String password = userCreateRequest.password();
 
-    User user = new User(username, email, password, nullableProfile); //user객체생성
-    UserStatus userStatus = new UserStatus(Instant.now()); //userStatus객체 생성
-    user.setStatus(userStatus); // 양방향 편의 메서드 (서로 연결)
+    User user = new User(username, email, request.password(), profile);
+    user.setStatus(new UserStatus(Instant.now()));
 
-    return userMapper.toDto(userRepository.save(user));
+    User savedUser = userRepository.save(user);
+    return toDto(savedUser);
   }
 
   @Override
   public UserDto find(UUID userId) {
-    return userRepository.findById(userId)
-            .map(userMapper::toDto)
-            .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
+    return toDto(findUserOrThrow(userId));
   }
 
   @Override
   public List<UserDto> findAll() {
-    return userRepository.findAll()
-            .stream()
-            .map(userMapper::toDto)
+    return userRepository.findAll().stream()
+            .map(this::toDto)
             .toList();
   }
 
   @Override
   @Transactional
-  public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
-                        Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
-    User user = userRepository.findById(userId)
-            .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
+  public UserDto update(
+          UUID userId,
+          UserUpdateRequest request,
+          Optional<BinaryContentCreateRequest> optionalProfileCreateRequest
+  ) {
+    User user = findUserOrThrow(userId);
 
-    String newUsername = userUpdateRequest.newUsername();
-    String newEmail = userUpdateRequest.newEmail();
-    if (userRepository.existsByEmail(newEmail)) {
+    String newEmail = request.newEmail();
+    if (newEmail != null && !newEmail.equals(user.getEmail())
+            && userRepository.existsByEmail(newEmail)) {
       throw new IllegalArgumentException("User with email " + newEmail + " already exists");
     }
-    if (userRepository.existsByUsername(newUsername)) {
-      throw new IllegalArgumentException("User with username " + newUsername + " already exists");
+
+    String newUsername = request.newUsername();
+    if (newUsername != null && !newUsername.equals(user.getUsername())
+            && userRepository.existsByUsername(newUsername)) {
+      throw new IllegalArgumentException(
+              "User with username " + newUsername + " already exists");
     }
 
-    BinaryContent nullableProfileId = optionalProfileCreateRequest
-            .map(profileRequest -> {
-              byte[] bytes = profileRequest.bytes();
-              BinaryContent binaryContent = new BinaryContent(
-                      profileRequest.fileName(),
-                      (long) bytes.length,
-                      profileRequest.contentType());
-
-              BinaryContent savedBinaryContent = binaryContentRepository.save(binaryContent);
-              binaryContentStorage.put(savedBinaryContent.getId(), bytes);
-              return savedBinaryContent;
-            })
+    BinaryContent newProfile = optionalProfileCreateRequest
+            .map(binaryContentService::create)
             .orElse(null);
 
-    String newPassword = userUpdateRequest.newPassword();
-    user.update(newUsername, newEmail, newPassword, nullableProfileId);
-
-    return userMapper.toDto(userRepository.save(user));
+    user.update(newUsername, newEmail, request.newPassword(), newProfile);
+    return toDto(user);
   }
 
   @Override
   @Transactional
   public void delete(UUID userId) {
-    User user = userRepository.findById(userId)
-            .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
+    userRepository.delete(findUserOrThrow(userId));
+  }
 
-    userRepository.delete(user);
+  private User findUserOrThrow(UUID userId) {
+    return userRepository.findById(userId)
+            .orElseThrow(() -> new NoSuchElementException(
+                    "User with id " + userId + " not found"));
+  }
+
+  private UserDto toDto(User user) {
+    BinaryContent profile = user.getProfile();
+    BinaryContentDto profileDto = profile == null
+            ? null
+            : binaryContentService.find(profile.getId());
+
+    return userMapper.toDto(user, profileDto);
   }
 }

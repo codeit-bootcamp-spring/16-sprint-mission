@@ -9,7 +9,7 @@ import lombok.Getter;
 
 @Getter
 @MappedSuperclass
-public class BaseUpdatableEntity extends BaseEntity {
+public abstract class BaseUpdatableEntity extends BaseEntity {
   @LastModifiedDate
   private Instant updatedAt;
 }
