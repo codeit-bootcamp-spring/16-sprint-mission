@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -86,10 +87,22 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
-    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable) {
-        Slice<MessageDto> slice = messageRepository.findAllByChannelId(channelId, pageable)
-                .map(messageMapper::toDto);
-        return pageResponseMapper.fromSlice(slice);
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Instant cursor, Pageable pageable) {
+        Slice<Message> messages;
+        if (cursor == null) {
+            messages = messageRepository.findAllByChannelId(channelId, pageable);
+        } else {
+            messages = messageRepository.findByChannelIdAndCreatedAtBefore(channelId, cursor, pageable);
+        }
+
+        Slice<MessageDto> slice = messages.map(messageMapper::toDto);
+
+        Instant nextCursor = null;
+        if (!slice.getContent().isEmpty() && slice.hasNext()) {
+            nextCursor = slice.getContent().get(slice.getContent().size() - 1).createdAt();
+        }
+
+        return pageResponseMapper.fromSlice(slice, nextCursor);
     }
 
     @Override

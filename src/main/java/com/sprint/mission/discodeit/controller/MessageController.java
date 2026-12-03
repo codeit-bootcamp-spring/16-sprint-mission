@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,8 +33,8 @@ public class MessageController implements MessageApi {
     }
 
     @Override
-    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(UUID channelId, Pageable pageable) {
-        PageResponse<MessageDto> messages = messageService.findAllByChannelId(channelId, pageable);
+    public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(UUID channelId, Instant cursor, Pageable pageable) {
+        PageResponse<MessageDto> messages = messageService.findAllByChannelId(channelId, cursor, pageable);
         return ResponseEntity.ok(messages);
     }
 
