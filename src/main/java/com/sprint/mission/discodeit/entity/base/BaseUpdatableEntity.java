@@ -12,8 +12,4 @@ import lombok.Getter;
 public class BaseUpdatableEntity extends BaseEntity {
   @LastModifiedDate
   private Instant updatedAt;
-
-  public void updateUpdatedAt() {
-    this.updatedAt = Instant.now();
-  }
 }

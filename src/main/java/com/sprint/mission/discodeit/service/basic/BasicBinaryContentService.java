@@ -8,13 +8,17 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -31,9 +35,9 @@ public class BasicBinaryContentService implements BinaryContentService {
     byte[] bytes = request.bytes(); // 배열로 되어있는 byte
 
     BinaryContent binaryContent = new BinaryContent(
-        request.fileName(),
-        (long) bytes.length,
-        request.contentType()
+            request.fileName(),
+            (long) bytes.length,
+            request.contentType()
     );
 
     // 파일명, 크기, 타입 저장
@@ -45,18 +49,24 @@ public class BasicBinaryContentService implements BinaryContentService {
 
   @Override
   public BinaryContentDto find(UUID binaryContentId) {
-    BinaryContent binarycontent = binaryContentRepository.findById(binaryContentId)
+    BinaryContent binaryContent = binaryContentRepository.findById(binaryContentId)
             .orElseThrow(() -> new NoSuchElementException(
                     "BinaryContent with id " + binaryContentId + " not found"));
 
-    return binaryContentMapper.toDto(binarycontent);
+    return binaryContentMapper.toDto(
+            binaryContent,
+            readBytes(binaryContent)
+    );
   }
 
   @Override
   public List<BinaryContentDto> findAllById(List<UUID> binaryContentIds) {
     return binaryContentRepository.findAllById(binaryContentIds)
             .stream()
-            .map(binaryContentMapper::toDto)
+            .map(binaryContent -> binaryContentMapper.toDto(
+                    binaryContent,
+                    readBytes(binaryContent))
+            )
             .toList();
   }
 
@@ -67,5 +77,14 @@ public class BasicBinaryContentService implements BinaryContentService {
       throw new NoSuchElementException("BinaryContent with id " + binaryContentId + " not found");
     }
     binaryContentRepository.deleteById(binaryContentId);
+  }
+
+  protected byte[] readBytes(BinaryContent binaryContent) {
+    try (InputStream stream = binaryContentStorage.get(binaryContent.getId())) {
+      return stream.readAllBytes();
+    } catch (IOException e) {
+      throw new UncheckedIOException(
+              "파일을 읽을 수 없습니다: " + binaryContent.getId(), e);
+    }
   }
 }

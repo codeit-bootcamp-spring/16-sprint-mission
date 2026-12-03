@@ -22,6 +22,5 @@ public abstract class BaseEntity {
 
   public BaseEntity() {
     this.id = UUID.randomUUID();
-    this.createdAt = Instant.now();
   }
 }

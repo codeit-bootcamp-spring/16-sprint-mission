@@ -41,14 +41,8 @@ public class UserStatus extends BaseUpdatableEntity {
   }
 
   public void update(Instant lastActiveAt) {
-    boolean anyValueUpdated = false;
     if (lastActiveAt != null && !lastActiveAt.equals(this.lastActiveAt)) {
       this.lastActiveAt = lastActiveAt;
-      anyValueUpdated = true;
-    }
-
-    if (anyValueUpdated) {
-        updateUpdatedAt();
     }
   }
 
