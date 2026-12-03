@@ -2,6 +2,8 @@ package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
+import org.hibernate.annotations.BatchSize;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +39,8 @@ public class Message extends BaseUpdatableEntity {
     private User author;
 
     // 첨부파일 객체 목록을 참조하는 단방향 일대다 연관관계
+    // 여러 메시지의 첨부파일을 일괄 조회하여 N+1 문제를 완화한다.
+    @BatchSize(size = 100)
     @OneToMany(
             fetch = FetchType.LAZY,
             cascade = CascadeType.ALL,
@@ -107,7 +111,6 @@ public class Message extends BaseUpdatableEntity {
                 ", content='" + content + '\'' +
                 ", authorId=" + (author == null ? null : author.getId()) +
                 ", channelId=" + (channel == null ? null : channel.getId()) +
-                ", attachmentCount=" + attachments.size() +
                 ", createdAt=" + getCreatedAt() +
                 ", updatedAt=" + getUpdatedAt() +
                 '}';

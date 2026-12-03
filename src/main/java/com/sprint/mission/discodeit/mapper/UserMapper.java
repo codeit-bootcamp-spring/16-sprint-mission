@@ -8,9 +8,6 @@ import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.springframework.stereotype.Component;
-
-import lombok.RequiredArgsConstructor;
 
 // MapStruct를 통해 User 엔티티의 DTO 변환 구현체를 자동으로 생성한다.
 @Mapper(

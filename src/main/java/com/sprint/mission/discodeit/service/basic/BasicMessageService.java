@@ -1,6 +1,8 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
@@ -14,8 +16,6 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.type.ChannelType;
@@ -30,7 +30,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -182,11 +181,11 @@ public class BasicMessageService implements MessageService {
     @Override
     public List<MessageDto> readAllMessage() {
 
-        // 전체 메시지를 조회하고 생성 시각 기준 오름차순으로 정렬한다.
+        // 전체 메시지를 생성 시각 기준 오름차순으로 정렬하여 조회한다.
         // Mapper를 통해 조회한 메시지를 DTO 목록으로 변환한다.
-        return messageRepository.findAll()
+        return messageRepository
+                .findAll(Sort.by(Sort.Direction.ASC, "createdAt"))
                 .stream()
-                .sorted(Comparator.comparing(Message::getCreatedAt))
                 .map(messageMapper::toDto)
                 .collect(Collectors.toList());
     }
@@ -198,10 +197,10 @@ public class BasicMessageService implements MessageService {
             UUID channelId, Pageable pageable) {
 
         // 1. 조회 대상 채널이 존재하는지 확인한다.
-        channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "채널을 찾을 수 없습니다."));
+        if (!channelRepository.existsById(channelId)) {
+            throw new ResourceNotFoundException(
+                    "채널을 찾을 수 없습니다.");
+        }
 
         // 2. 페이지 번호를 기준으로 50개씩 최근 메시지 순으로 조회하도록 설정한다.
         Pageable messagePageable = PageRequest.of(
