@@ -72,15 +72,6 @@ public class MessageController implements MessageApi {
   }
 
   @GetMapping
-  public ResponseEntity<List<MessageDto>> findAllByChannelId(
-      @RequestParam("channelId") UUID channelId) {
-    List<MessageDto> messages = messageService.findAllByChannelId(channelId);
-    return ResponseEntity
-        .status(HttpStatus.OK)
-        .body(messages);
-  }
-
-  @GetMapping
   public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
           @RequestParam("channelId") UUID channelId,
           @RequestParam(name = "page", defaultValue = "0") int page
