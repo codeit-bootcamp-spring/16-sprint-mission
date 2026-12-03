@@ -1,22 +1,19 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.AuthUserDto;
-
-import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.exceptions.AuthenticationFailedException;
-import com.sprint.mission.discodeit.exceptions.AuthenticationUserNotFoundException;
-import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.service.AuthService;
+import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.request.auth.LoginRequest;
 import com.sprint.mission.discodeit.entity.User;
-
-import lombok.RequiredArgsConstructor;
+import com.sprint.mission.discodeit.exceptions.AuthenticationFailedException;
+import com.sprint.mission.discodeit.exceptions.AuthenticationUserNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
+import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.AuthService;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -28,10 +25,13 @@ public class BasicAuthService implements AuthService {
     // 사용자가 입력한 비밀번호와 암호화된 비밀번호를 비교한다.
     private final PasswordEncoder passwordEncoder;
 
+    // 사용자 정보를 DTO로 변환하기 위해 Mapper를 주입받는다.
+    private final UserMapper userMapper;
+
     // 로그인에 필요한 사용자 정보 조회를 읽기 전용 트랜잭션으로 관리한다.
     @Transactional(readOnly = true)
     @Override
-    public AuthUserDto login(LoginRequest request) {
+    public UserDto login(LoginRequest request) {
 
         // 전달받은 username과 일치하는 유저를 조회한다.
         User user = userRepository.findByUsername(request.username())
@@ -45,22 +45,8 @@ public class BasicAuthService implements AuthService {
             );
         }
 
-        // 연관관계가 설정된 프로필 객체를 가져온다.
-        BinaryContent profile = user.getProfile();
-
-        // 프로필 이미지가 존재하는 경우에만 ID를 가져온다.
-        UUID profileId = profile != null
-                ? profile.getId() : null;
-
-        // 로그인에 성공한 유저 정보를 AuthUserDto로 변환하여 반환한다.
+        // 로그인에 성공한 유저 정보를 Mapper를 통해 DTO로 변환하여 반환한다.
         // 비밀번호는 외부에 노출하지 않도록 DTO에 포함하지 않는다.
-        return new AuthUserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                profileId,
-                user.getCreatedAt(),
-                user.getUpdatedAt()
-        );
+        return userMapper.toDto(user);
     }
 }
