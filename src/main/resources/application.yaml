@@ -1,3 +1,8 @@
+discodeit:
+  storage:
+    type: local
+    local:
+      root-path: ./storage
 spring:
   application:
     name: discodeit
