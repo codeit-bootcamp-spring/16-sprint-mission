@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public interface ChannelService {
 
-    /* PUBLIC 채널 생성 맟 PRIVATE 채널 생성 */
+    /* PUBLIC 채널 생성 및 PRIVATE 채널 생성 */
     ChannelDto createPublicChannel(PublicChannelCreateRequest request);
 
     ChannelDto createPrivateChannel(PrivateChannelCreateRequest request);

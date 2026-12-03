@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.dto.request.channel;
 
-import jakarta.validation.constraints.NotEmpty; // null, 빈 문자열 방지, 공백은 허용
+import jakarta.validation.constraints.NotEmpty; // null 및 빈 리스트 방지
 import jakarta.validation.constraints.NotNull; // null 값 방지
 
 import java.util.List;
