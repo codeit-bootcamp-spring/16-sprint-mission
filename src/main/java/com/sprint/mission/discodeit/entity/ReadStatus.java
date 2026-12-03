@@ -1,28 +1,37 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.util.UUID;
 
+@Table(name = "read_statuses")
+@Entity
+@NoArgsConstructor
 @Getter
-public class ReadStatus extends UpdatableEntity {
-    private final UUID userId;
-    private final UUID channelId;
-    private Instant lastReadTime;
+public class ReadStatus extends BaseUpdatableEntity {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
-    public ReadStatus(UUID userId, UUID channelId) {
-        super();
-        this.updatedAt = this.getCreatedAt();
-        this.userId = userId;
-        this.channelId = channelId;
-        this.lastReadTime = this.getCreatedAt();
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "channel_id", nullable = false)
+    private Channel channel;
+
+    @Column(nullable = false)
+    private Instant lastReadAt;
+
+    public ReadStatus(User user, Channel channel) {
+        this.user = user;
+        this.channel = channel;
+        this.lastReadAt = Instant.now();
     }
 
-    public void update(Instant newLastReadTime) {
-        if (newLastReadTime != null && !newLastReadTime.equals(this.lastReadTime)) {
-            this.lastReadTime = newLastReadTime;
-            this.update();
+    public void update(Instant newLastReadAt) {
+        if (newLastReadAt != null && !newLastReadAt.equals(this.lastReadAt)) {
+            this.lastReadAt = newLastReadAt;
         }
     }
 }

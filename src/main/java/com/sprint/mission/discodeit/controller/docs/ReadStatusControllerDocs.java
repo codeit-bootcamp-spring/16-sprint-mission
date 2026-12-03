@@ -1,7 +1,9 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
+import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.readStatus.ReadStatusCreateRequest;
-import com.sprint.mission.discodeit.dto.readStatus.ReadStatusResponse;
+import com.sprint.mission.discodeit.dto.readStatus.ReadStatusFindAllRequest;
 import com.sprint.mission.discodeit.dto.readStatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +15,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,8 +34,15 @@ public interface ReadStatusControllerDocs {
                     description = "사용자의 메세지 읽음 상태 조회 성공"
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<ReadStatusResponse>> findAllReadStatusByUserId(@Parameter(description = "사용자 ID") @NotNull @RequestParam UUID userId);
+    @GetMapping
+    ResponseEntity<PageResponse<ReadStatusDto>> findAllReadStatusByUserId(@Valid @ModelAttribute ReadStatusFindAllRequest findRequest,
+                                                                          @ParameterObject
+                                                                          @PageableDefault(
+                                                                                  size = 50,
+                                                                                  page = 0,
+                                                                                  sort = "createdAt",
+                                                                                  direction = Sort.Direction.DESC
+                                                                          ) Pageable pageable);
 
     @Operation(summary = "메세지 읽음 상태 생성")
     @ApiResponses(value = {
@@ -52,8 +65,8 @@ public interface ReadStatusControllerDocs {
                     ))
             )
     })
-    @RequestMapping(method = RequestMethod.POST)
-    ResponseEntity<ReadStatusResponse> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest);
+    @PostMapping
+    ResponseEntity<ReadStatusDto> createReadStatus(@Valid @RequestBody ReadStatusCreateRequest createRequest);
 
     @Operation(summary = "메세지 읽음 상태 수정")
     @ApiResponses(value = {
@@ -69,7 +82,7 @@ public interface ReadStatusControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{readStatusId}", method = RequestMethod.PATCH)
-    ResponseEntity<ReadStatusResponse> updateReadStatus(@Parameter(description = "메세지 읽음 상태 ID") @NotNull @PathVariable UUID readStatusId,
-                                                        @Valid @RequestBody ReadStatusUpdateRequest updateRequest);
+    @PatchMapping("/{readStatusId}")
+    ResponseEntity<ReadStatusDto> updateReadStatus(@Parameter(description = "메세지 읽음 상태 ID") @NotNull @PathVariable UUID readStatusId,
+                                                   @Valid @RequestBody ReadStatusUpdateRequest updateRequest);
 }

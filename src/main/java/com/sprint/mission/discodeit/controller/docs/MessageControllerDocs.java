@@ -1,7 +1,9 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.MessageDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
-import com.sprint.mission.discodeit.dto.message.MessageResponse;
+import com.sprint.mission.discodeit.dto.message.MessageFindAllRequest;
 import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +15,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springdoc.core.converters.models.PageableAsQueryParam;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,15 +30,24 @@ import java.util.UUID;
 
 @Tag(name = "Message", description = "메세지")
 public interface MessageControllerDocs {
-    @Operation(summary = "채널의 메세지 전체 조회")
+    @Operation(summary = "채널의 메세지 목록 조회")
     @ApiResponses(value = {
             @ApiResponse(
                     responseCode = "200",
                     description = "메세지 전체 조회 성공"
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<MessageResponse>> findAllMessagesByChannelId(@Parameter(description = "채널 ID") @NotNull @RequestParam UUID channelId);
+    @PageableAsQueryParam
+    @GetMapping
+    ResponseEntity<PageResponse<MessageDto>> findMessagesByChannelIdWithCursor(@Valid @ModelAttribute MessageFindAllRequest pageRequest,
+                                                                               @ParameterObject
+                                                                               @PageableDefault(
+                                                                                       size = 50,
+                                                                                       page = 0,
+                                                                                       sort = "createdAt",
+                                                                                       direction = Sort.Direction.DESC
+                                                                               )
+                                                                               Pageable pageable);
 
     @Operation(summary = "메세지 생성")
     @ApiResponses(value = {
@@ -47,12 +63,10 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<MessageResponse> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
-                                                  @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
-                                                  @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<MessageDto> createMessage(@RequestPart(name = "attachments", required = false) List<MultipartFile> attachments,
+                                             @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
+                                             @Valid @RequestPart("messageCreateRequest") MessageCreateRequest createRequest);
 
     @Operation(summary = "메세지 내용 수정")
     @ApiResponses(value = {
@@ -68,9 +82,9 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.PATCH)
-    ResponseEntity<MessageResponse> updateMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId,
-                                                  @RequestBody MessageUpdateRequest updateRequest);
+    @PatchMapping("/{messageId}")
+    ResponseEntity<MessageDto> updateMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId,
+                                             @RequestBody MessageUpdateRequest updateRequest);
 
     @Operation(summary = "메세지 삭제")
     @ApiResponses(value = {
@@ -86,6 +100,6 @@ public interface MessageControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{messageId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{messageId}")
     ResponseEntity<Void> deleteMessage(@Parameter(description = "메세지 ID") @NotNull @PathVariable UUID messageId);
 }
