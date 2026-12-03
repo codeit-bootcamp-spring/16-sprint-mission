@@ -32,7 +32,7 @@ public class BasicAuthService implements AuthService {
 
         if (!user.getPassword().equals(loginRequest.password())) {
             throw new IllegalArgumentException(
-                    "입력하신 비밀번호 " + loginRequest.password() + "가 옳바르지 않습니다.");
+                    "입력하신 비밀번호가 옳바르지 않습니다.");
         }
 
         return this.userMapper.toDto(user);
