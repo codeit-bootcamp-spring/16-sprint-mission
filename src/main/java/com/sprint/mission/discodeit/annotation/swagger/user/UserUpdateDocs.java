@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses; // API의 응답 �
                 )
         ),
         @ApiResponse(
-                responseCode = "400", description = "같은 email 또는 username를 사용하는 User가 이미 존재함",
+                responseCode = "409", description = "같은 email 또는 username를 사용하는 User가 이미 존재함",
                 content = @Content(
                         mediaType = "*/*",
                         examples = @ExampleObject(
