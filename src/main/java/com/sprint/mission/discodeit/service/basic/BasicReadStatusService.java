@@ -47,7 +47,7 @@ public class BasicReadStatusService implements ReadStatusService {
                     "Channel with id " + channelId + " does not exist"));
 
     if (readStatusRepository.existsByUserIdAndChannelId(userId, channelId)) {
-      throw new IllegalStateException("해당 사용자와 채널의 읽음 상태가 이미 존재합니다.");
+      throw new IllegalArgumentException("해당 사용자와 채널의 읽음 상태가 이미 존재합니다.");
     }
 
     ReadStatus readStatus = new ReadStatus(user, channel, request.lastReadAt());

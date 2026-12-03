@@ -92,7 +92,7 @@ public class UserController implements UserApi {
   }
 
   private Optional<BinaryContentCreateRequest> resolveProfileRequest(MultipartFile profileFile) {
-    if (profileFile.isEmpty()) {
+    if (profileFile.isEmpty()) { // 빈 파일 거르기
       return Optional.empty();
     } else {
       try {

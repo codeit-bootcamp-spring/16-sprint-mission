@@ -88,7 +88,7 @@ public class BasicMessageService implements MessageService {
     Message message = findMessageOrThrow(messageId);
     message.update(request.newContent());
 
-    // 수정 시각을 DTO에 담기 전에 Auditing이 실행되도록 반영해.
+    // 수정 시각을 DTO에 담기 전에 Auditing이 실행되도록 반영.
     messageRepository.flush();
 
     return messageMapper.toDto(message);
