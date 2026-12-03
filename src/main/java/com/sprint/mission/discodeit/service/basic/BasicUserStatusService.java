@@ -1,11 +1,13 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.ConflictException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -23,6 +25,7 @@ public class BasicUserStatusService implements UserStatusService {
 
     private final UserStatusRepository userStatusRepository;
     private final UserRepository userRepository;
+    private final UserStatusMapper userStatusMapper;
 
     @Override
     @Transactional
@@ -60,7 +63,7 @@ public class BasicUserStatusService implements UserStatusService {
 
     @Override
     @Transactional
-    public UserStatus updateByUserId(UUID userId, Instant lastActiveAt) {
+    public UserStatusDto updateByUserId(UUID userId, Instant lastActiveAt) {
         userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("유저를 찾을 수 없음"));
 
@@ -68,7 +71,7 @@ public class BasicUserStatusService implements UserStatusService {
                 .orElseThrow(() -> new ResourceNotFoundException("접속 상태를 찾을 수 없음"));
 
         userStatus.update(lastActiveAt);
-        return userStatus;
+        return userStatusMapper.toDto(userStatus);
     }
 
     @Override

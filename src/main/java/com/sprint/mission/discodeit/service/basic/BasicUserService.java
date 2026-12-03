@@ -5,9 +5,9 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.InvalidRequestException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +26,11 @@ import java.util.UUID;
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
-    public User create(UserCreateRequest request, MultipartFile profile) {
+    public UserDto create(UserCreateRequest request, MultipartFile profile) {
         if (userRepository.existsByUsername(request.username())) {
             throw new InvalidRequestException("사용 중인 이름");
         }
@@ -42,7 +43,7 @@ public class BasicUserService implements UserService {
         applyProfile(user, profile);
         user.createStatus(Instant.now());
 
-        return userRepository.save(user);
+        return userMapper.toDto(userRepository.save(user));
     }
 
     @Override
@@ -51,20 +52,20 @@ public class BasicUserService implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("유저를 찾을 수 없음"));
 
-        return toDto(user);
+        return userMapper.toDto(user);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> findAll() {
         return userRepository.findAll().stream()
-                .map(this::toDto)
+                .map(userMapper::toDto)
                 .toList();
     }
 
     @Override
     @Transactional
-    public User update(UserUpdateRequest request, MultipartFile profile) {
+    public UserDto update(UserUpdateRequest request, MultipartFile profile) {
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("유저를 찾을 수 없음"));
 
@@ -81,7 +82,7 @@ public class BasicUserService implements UserService {
         user.update(request.newUsername(), request.newPassword(), request.newEmail());
         applyProfile(user, profile);
 
-        return user;
+        return userMapper.toDto(user);
     }
 
     @Override
@@ -108,16 +109,5 @@ public class BasicUserService implements UserService {
         BinaryContent binaryContent = new BinaryContent(
                 profile.getOriginalFilename(), profile.getContentType(), bytes);
         user.updateProfile(binaryContent);
-    }
-
-    private UserDto toDto(User user) {
-        UserStatus status = user.getStatus();
-        if (status == null) {
-            throw new IllegalStateException("접속 상태를 찾을 수 없음");
-        }
-
-        return new UserDto(
-                user.getId(), user.getCreatedAt(), user.getUpdatedAt(), user.getUsername(),
-                user.getEmail(), user.getProfileId(), status.isOnline());
     }
 }
