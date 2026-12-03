@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -10,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "binary_contents")
 @NoArgsConstructor
 @Getter
-public class BinaryContent extends Base {
+public class BinaryContent extends BaseEntity {
   @Column(nullable = false, length = 255)
   private String fileName;
 

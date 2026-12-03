@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
-import jakarta.persistence.CheckConstraint;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -8,10 +9,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "channels")
