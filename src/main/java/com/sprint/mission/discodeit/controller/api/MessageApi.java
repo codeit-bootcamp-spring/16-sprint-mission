@@ -3,15 +3,16 @@ package com.sprint.mission.discodeit.controller.api;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.exception.CustomErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -70,14 +71,12 @@ public interface MessageApi {
     })
     ResponseEntity<Void> delete(UUID messageId);
 
-    @Operation(summary = "메시지 목록 조회", description = "채널 ID로 해당 채널에 등록된 메시지 목록 반환")
+    @Operation(summary = "메시지 목록 조회", description = "채널 ID로 해당 채널의 메시지를 페이지 단위로 조회")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "채널의 메시지 목록 반환",
-                    content = @Content(mediaType = "application/json",
-                            array = @ArraySchema(schema = @Schema(implementation = MessageDto.class)))),
+            @ApiResponse(responseCode = "200", description = "채널의 메시지 페이지 반환", useReturnTypeSchema = true),
             @ApiResponse(responseCode = "404", description = "채널을 찾을 수 없음",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = CustomErrorResponse.class)))
     })
-    List<MessageDto> findAllByChannelId(UUID channelId);
+    PageResponse<MessageDto> findAllByChannelId(UUID channelId, Pageable pageable);
 }

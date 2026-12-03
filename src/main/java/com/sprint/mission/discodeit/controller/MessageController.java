@@ -4,7 +4,11 @@ import com.sprint.mission.discodeit.controller.api.MessageApi;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.service.MessageService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +39,10 @@ public class MessageController implements MessageApi {
 
     @Override
     @GetMapping
-    public List<MessageDto> findAllByChannelId(@RequestParam("channelId") UUID channelId) {
-        return messageService.findAllByChannelId(channelId);
+    public PageResponse<MessageDto> findAllByChannelId(
+            @RequestParam("channelId") UUID channelId,
+            @PageableDefault(size = 50, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return messageService.findAllByChannelId(channelId, pageable);
     }
 
     @Override
