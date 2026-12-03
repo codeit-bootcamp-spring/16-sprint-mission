@@ -8,6 +8,10 @@ spring:
   profiles:
     active: local
 
+  # OSIV를 비활성화하여 웹 요청 전체에서 영속성 컨텍스트를 유지하지 않도록 설정한다.
+  jpa:
+    open-in-view: false
+
 # 바이너리 콘텐츠 저장소 설정
 discodeit:
   storage:
