@@ -14,16 +14,24 @@ import java.util.UUID;
 @Component
 public class MessageCursorMapper {
 
-    // 요청받은 생성 시각과 메시지 ID를 복합 커서로 변환한다.
-    // 최초 조회인 경우 null을 반환한다.
+    // 요청받은 생성 시각과 메시지 ID를 커서 객체로 변환한다.
+    // API v1.2의 날짜형 커서와 기존 복합 커서를 모두 지원한다.
     public MessageCursor toCursor(
-            Instant cursorCreatedAt, UUID cursorId) {
+            Instant cursor, UUID cursorId) {
 
-        if (cursorCreatedAt == null && cursorId == null) {
+        // 1. 커서 정보가 모두 없는 경우 null을 반환한다.
+        if (cursor == null && cursorId == null) {
             return null;
         }
 
-        return new MessageCursor(cursorCreatedAt, cursorId);
+        // 2. 메시지 ID만 전달한 경우 예외를 발생시킨다.
+        if (cursor == null) {
+            throw new IllegalArgumentException(
+                    "커서의 생성 시각은 필수입니다.");
+        }
+
+        // 3. 생성 시각 및 선택적인 메시지 ID를 커서 객체로 변환한다.
+        return new MessageCursor(cursor, cursorId);
     }
 
     // 조회된 마지막 메시지를 기준으로 다음 조회 커서를 생성한다.

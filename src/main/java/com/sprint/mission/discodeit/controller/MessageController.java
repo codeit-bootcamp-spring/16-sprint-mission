@@ -12,8 +12,13 @@ import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.validator.PageParameterValidator;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +37,7 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag; // API 그룹 이름과 설명
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
 
@@ -50,6 +56,9 @@ public class MessageController {
     // 메시지의 요청 커서 및 다음 조회 커서 생성을 담당하는 Mapper
     private final MessageCursorMapper messageCursorMapper;
 
+    // 페이지네이션 요청 파라미터의 유효성 검사를 담당하는 Validator
+    private final PageParameterValidator pageParameterValidator;
+
     @MessageCreateDocs
     @RequestMapping(
             method = RequestMethod.POST, consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -67,35 +76,54 @@ public class MessageController {
     @MessageReadDocs
     @RequestMapping(method = RequestMethod.GET)
     public ResponseEntity<PageResponse<MessageDto>> findAllByChannelId(
+
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
-            @Parameter(description = "커서의 메시지 생성 시각")
-            @RequestParam(required = false) Instant cursorCreatedAt,
+            @Parameter(description = "페이징 커서 정보")
+            @RequestParam(value = "cursor", required = false)
+            Instant cursor,
 
             @Parameter(description = "커서의 메시지 ID")
-            @RequestParam(required = false) UUID cursorId,
+            @RequestParam(required = false)
+            UUID cursorId,
 
-            @Parameter(description = "조회할 메시지 개수")
-            @RequestParam(defaultValue = "50") int size) {
+            @ParameterObject
+            @PageableDefault(
+                    page = 0,
+                    size = 50,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            )
+            Pageable pageable,
 
-        // 1. 요청받은 커서 정보를 복합 커서로 변환한다.
-        MessageCursor cursor =
-                messageCursorMapper.toCursor(cursorCreatedAt, cursorId);
+            @Parameter(hidden = true)
+            HttpServletRequest servletRequest) {
 
-        // 2. Service를 통해 커서 기반 메시지 목록을 조회한다.
+        // 1. 원본 페이지네이션 요청값의 유효성을 검사한다.
+        pageParameterValidator.validatePageParameters(servletRequest);
+
+        // 2. 요청받은 날짜형 또는 복합 커서 정보를 객체로 변환한다.
+        MessageCursor messageCursor =
+                messageCursorMapper.toCursor(cursor, cursorId);
+
+        // 3. Service를 통해 커서 기반 메시지 목록을 조회한다.
         Slice<MessageDto> messageSlice =
-                messageService.findAllByChannelId(channelId, cursor, size);
+                messageService.findAllByChannelId(
+                        channelId,
+                        messageCursor,
+                        pageable
+                );
 
-        // 3. 조회된 메시지 목록을 기준으로 다음 조회 커서를 생성한다.
+        // 4. 조회된 메시지 목록을 기준으로 다음 조회 커서를 생성한다.
         MessageCursor nextCursor =
                 messageCursorMapper.toNextCursor(messageSlice);
 
-        // 4. Slice 객체와 다음 커서를 공통 페이지네이션 응답 DTO로 변환한다.
+        // 5. Slice 객체와 다음 커서를 공통 페이지네이션 응답 DTO로 변환한다.
         PageResponse<MessageDto> response =
                 pageResponseMapper.fromSlice(messageSlice, nextCursor);
 
-        // 5. 변환된 페이지네이션 응답을 반환한다.
+        // 6. 변환된 페이지네이션 응답을 반환한다.
         return ResponseEntity.ok(response);
     }
 

@@ -195,7 +195,7 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     @Override
     public Slice<MessageDto> findAllByChannelId(
-            UUID channelId, MessageCursor cursor, int size) {
+            UUID channelId, MessageCursor cursor, Pageable pageable) {
 
         // 1. 조회 대상 채널이 존재하는지 확인한다.
         if (!channelRepository.existsById(channelId)) {
@@ -203,41 +203,84 @@ public class BasicMessageService implements MessageService {
                     "채널을 찾을 수 없습니다.");
         }
 
-        // 2. 요청한 메시지 조회 크기의 유효성을 검사한다.
+        // 2. 페이징 정보가 존재하는지 확인한다.
+        if (pageable == null || pageable.isUnpaged()) {
+            throw new IllegalArgumentException(
+                    "페이징 정보는 필수입니다.");
+        }
+
+        // 3. 요청한 메시지 조회 크기의 유효성을 검사한다.
+        int size = pageable.getPageSize();
+
         if (size < 1 || size > 100) {
             throw new IllegalArgumentException(
                     "메시지 조회 크기는 1 이상 100 이하여야 합니다.");
         }
 
-        // 3. 커서 정보의 유효성을 검사한다.
-        if (cursor != null
-                && (cursor.createdAt() == null || cursor.id() == null)) {
+        // 4. 커서 정보의 유효성을 검사한다.
+        // API v1.2의 날짜형 커서를 지원하므로 메시지 ID는 선택 사항이다.
+        if (cursor != null && cursor.createdAt() == null) {
             throw new IllegalArgumentException(
-                    "커서의 생성 시각과 메시지 ID는 필수입니다.");
+                    "커서의 생성 시각은 필수입니다.");
         }
 
-        // 4. 페이지 번호를 0으로 고정하고 최근 메시지 순으로 정렬한다.
-        // 실제 조회 위치는 페이지 번호가 아닌 커서 정보를 기준으로 결정한다.
-        Pageable messagePageable = PageRequest.of(
-                0,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt", "id")
+        // 5. 커서와 페이지 번호를 동시에 사용하여
+        // 조회 위치가 중복 적용되는 것을 방지한다.
+        if (cursor != null && pageable.getPageNumber() != 0) {
+            throw new IllegalArgumentException(
+                    "커서 사용 시 페이지 번호는 0이어야 합니다.");
+        }
+
+        // 6. 생성 시각과 메시지 ID를 기준으로 내림차순 정렬한다.
+        // 생성 시각이 동일한 메시지의 정렬 순서를 일관되게 유지한다.
+        Sort defaultSort = Sort.by(
+                Sort.Direction.DESC, "createdAt", "id"
         );
 
-        // 5. 커서 존재 여부에 따라 메시지 조회 방식을 구분한다.
+        Sort requestedSort = pageable.getSort();
+
+        // 현재 커서 조회 조건과 일치하지 않는 정렬 방식은 제한한다.
+        if (requestedSort.isSorted()
+                && !requestedSort.equals(
+                Sort.by(Sort.Direction.DESC, "createdAt"))
+                && !requestedSort.equals(defaultSort)) {
+
+            throw new IllegalArgumentException(
+                    "메시지는 생성 시각 기준 내림차순으로 조회해야 합니다.");
+        }
+
+        // 7. 요청한 페이지 번호와 크기를 반영하여 페이징 정보를 생성한다.
+        Pageable messagePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                size,
+                defaultSort
+        );
+
+        // 8. 커서의 존재 여부 및 종류에 따라 메시지 조회 방식을 구분한다.
         Slice<Message> messageSlice;
 
         if (cursor == null) {
 
-            // 최초 조회인 경우 가장 최근 메시지부터 조회한다.
+            // 커서가 없는 경우 요청한 페이지부터 메시지를 조회한다.
             messageSlice = messageRepository.findAllByChannel_Id(
                     channelId,
                     messagePageable
             );
 
+        } else if (cursor.id() == null) {
+
+            // API v1.2의 날짜형 커서를 기준으로 메시지를 조회한다.
+            messageSlice =
+                    messageRepository.findAllByChannel_IdAndCreatedAtLessThan(
+                            channelId,
+                            cursor.createdAt(),
+                            messagePageable
+                    );
+
         } else {
 
-            // 커서가 존재하는 경우 이전 조회의 마지막 메시지 이후부터 조회한다.
+            // 기존 복합 커서를 기준으로 메시지를 조회한다.
+            // 생성 시각이 동일한 메시지도 ID를 기준으로 구분한다.
             messageSlice = messageRepository.findAllByChannelIdWithCursor(
                     channelId,
                     cursor.createdAt(),
@@ -246,7 +289,7 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        // 6. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        // 9. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
         return messageSlice.map(messageMapper::toDto);
     }
 

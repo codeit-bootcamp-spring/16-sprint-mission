@@ -57,6 +57,19 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             Pageable pageable
     );
 
+    // API v1.2의 날짜형 커서를 기준으로 메시지 목록을 조회한다.
+    // 작성자, 사용자 상태, 프로필 정보를 함께 조회하여 N+1 문제를 방지한다.
+    @EntityGraph(attributePaths = {
+            "author",
+            "author.status",
+            "author.profile"
+    })
+    Slice<Message> findAllByChannel_IdAndCreatedAtLessThan(
+            UUID channelId,
+            Instant cursor,
+            Pageable pageable
+    );
+
     // 채널 ID를 기준으로 해당 채널의 모든 메시지를 삭제한다.
     void deleteByChannel_Id(UUID channelId);
 
