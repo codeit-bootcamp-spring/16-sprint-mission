@@ -13,7 +13,11 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
+      discodeit:
+        storage:
+          type: local
+          local:
+            root-path: .discodeit/storage
 server:
   port: 9080
 
