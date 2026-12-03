@@ -24,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -31,8 +32,9 @@ import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 @Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BasicMessageService implements MessageService {
 
   private final MessageRepository messageRepository;
@@ -46,6 +48,7 @@ public class BasicMessageService implements MessageService {
   private final PageResponseMapper pageResponseMapper;
 
   @Override
+  @Transactional
   public MessageDto create(MessageCreateRequest messageCreateRequest,
                            List<BinaryContentCreateRequest> binaryContentCreateRequests) {
     UUID channelId = messageCreateRequest.channelId();
@@ -86,13 +89,19 @@ public class BasicMessageService implements MessageService {
   }
 
   @Override
-  public List<MessageDto> findAllByChannelId(UUID channelId) {
-    return messageRepository.findAllByChannelId(channelId).stream()
-            .map(messageMapper::toDto)
-            .toList();
+  public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
+    Pageable pageable = PageRequest.of(
+            page, 50, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+
+    Slice<MessageDto> messages = messageRepository
+            .findAllByChannelId(channelId, pageable)
+            .map(messageMapper::toDto);
+
+    return pageResponseMapper.fromSlice(messages);
   }
 
   @Override
+  @Transactional
   public MessageDto update(UUID messageId, MessageUpdateRequest request) {
     String newContent = request.newContent();
     Message message = messageRepository.findById(messageId)
@@ -105,6 +114,7 @@ public class BasicMessageService implements MessageService {
   }
 
   @Override
+  @Transactional
   public void delete(UUID messageId) {
     Message message = messageRepository.findById(messageId)
             .orElseThrow(
@@ -115,17 +125,5 @@ public class BasicMessageService implements MessageService {
             .forEach(binaryContentRepository::deleteById);
 
     messageRepository.deleteById(messageId);
-  }
-
-  @Override
-  public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
-    Pageable pageable = PageRequest.of(
-            page, 50, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-
-    Slice<MessageDto> messages = messageRepository
-            .findAllByChannelId(channelId, pageable)
-            .map(messageMapper::toDto);
-
-    return pageResponseMapper.fromSlice(messages);
   }
 }

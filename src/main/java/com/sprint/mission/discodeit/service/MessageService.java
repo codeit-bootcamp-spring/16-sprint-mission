@@ -17,11 +17,10 @@ public interface MessageService {
 
   MessageDto find(UUID messageId);
 
-  List<MessageDto> findAllByChannelId(UUID channelId);
+  PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page);
 
   MessageDto update(UUID messageId, MessageUpdateRequest request);
 
   void delete(UUID messageId);
 
-  PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page);
 }
