@@ -12,6 +12,7 @@ import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -19,20 +20,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
 @Transactional
-public class ReadStatusService {
+public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final ReadStatusMapper readStatusMapper;
     private final PageableMapper pageableMapper;
 
+    @Override
     public ReadStatusDto create(ReadStatusCreateRequest createRequest) {
         UUID userId = createRequest.userId();
         UUID channelId = createRequest.channelId();
@@ -51,6 +52,7 @@ public class ReadStatusService {
         return readStatusMapper.toDto(readStatus);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public ReadStatusDto findById(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
@@ -58,6 +60,7 @@ public class ReadStatusService {
         return readStatusMapper.toDto(readStatus);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public PageResponse<ReadStatusDto> findAllByUserId(ReadStatusFindAllRequest findRequest, Pageable pageable) {
         UUID userId = findRequest.userId();
@@ -70,6 +73,7 @@ public class ReadStatusService {
         return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, readStatusMapper::toDto);
     }
 
+    @Override
     public ReadStatusDto update(UUID id, ReadStatusUpdateRequest updateRequest) {
         Instant lastReadTime = updateRequest.newLastReadAt();
 
@@ -79,6 +83,7 @@ public class ReadStatusService {
         return readStatusMapper.toDto(readStatus);
     }
 
+    @Override
     public void delete(UUID id) {
         ReadStatus readStatus = this.readStatusRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));

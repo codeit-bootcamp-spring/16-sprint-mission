@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,17 +18,19 @@ import java.util.*;
 @RequiredArgsConstructor
 @Service
 @Transactional
-public class BinaryContentService {
+public class BasicBinaryContentService implements BinaryContentService {
     private final BinaryContentRepository binaryContentRepository;
     private final UserRepository userRepository;
     private final BinaryContentStorage storage;
     private final BinaryContentMapper mapper;
 
+    @Override
     public BinaryContentDto create(MultipartFile createRequest) {
         BinaryContent binaryContent = this.createEntity(createRequest);
         return mapper.toDto(binaryContent);
     }
 
+    @Override
     public BinaryContent createEntity(MultipartFile multipartFile) {
         String fileName = multipartFile.getOriginalFilename();
         Long size = multipartFile.getSize();
@@ -43,6 +46,7 @@ public class BinaryContentService {
         return binaryContent;
     }
 
+    @Override
     @Transactional(readOnly = true)
     public BinaryContentDto findById(UUID id) {
         BinaryContent binaryContent = this.binaryContentRepository.findById(id)
@@ -50,6 +54,7 @@ public class BinaryContentService {
         return mapper.toDto(binaryContent);
     }
 
+    @Override
     @Transactional(readOnly = true)
     public List<BinaryContentDto> findAll() {
         return this.binaryContentRepository.findAll()
@@ -58,6 +63,7 @@ public class BinaryContentService {
                 .toList();
     }
 
+    @Override
     @Transactional(readOnly = true)
     public List<BinaryContentDto> findAllByIdIn(List<UUID> binaryContentIds) {
         List<UUID> distinctIds = new ArrayList<>(new LinkedHashSet<>(binaryContentIds));
@@ -72,6 +78,7 @@ public class BinaryContentService {
                 .toList();
     }
 
+    @Override
     public void delete(UUID id) {
         BinaryContent binaryContent = this.binaryContentRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 바이너리 데이터입니다."));
