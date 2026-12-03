@@ -15,4 +15,5 @@ public interface UserMapper {
   default boolean isOnline(User user) {
     UserStatus status = user.getUserStatus();
     return status != null && status.isOnline();
+  }
 }
