@@ -69,14 +69,20 @@ public class BasicReadStatusService implements ReadStatusService {
                     "비공개 채널의 읽음 상태를 생성할 수 없습니다.");
         }
 
-        // 5. 사용자와 채널 엔티티를 전달하여 읽음 상태를 생성한다.
+        // 5. 요청받은 마지막 읽은 시각을 확인한다.
+        // 읽은 시각이 전달되지 않은 경우 현재 시각으로 설정한다.
+        Instant lastReadAt = request.lastReadAt() != null
+                ? request.lastReadAt()
+                : Instant.now();
+
+        // 6. 사용자와 채널 엔티티를 전달하여 읽음 상태를 생성한다.
         ReadStatus readStatus = new ReadStatus(
                 user,
                 channel,
-                Instant.now()
+                lastReadAt
         );
 
-        // 6. 생성한 읽음 상태를 저장하고 DTO로 변환하여 반환한다.
+        // 7. 생성한 읽음 상태를 저장하고 DTO로 변환하여 반환한다.
         ReadStatus savedReadStatus =
                 readStatusRepository.save(readStatus);
 
