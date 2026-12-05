@@ -1,34 +1,30 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
-import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 
-@Getter
-public class UserStatus extends BaseEntity {
+@Entity
+@Table(name = "user_statuses")
+public class UserStatus extends BaseUpdatableEntity {
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    private final UUID userId;
-    private Instant lastSeenAt;
+    @Column(name = "last_active_at", nullable = false)
+    private Instant lastActiveAt;
 
-    public UserStatus(UUID userId, Instant lastSeenAt) {
-        this.userId = userId;
-        this.lastSeenAt = lastSeenAt;
-    }
+    protected UserStatus() {}
 
-    public void update(Instant lastSeenAt) {
-        this.lastSeenAt = lastSeenAt;
-        updateTimestamp();
-    }
-
-    public boolean isOnline() {
-        Instant now = Instant.now();
-
-        return lastSeenAt != null
-                && !lastSeenAt.isBefore(
-                now.minus(Duration.ofMinutes(5))
-        )
-                && !lastSeenAt.isAfter(now);
-    }
+    public UserStatus(Instant lastActiveAt) { this.lastActiveAt = lastActiveAt; }
+    void setUser(User user) { this.user = user; }
+    public void update(Instant lastActiveAt) { this.lastActiveAt = lastActiveAt; }
+    public User getUser() { return user; }
+    public Instant getLastActiveAt() { return lastActiveAt; }
 }

@@ -1,40 +1,31 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.Arrays;
-import java.util.UUID;
+@Entity
+@Table(name = "binary_contents")
+public class BinaryContent extends BaseEntity {
+    @Column(name = "file_name", nullable = false, length = 255)
+    private String fileName;
 
-@Getter
-public final class BinaryContent implements Serializable {
+    @Column(nullable = false)
+    private Long size;
 
-    private static final long serialVersionUID = 1L;
+    @Column(name = "content_type", nullable = false, length = 100)
+    private String contentType;
 
-    private final UUID id;
-    private final Instant createdAt;
-    private final String fileName;
-    private final String contentType;
-    private final byte[] bytes;
+    protected BinaryContent() {}
 
-    public BinaryContent(
-            String fileName,
-            String contentType,
-            byte[] bytes
-    ) {
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
+    public BinaryContent(String fileName, long size, String contentType) {
         this.fileName = fileName;
+        this.size = size;
         this.contentType = contentType;
-        this.bytes = Arrays.copyOf(bytes, bytes.length);
     }
 
-    public byte[] getBytes() {
-        return Arrays.copyOf(bytes, bytes.length);
-    }
-
-    public long getSize() {
-        return bytes.length;
-    }
+    public String getFileName() { return fileName; }
+    public Long getSize() { return size; }
+    public String getContentType() { return contentType; }
 }

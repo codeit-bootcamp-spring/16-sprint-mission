@@ -1,43 +1,38 @@
+
 package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-public interface ReadStatusRepository {
+public interface ReadStatusRepository
+        extends JpaRepository<ReadStatus, UUID> {
 
-    ReadStatus save(ReadStatus entity);
+    List<ReadStatus> findAllByUser_Id(UUID userId);
 
-    ReadStatus findById(UUID id);
+    List<ReadStatus> findAllByChannel_Id(UUID channelId);
 
-    List<ReadStatus> findAll();
+    @EntityGraph(attributePaths = {
+            "user",
+            "user.profile",
+            "user.status"
+    })
+    List<ReadStatus> findAllByChannel_IdIn(
+            Collection<UUID> channelIds
+    );
 
-    void delete(UUID id);
-
-    default ReadStatus findByUserIdAndChannelId(
+    Optional<ReadStatus> findByUser_IdAndChannel_Id(
             UUID userId,
             UUID channelId
-    ) {
-        return findAll().stream()
-                .filter(status ->
-                        status.getUserId().equals(userId)
-                                && status.getChannelId().equals(channelId))
-                .findFirst()
-                .orElse(null);
-    }
+    );
 
-    default List<ReadStatus> findAllByUserId(UUID userId) {
-        return findAll().stream()
-                .filter(status ->
-                        status.getUserId().equals(userId))
-                .toList();
-    }
-
-    default List<ReadStatus> findAllByChannelId(UUID channelId) {
-        return findAll().stream()
-                .filter(status ->
-                        status.getChannelId().equals(channelId))
-                .toList();
-    }
+    boolean existsByUser_IdAndChannel_Id(
+            UUID userId,
+            UUID channelId
+    );
 }
