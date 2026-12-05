@@ -18,7 +18,7 @@ import com.sprint.mission.discodeit.dto.request.channel.PrivateChannelCreateRequ
 import com.sprint.mission.discodeit.dto.request.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.channel.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
-import com.sprint.mission.discodeit.type.ChannelType;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

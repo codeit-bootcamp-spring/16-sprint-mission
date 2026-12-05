@@ -7,7 +7,7 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
-import com.sprint.mission.discodeit.type.ChannelType;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

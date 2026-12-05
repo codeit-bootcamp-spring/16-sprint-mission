@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.type;
+package com.sprint.mission.discodeit.entity.type;
 
 public enum ChannelType {
     PUBLIC,

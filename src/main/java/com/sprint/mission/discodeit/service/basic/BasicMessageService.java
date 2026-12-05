@@ -19,7 +19,7 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
-import com.sprint.mission.discodeit.type.ChannelType;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

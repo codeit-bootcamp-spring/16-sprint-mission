@@ -12,7 +12,7 @@ import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.validator.PageParameterValidator;
+import com.sprint.mission.discodeit.controller.validator.PageParameterValidator;
 
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;

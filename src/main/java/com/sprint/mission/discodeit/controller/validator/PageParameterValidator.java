@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.validator;
+package com.sprint.mission.discodeit.controller.validator;
 
 import org.springframework.stereotype.Component;
 

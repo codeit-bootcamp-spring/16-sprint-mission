@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-import com.sprint.mission.discodeit.type.ChannelType;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -27,7 +27,7 @@ public class Channel extends BaseUpdatableEntity {
     // 채널 설명을 저장하는 필드
     @Column(name = "description", length = 500)
     private String description;
-    
+
     // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자
     protected Channel() {
     }

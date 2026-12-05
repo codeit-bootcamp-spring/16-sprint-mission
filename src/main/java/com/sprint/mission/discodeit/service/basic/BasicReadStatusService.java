@@ -14,7 +14,7 @@ import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
-import com.sprint.mission.discodeit.type.ChannelType;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import lombok.RequiredArgsConstructor;
 
