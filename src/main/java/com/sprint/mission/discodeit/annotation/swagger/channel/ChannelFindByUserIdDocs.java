@@ -1,10 +1,12 @@
 package com.sprint.mission.discodeit.annotation.swagger.channel;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -24,6 +26,17 @@ import java.lang.annotation.Target;
                 content = @Content(
                         array = @ArraySchema(
                                 schema = @Schema(implementation = ChannelDto.class)
+                        )
+                )
+        ),
+        @ApiResponse(
+                responseCode = "404",
+                description = "User를 찾을 수 없음",
+                content = @Content(
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = ErrorResponse.class),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"사용자를 찾을 수 없습니다.\"}"
                         )
                 )
         )

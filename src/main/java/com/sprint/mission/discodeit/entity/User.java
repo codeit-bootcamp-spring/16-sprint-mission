@@ -1,59 +1,96 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
+import java.time.Instant;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
-import java.util.UUID;
-
-// User 클래스는 BaseEntity 클래스로부터 상속한다.
+@Entity
+@Table(name = "users")
 @Getter // Lombok을 통해 Getter 메서드를 자동 생성한다.
-public class User extends BaseEntity {
-    // 유저의 필드 선언
+public class User extends BaseUpdatableEntity {
+
+    // 사용자 이름을 저장하는 필드
+    @Column(name = "username", length = 50,
+            nullable = false, unique = true)
     private String username;
+
+    // 사용자 이메일을 저장하는 필드
+    @Column(name = "email", length = 100,
+            nullable = false, unique = true)
     private String email;
+
+    // 암호화된 사용자 비밀번호를 저장하는 필드
+    @Column(name = "password", length = 60, nullable = false)
     private String password;
-    private UUID profileId; // 프로필 이미지의 BinaryContent 식별자
 
+    // 프로필 이미지 객체를 참조하는 단방향 일대일 연관관계
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profile_id", unique = true)
+    private BinaryContent profile;
+
+    // 사용자 상태 객체를 참조하는 양방향 일대일 연관관계
+    @OneToOne(
+            mappedBy = "user",
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private UserStatus status;
+
+    // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자
+    protected User() {
+    }
+
+    // 유저 객체를 생성하고 전달받은 정보를 초기화한다.
     public User(String username, String email,
-                String password, UUID profileId) {
-        super(); // 부모 클래스의 기본 생성자를 호출하여 ID와 생성·수정 시각을 초기화한다.
+                String password, BinaryContent profile) {
 
-        // 이름이 null이거나 공백이면 예외를 발생시킨다.
+        // 사용자 이름이 null이거나 공백이면 예외를 발생시킨다.
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("사용자 이름은 필수입니다.");
         }
 
-        this.username = username; // 유효성 검사를 통과한 이름을 필드에 저장한다.
+        this.username = username;
         this.email = email;
         this.password = password;
-        this.profileId = profileId; // 전달받은 프로필 이미지의 BinaryContent 식별자를 저장한다.
-    }
+        this.profile = profile;
 
-    public User(User source, String username,
-                String email, String password, UUID profileId) {
-        super(source); // 부모 클래스의 복사 생성자를 호출하여 기존 유저의 ID와 생성·수정 시각을 복사한다.
-
-        // 사용자 이름을 생성할 때 null값 이거나 공백일때 예외 처리하는 검사입니다.
-        if(username == null || username.isBlank()){
-            throw new IllegalArgumentException("사용자 이름은 필수입니다.");
-        }
-
-        this.username = username; // 유효성 검사를 통과한 이름을 필드에 저장한다.
-        this.email = email;
-        this.password = password;
-        this.profileId = profileId; // 기존 사용자의 프로필 이미지 식별자를 복사한다.
-
-        // 수정 시각을 현재 시각으로 갱신한다.
-        touch();
+        // 사용자 상태 객체를 생성하고 양방향 참조 관계를 설정한다.
+        this.status = new UserStatus(this, Instant.now());
     }
 
     // 전달받은 유저 이름으로 현재 객체의 이름을 변경한다.
-    public void changeName(String username){
-        // 이름이 null 이거나 공백이면 예외 처리한다.
-        if(username == null || username.isBlank()){
+    public void changeName(String username) {
+
+        if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("사용자 이름은 필수입니다.");
         }
+
         this.username = username;
-        touch(); // 수정 시각(updatedAt)을 현재 시각으로 갱신한다.
+    }
+
+    // 전달받은 이메일로 현재 객체의 이메일을 변경한다.
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    // 전달받은 암호화된 비밀번호로 현재 객체의 비밀번호를 변경한다.
+    public void changePassword(String password) {
+        this.password = password;
+    }
+
+    // 전달받은 프로필 이미지 객체로 현재 객체의 프로필을 변경한다.
+    public void changeProfile(BinaryContent profile) {
+        this.profile = profile;
     }
 
     @Override

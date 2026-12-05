@@ -1,20 +1,22 @@
 package com.sprint.mission.discodeit.annotation.swagger.binarycontent;
 
-import com.sprint.mission.discodeit.entity.BinaryContent;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
@@ -35,7 +37,20 @@ import java.lang.annotation.Target;
                 content = @Content(
                         mediaType = "application/json",
                         array = @ArraySchema(
-                                schema = @Schema(implementation = BinaryContent.class)
+                                schema = @Schema(implementation = BinaryContentDto.class)
+                        )
+                )
+        ),
+        @ApiResponse(
+                responseCode = "404",
+                description = "일부 또는 전체 첨부 파일을 찾을 수 없음",
+                content = @Content(
+                        mediaType = "application/json",
+                        schema = @Schema(
+                                implementation = ErrorResponse.class
+                        ),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"일부 바이너리 콘텐츠를 찾을 수 없습니다.\"}"
                         )
                 )
         )

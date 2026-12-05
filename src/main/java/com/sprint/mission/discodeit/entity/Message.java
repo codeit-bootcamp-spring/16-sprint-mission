@@ -1,58 +1,107 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 
-// Message 클래스는 BaseEntity 클래스로부터 상속한다.
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import lombok.Getter;
+
+@Entity
+@Table(name = "messages")
 @Getter // Lombok을 통해 모든 필드의 Getter 메서드를 자동 생성한다.
-public class Message extends BaseEntity {
+public class Message extends BaseUpdatableEntity {
 
+    // 메시지 내용을 저장하는 필드
+    @Column(name = "content", columnDefinition = "TEXT")
     private String content;
-    private final UUID userId;
-    private final UUID channelId;
-    private List<UUID> attachmentIds; // 첨부파일의 BinaryContent 식별자 목록
 
-    public Message(String content, UUID userId,
-                   UUID channelId, List<UUID> attachmentIds) {
-        super(); // 부모 클래스 생성자에서 ID와 생성·수정 시각을 초기화한다.
+    // 메시지가 작성된 채널을 참조하는 단방향 다대일 연관관계
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "channel_id", nullable = false)
+    private Channel channel;
 
-        // (제거) 메시지 내용이 null이거나 공백일 때 예외를 발생시키는 검사
-        // 이미지 첨부만으로도 메시지를 생성할 수 있어야 하므로 제거한다.
+    // 메시지 작성자를 참조하는 단방향 다대일 연관관계
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
+    private User author;
 
-        if (userId == null) {
-            throw new IllegalArgumentException("작성자 ID는 필수입니다.");
+    // 첨부파일 객체 목록을 참조하는 단방향 일대다 연관관계
+    // 여러 메시지의 첨부파일을 일괄 조회하여 N+1 문제를 완화한다.
+    @BatchSize(size = 100)
+    @OneToMany(
+            fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @JoinTable(
+            name = "message_attachments",
+            joinColumns = @JoinColumn(
+                    name = "message_id",
+                    nullable = false
+            ),
+            inverseJoinColumns = @JoinColumn(
+                    name = "attachment_id",
+                    nullable = false,
+                    unique = true
+            )
+    )
+    private List<BinaryContent> attachments = new ArrayList<>();
+
+    // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자
+    protected Message() {
+    }
+
+    public Message(String content, User author,
+                   Channel channel, List<BinaryContent> attachments) {
+        super(); // 부모 클래스의 기본 생성자를 호출한다.
+
+        // 이미지 첨부만으로도 메시지를 생성할 수 있어야 하므로
+        // 메시지 내용에 대한 null 및 공백 검사는 적용하지 않는다.
+
+        if (author == null) {
+            throw new IllegalArgumentException("작성자는 필수입니다.");
         }
-        if (channelId == null) {
-            throw new IllegalArgumentException("채널 ID는 필수입니다.");
+        if (channel == null) {
+            throw new IllegalArgumentException("채널은 필수입니다.");
         }
 
         // 검사가 끝나면 전달받은 메시지 내용을 필드에 저장한다.
         this.content = content;
-        this.userId = userId;
-        this.channelId = channelId;
+        this.author = author;
+        this.channel = channel;
 
-        // 첨부파일 식별자 목록을 복사하여 저장한다.
-        this.attachmentIds = attachmentIds == null
-                ? new ArrayList<>() : new ArrayList<>(attachmentIds);
+        // 첨부파일 객체 목록을 복사하여 저장한다.
+        this.attachments = attachments == null
+                ? new ArrayList<>() : new ArrayList<>(attachments);
     }
 
-    // 첨부파일 ID 목록을 외부에서 직접 변경하지 못하도록 한다.
-    public List<UUID> getAttachmentIds() {
-        return Collections.unmodifiableList(attachmentIds);
+    // 첨부파일 객체 목록을 외부에서 직접 변경하지 못하도록 한다.
+    public List<BinaryContent> getAttachments() {
+        return Collections.unmodifiableList(attachments);
     }
 
     // 전달받은 메시지 내용으로 현재 객체의 내용을 변경한다.
     public void changeContent(String content) {
+
         // 메시지 내용이 null 이거나 공백이면 예외 처리한다.
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("메시지 내용을 적어주세요");
         }
+
         this.content = content;
-        touch(); // 수정 시각(updateAt)을 현재 시각으로 갱신한다.
     }
 
     @Override
@@ -60,9 +109,8 @@ public class Message extends BaseEntity {
         return "Message{" +
                 "id=" + getId() +
                 ", content='" + content + '\'' +
-                ", userId=" + userId +
-                ", channelId=" + channelId +
-                ", attachmentIds=" + attachmentIds +
+                ", authorId=" + (author == null ? null : author.getId()) +
+                ", channelId=" + (channel == null ? null : channel.getId()) +
                 ", createdAt=" + getCreatedAt() +
                 ", updatedAt=" + getUpdatedAt() +
                 '}';

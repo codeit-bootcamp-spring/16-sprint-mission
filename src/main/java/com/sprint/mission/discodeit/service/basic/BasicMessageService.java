@@ -1,28 +1,32 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.messages.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.MessageDto;
-import com.sprint.mission.discodeit.dto.request.messages.MessageUpdateRequest;
-
-import com.sprint.mission.discodeit.entity.Channel;
-import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.cursor.MessageCursor;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exceptions.FileProcessingException;
 import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
-import com.sprint.mission.discodeit.repository.ChannelRepository;
-import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.type.ChannelType;
-
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.stereotype.Service;
-
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -32,87 +36,124 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
 @Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
 @RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
 public class BasicMessageService implements MessageService {
 
-    // Repository 의존성
-    private final BinaryContentRepository binaryContentRepository;
+    // 메시지 및 관련 데이터를 관리하기 위한 Repository
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final ReadStatusRepository readStatusRepository;
+    private final BinaryContentRepository binaryContentRepository;
 
+    // 메시지 정보의 DTO 변환을 담당하는 Mapper
+    private final MessageMapper messageMapper;
+
+    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
+    private final BinaryContentStorage binaryContentStorage;
+
+    // 메시지 생성 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
     @Override
-    public MessageDto createMessage(MessageCreateRequest request,
-                                    List<MultipartFile> attachments) {
+    public MessageDto createMessage(
+            MessageCreateRequest request,
+            List<MultipartFile> attachments) {
 
-        // 작성자가 실제로 존재하는지 확인한다.
-        User user = userRepository.findByUserId(request.authorId())
+        // 1. 메시지 작성자가 실제로 존재하는지 확인한다.
+        User author = userRepository.findById(request.authorId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                        new ResourceNotFoundException(
+                                "사용자를 찾을 수 없습니다."));
 
-        // 메시지가 작성될 채널이 존재하는지 확인한다.
-        Channel channel = channelRepository.findByChannelId(request.channelId())
+        // 2. 메시지가 작성될 채널이 존재하는지 확인한다.
+        Channel channel = channelRepository.findById(request.channelId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("채널을 찾을 수 없습니다."));
+                        new ResourceNotFoundException(
+                                "채널을 찾을 수 없습니다."));
 
-        // PRIVATE 채널은 참여자만 메시지를 보낼 수 있습니다.
+        // 3. PRIVATE 채널은 참여자만 메시지를 보낼 수 있도록 제한한다.
         if (channel.getType() == ChannelType.PRIVATE
-                && !channel.hasMember(request.authorId())) {
+                && readStatusRepository.findByUser_IdAndChannel_Id(
+                author.getId(), channel.getId()).isEmpty()) {
 
             throw new ForbiddenOperationException(
-                    "비공개 채널 참여자만 메시지를 보낼 수 있습니다."
-            );
+                    "비공개 채널 참여자만 메시지를 보낼 수 있습니다.");
         }
 
-        // 첨부파일이 전달된 경우 BinaryContent로 변환하여 저장한다.
-        List<UUID> attachmentIds = new ArrayList<>();
+        // 4. 첨부파일의 BinaryContent 엔티티 목록을 생성한다.
+        List<BinaryContent> binaryContents = new ArrayList<>();
 
+        // 5. 첨부파일의 메타 정보와 실제 바이너리 데이터를 저장한다.
         if (attachments != null) {
+
             for (MultipartFile attachment : attachments) {
 
+                // 비어 있는 첨부파일은 제외한다.
                 if (attachment == null || attachment.isEmpty()) {
                     continue;
                 }
 
-                BinaryContent binaryContent = createBinaryContent(attachment);
+                BinaryContent binaryContent =
+                        createBinaryContent(attachment);
 
-                binaryContentRepository.save(binaryContent);
-                attachmentIds.add(binaryContent.getId());
+                binaryContents.add(binaryContent);
             }
         }
 
-        // 메시지 본문과 첨부파일이 모두 없으면 예외 처리한다.
+        // 6. 메시지 본문과 첨부파일이 모두 없는 경우 예외를 발생시킨다.
         if ((request.content() == null || request.content().isBlank())
-                && attachmentIds.isEmpty()) {
+                && binaryContents.isEmpty()) {
 
             throw new IllegalArgumentException(
-                    "메시지 내용 또는 첨부파일 중 하나는 필수입니다."
-            );
+                    "메시지 내용 또는 첨부파일 중 하나는 필수입니다.");
         }
 
-        // 메시지 생성 및 저장
+        // 7. 작성자, 채널, 첨부파일 객체를 전달하여 메시지를 생성한다.
         Message message = new Message(
                 request.content() == null ? "" : request.content(),
-                user.getId(),
-                channel.getId(),
-                attachmentIds
+                author,
+                channel,
+                binaryContents
         );
 
-        // Repository에 메시지 저장을 요청한다.
-        messageRepository.save(message);
-        return toDto(message);
+        // 8. 메시지와 저장된 첨부파일 간의 연관 관계를 저장한다.
+        Message savedMessage = messageRepository.save(message);
+
+        // 9. Mapper를 통해 저장된 메시지를 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(savedMessage);
     }
 
-    // MultipartFile을 BinaryContent 객체로 변환한다.
+    // 첨부파일의 메타 정보와 실제 바이너리 데이터를 각각 저장한다.
     private BinaryContent createBinaryContent(MultipartFile file) {
+
         try {
-            return new BinaryContent(
+            // 1. 첨부파일의 실제 바이너리 데이터를 읽는다.
+            byte[] bytes = file.getBytes();
+
+            // 2. 파일의 메타 정보만 가진 BinaryContent 엔티티를 생성한다.
+            BinaryContent binaryContent = new BinaryContent(
                     file.getOriginalFilename(),
                     file.getContentType(),
-                    file.getSize(),
-                    file.getBytes()
+                    file.getSize()
             );
+
+            // 3. 첨부파일의 메타 정보를 데이터베이스에 저장한다.
+            BinaryContent savedBinaryContent =
+                    binaryContentRepository.save(binaryContent);
+
+            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
+            // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
+            binaryContentStorage.put(
+                    savedBinaryContent.getId(),
+                    bytes
+            );
+
+            // 5. 저장된 BinaryContent 엔티티를 반환한다.
+            return savedBinaryContent;
+
         } catch (IOException ioException) {
             throw new FileProcessingException(
                     "첨부파일을 읽을 수 없습니다.",
@@ -121,88 +162,181 @@ public class BasicMessageService implements MessageService {
         }
     }
 
+    // 메시지 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
+    @Transactional(readOnly = true)
     @Override
     public MessageDto readMessage(UUID id) {
 
-        // ID에 해당하는 메시지를 조회하고, 없으면 예외를 발생시킨다.
-        Message message = messageRepository.findByMessageId(id)
+        // ID에 해당하는 메시지를 조회한다.
+        Message message = messageRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("메시지를 찾을 수 없습니다."));
+                        new ResourceNotFoundException(
+                                "메시지를 찾을 수 없습니다."));
 
-        return toDto(message);
+        // 조회한 메시지를 Mapper를 통해 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(message);
     }
 
+    // 전체 메시지 목록 조회를 읽기 전용 트랜잭션으로 관리한다.
+    @Transactional(readOnly = true)
     @Override
     public List<MessageDto> readAllMessage() {
 
-        // 전체 메시지 목록 조회 및 DTO 변환
-        return messageRepository.findAll().stream()
-                .map(this::toDto)
+        // 전체 메시지를 생성 시각 기준 오름차순으로 정렬하여 조회한다.
+        // Mapper를 통해 조회한 메시지를 DTO 목록으로 변환한다.
+        return messageRepository
+                .findAll(Sort.by(Sort.Direction.ASC, "createdAt"))
+                .stream()
+                .map(messageMapper::toDto)
                 .collect(Collectors.toList());
     }
 
+    // 특정 채널의 메시지 목록을 읽기 전용 트랜잭션으로 조회한다.
+    @Transactional(readOnly = true)
     @Override
-    public List<MessageDto> findAllByChannelId(UUID channelId) {
+    public Slice<MessageDto> findAllByChannelId(
+            UUID channelId, MessageCursor cursor, Pageable pageable) {
 
-        // 조회 대상 채널이 존재하는지 확인
-        channelRepository.findByChannelId(channelId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("채널을 찾을 수 없습니다."));
-
-        return messageRepository.findAllByChannelId(channelId).stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    @Override
-    public MessageDto updateMessage(UUID messageId, MessageUpdateRequest request) {
-
-        // 수정 대상 메시지 조회
-        Message targetMessage = messageRepository.findByMessageId(messageId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("메시지를 찾을 수 없습니다."));
-
-        // 기존 메시지 내용과 동일한지 확인
-        if (Objects.equals(targetMessage.getContent(), request.newContent())) {
-            throw new IllegalArgumentException("기존 메시지 내용과 동일합니다.");
+        // 1. 조회 대상 채널이 존재하는지 확인한다.
+        if (!channelRepository.existsById(channelId)) {
+            throw new ResourceNotFoundException(
+                    "채널을 찾을 수 없습니다.");
         }
 
-        // 메시지 내용 변경 및 저장
-        targetMessage.changeContent(request.newContent());
-        messageRepository.save(targetMessage);
+        // 2. 페이징 정보가 존재하는지 확인한다.
+        if (pageable == null || pageable.isUnpaged()) {
+            throw new IllegalArgumentException(
+                    "페이징 정보는 필수입니다.");
+        }
 
-        return toDto(targetMessage);
+        // 3. 요청한 메시지 조회 크기의 유효성을 검사한다.
+        int size = pageable.getPageSize();
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "메시지 조회 크기는 1 이상 100 이하여야 합니다.");
+        }
+
+        // 4. 커서 정보의 유효성을 검사한다.
+        // API v1.2의 날짜형 커서를 지원하므로 메시지 ID는 선택 사항이다.
+        if (cursor != null && cursor.createdAt() == null) {
+            throw new IllegalArgumentException(
+                    "커서의 생성 시각은 필수입니다.");
+        }
+
+        // 5. 커서와 페이지 번호를 동시에 사용하여
+        // 조회 위치가 중복 적용되는 것을 방지한다.
+        if (cursor != null && pageable.getPageNumber() != 0) {
+            throw new IllegalArgumentException(
+                    "커서 사용 시 페이지 번호는 0이어야 합니다.");
+        }
+
+        // 6. 생성 시각과 메시지 ID를 기준으로 내림차순 정렬한다.
+        // 생성 시각이 동일한 메시지의 정렬 순서를 일관되게 유지한다.
+        Sort defaultSort = Sort.by(
+                Sort.Direction.DESC, "createdAt", "id"
+        );
+
+        Sort requestedSort = pageable.getSort();
+
+        // 현재 커서 조회 조건과 일치하지 않는 정렬 방식은 제한한다.
+        if (requestedSort.isSorted()
+                && !requestedSort.equals(
+                Sort.by(Sort.Direction.DESC, "createdAt"))
+                && !requestedSort.equals(defaultSort)) {
+
+            throw new IllegalArgumentException(
+                    "메시지는 생성 시각 기준 내림차순으로 조회해야 합니다.");
+        }
+
+        // 7. 요청한 페이지 번호와 크기를 반영하여 페이징 정보를 생성한다.
+        Pageable messagePageable = PageRequest.of(
+                pageable.getPageNumber(),
+                size,
+                defaultSort
+        );
+
+        // 8. 커서의 존재 여부 및 종류에 따라 메시지 조회 방식을 구분한다.
+        Slice<Message> messageSlice;
+
+        if (cursor == null) {
+
+            // 커서가 없는 경우 요청한 페이지부터 메시지를 조회한다.
+            messageSlice = messageRepository.findAllByChannel_Id(
+                    channelId,
+                    messagePageable
+            );
+
+        } else if (cursor.id() == null) {
+
+            // API v1.2의 날짜형 커서를 기준으로 메시지를 조회한다.
+            messageSlice =
+                    messageRepository.findAllByChannel_IdAndCreatedAtLessThan(
+                            channelId,
+                            cursor.createdAt(),
+                            messagePageable
+                    );
+
+        } else {
+
+            // 기존 복합 커서를 기준으로 메시지를 조회한다.
+            // 생성 시각이 동일한 메시지도 ID를 기준으로 구분한다.
+            messageSlice = messageRepository.findAllByChannelIdWithCursor(
+                    channelId,
+                    cursor.createdAt(),
+                    cursor.id(),
+                    messagePageable
+            );
+        }
+
+        // 9. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        return messageSlice.map(messageMapper::toDto);
     }
 
+    // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
+    @Override
+    public MessageDto updateMessage(
+            UUID messageId, MessageUpdateRequest request) {
+
+        // 1. 수정 대상 메시지를 조회한다.
+        Message targetMessage = messageRepository.findById(messageId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "메시지를 찾을 수 없습니다."));
+
+        // 2. 기존 메시지 내용과 동일하다면 기존 정보를 반환한다.
+        if (Objects.equals(
+                targetMessage.getContent(), request.newContent())) {
+
+            return messageMapper.toDto(targetMessage);
+        }
+
+        // 3. 영속 상태의 메시지 엔티티 내용을 변경한다.
+        targetMessage.changeContent(request.newContent());
+
+        // 4. 변경 감지를 통해 수정 사항을 데이터베이스에 반영한다.
+        // 수정 시각(updatedAt)이 갱신된 후 DTO로 변환하기 위해 flush한다.
+        messageRepository.flush();
+
+        // 5. Mapper를 통해 수정된 메시지를 DTO로 변환하여 반환한다.
+        return messageMapper.toDto(targetMessage);
+    }
+
+    // 메시지 삭제 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
     @Override
     public void deleteMessage(UUID id) {
 
-        // 삭제 대상 메시지 조회
-        Message targetMessage = messageRepository.findByMessageId(id)
+        // 1. 삭제 대상 메시지를 조회한다.
+        Message targetMessage = messageRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("삭제할 메시지를 찾을 수 없습니다."));
+                        new ResourceNotFoundException(
+                                "삭제할 메시지를 찾을 수 없습니다."));
 
-        // 메시지에 연결된 첨부파일 삭제
-        if (targetMessage.getAttachmentIds() != null) {
-            for (UUID attachmentId : targetMessage.getAttachmentIds()) {
-                binaryContentRepository.deleteById(attachmentId);
-            }
-        }
-
-        // 메시지 삭제
-        messageRepository.deleteByMessageId(id);
-    }
-
-    // Message를 MessageDto로 변환한다.
-    private MessageDto toDto(Message message) {
-        return new MessageDto(
-                message.getId(),
-                message.getContent(),
-                message.getUserId(), // DTO의 authorId에 전달
-                message.getChannelId(),
-                message.getAttachmentIds(),
-                message.getCreatedAt(),
-                message.getUpdatedAt()
-        );
+        // 2. 조회한 메시지 엔티티를 삭제한다.
+        // 영속성 전이를 통해 연결된 첨부파일의 메타 정보도 함께 삭제된다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
+        messageRepository.delete(targetMessage);
     }
 }

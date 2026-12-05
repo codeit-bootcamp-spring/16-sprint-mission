@@ -1,7 +1,10 @@
 package com.sprint.mission.discodeit.annotation.swagger.channel;
 
+import com.sprint.mission.discodeit.dto.response.ErrorResponse;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -23,8 +26,11 @@ import java.lang.annotation.Target;
                 responseCode = "404",
                 description = "Channel을 찾을 수 없음",
                 content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class)
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = ErrorResponse.class),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"채널을 찾을 수 없습니다.\"}"
+                        )
                 )
         )
 })
