@@ -1,3 +1,4 @@
+/*
 package com.sprint.mission.discodeit.repository.jcf;
 
 import com.sprint.mission.discodeit.entity.UserStatus;
@@ -55,3 +56,4 @@ public class JCFUserStatusRepository implements UserStatusRepository {
                 .ifPresent(userStatus -> this.deleteById(userStatus.getId())); // .deleteByUserId에서 .deleteById로 변경!
     }
 }
+*/
