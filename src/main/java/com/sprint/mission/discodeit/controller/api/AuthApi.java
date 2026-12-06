@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.controller.api;
 
-import com.sprint.mission.discodeit.dto.auth.AuthLoginRequestDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
+import com.sprint.mission.discodeit.dto.auth.LoginRequest;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
@@ -54,5 +54,5 @@ public interface AuthApi {
                     )
             )
     )
-    UserResponseDto login(@Valid @RequestBody AuthLoginRequestDto request);
+    UserDto login(@Valid @RequestBody LoginRequest request);
 }

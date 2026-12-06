@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.dto.swagger.user;
 
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,7 +16,7 @@ public class UserCreateMultipartRequestDto {
 
     @NotNull
     @Schema(description = "User 생성 정보")
-    private UserCreateRequestDto userCreateRequest;
+    private UserCreateRequest userCreateRequest;
 
     @Schema(
             description = "User 프로필 이미지",

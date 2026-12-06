@@ -1,16 +1,16 @@
 package com.sprint.mission.discodeit.dto.user;
 
+import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Builder
 public record UserDto(
+
         UUID id,
-        Instant createdAt,
-        Instant updatedAt,
 
         @Schema(example = "user1234")
         String username,
@@ -18,8 +18,7 @@ public record UserDto(
         @Schema(example = "user1234@example.com")
         String email,
 
-        UUID profileId,
+        BinaryContentDto profile,
         Boolean online
 ) {
 }
-

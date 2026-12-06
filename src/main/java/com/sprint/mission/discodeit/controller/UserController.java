@@ -1,11 +1,11 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.UserApi;
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.userstatus.UserStatusResponseDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
@@ -33,8 +33,8 @@ public class UserController implements UserApi {
     @Override
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponseDto create(
-            @Valid @RequestPart("userCreateRequest") UserCreateRequestDto request,
+    public UserDto create(
+            @Valid @RequestPart("userCreateRequest") UserCreateRequest request,
             @RequestPart(value = "profile", required = false)
             MultipartFile profile
     ) throws IOException {
@@ -52,9 +52,9 @@ public class UserController implements UserApi {
             value = "/{userId}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public UserResponseDto update(
+    public UserDto update(
             @PathVariable UUID userId,
-            @Valid @RequestPart("userUpdateRequest") UserUpdateRequestDto request,
+            @Valid @RequestPart("userUpdateRequest") UserUpdateRequest request,
             @RequestPart(value = "profile", required = false)
             MultipartFile profile
     ) throws IOException {
@@ -72,9 +72,10 @@ public class UserController implements UserApi {
 
     @Override
     @PatchMapping("/{userId}/userStatus")
-    public UserStatusResponseDto online(
-            @PathVariable UUID userId
+    public UserStatusDto online(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UserStatusUpdateRequest request
     ) {
-        return userStatusService.updateUserStatusByUserId(userId);
+        return userStatusService.updateUserStatusByUserId(userId, request);
     }
 }
