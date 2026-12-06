@@ -1,63 +1,58 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.docs.ChannelControllerDocs;
+import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.*;
 import com.sprint.mission.discodeit.service.ChannelService;
-import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @Validated
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("api/channels")
+@RequestMapping("/api/channels")
 public class ChannelController implements ChannelControllerDocs {
     private final ChannelService channelService;
 
-    @RequestMapping(value = "/public", method = RequestMethod.POST)
-    public ResponseEntity<ChannelResponse> createPublicChannel(@Valid @RequestBody PublicChannelCreateRequest createRequest) {
+    @PostMapping("/public")
+    public ResponseEntity<ChannelDto> createPublicChannel(@Valid @RequestBody PublicChannelCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.channelService.createPublic(createRequest));
     }
 
-    @RequestMapping(value = "/private", method = RequestMethod.POST)
-    public ResponseEntity<ChannelResponse> createPrivateChannel(@Valid @RequestBody PrivateChannelCreateRequest createRequest) {
+    @PostMapping("/private")
+    public ResponseEntity<ChannelDto> createPrivateChannel(@Valid @RequestBody PrivateChannelCreateRequest createRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.channelService.createPrivate(createRequest));
     }
 
-    @RequestMapping(value = "/{id}/users", method = RequestMethod.POST)
-    public ResponseEntity<Void> joinChannel(@NotNull @PathVariable UUID id,
-                                            @Valid @RequestBody ChannelJoinRequest joinRequest) {
-        this.channelService.addUserToChannel(id, joinRequest.userId());
-        return ResponseEntity.status(HttpStatus.CREATED).build();
-    }
-
-    @RequestMapping(value = "/{id}/users", method = RequestMethod.DELETE)
-    public ResponseEntity<Void> leaveChannel(@NotNull @PathVariable UUID id,
-                                             @Valid @RequestBody ChannelLeaveRequest leaveRequest) {
-        this.channelService.removeUserFromChannel(id, leaveRequest.userId());
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-    }
-
-    @RequestMapping(value = "/{channelId}", method = RequestMethod.PATCH)
-    public ResponseEntity<ChannelResponse> updatePublicChannel(@NotNull @PathVariable UUID channelId,
-                                                               @RequestBody PublicChannelUpdateRequest updateRequest) {
+    @PatchMapping("/{channelId}")
+    public ResponseEntity<ChannelDto> updatePublicChannel(@NotNull @PathVariable UUID channelId,
+                                                          @RequestBody PublicChannelUpdateRequest updateRequest) {
         return ResponseEntity.status(HttpStatus.OK).body(this.channelService.update(channelId, updateRequest));
     }
 
-    @RequestMapping(method = RequestMethod.GET)
-    public ResponseEntity<List<ChannelFindResponse>> findAllChannels(@NotNull @RequestParam UUID userId) {
-        return ResponseEntity.status(HttpStatus.OK).body(this.channelService.findAllByUserId(userId));
+    @GetMapping
+    public ResponseEntity<PageResponse<ChannelDto>> findAllChannels(@Valid @ModelAttribute FindAllChannelsRequest findRequest,
+                                                                    @PageableDefault(
+                                                                            size = 50,
+                                                                            page = 0,
+                                                                            sort = "createdAt",
+                                                                            direction = Sort.Direction.DESC
+                                                                    ) Pageable pageable) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.channelService.findAllByUserId(findRequest, pageable));
     }
 
-    @RequestMapping(value = "/{channelId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{channelId}")
     public ResponseEntity<Void> deleteChannel(@NotNull @PathVariable UUID channelId) {
         this.channelService.delete(channelId);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

@@ -1,8 +1,25 @@
 spring:
   application:
     name: discodeit
+  sql:
+    init:
+      mode: always
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: true
+    open-in-view: false
+  datasource:
+    url: jdbc:postgresql://localhost:5432/discodeit
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
 discodeit:
-  repository:
-    type: file
-    file-directory: .discodeit
-    clear-data-on-start: false
+  storage:
+    type: local
+    local:
+      root-path: .discodeit
+

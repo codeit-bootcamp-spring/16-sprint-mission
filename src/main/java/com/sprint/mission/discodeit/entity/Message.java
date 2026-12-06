@@ -1,62 +1,50 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
+@Table(name = "messages")
+@Entity
+@NoArgsConstructor
 @Getter
-public class Message extends UpdatableEntity {
-    private final UUID authorId;
-    private final UUID channelId;
-    private final List<UUID> attachmentIds;
+public class Message extends BaseUpdatableEntity {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
+    private User author;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "channel_id")
+    private Channel channel;
+
+    @Column(columnDefinition = "TEXT")
     private String content;
 
-    public Message(UUID authorId, String content, UUID channelId) {
-        super();
-        this.updatedAt = this.getCreatedAt();
-        this.authorId = authorId;
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @JoinTable(
+            name = "message_attachments",
+            joinColumns = @JoinColumn(name = "message_id"),
+            inverseJoinColumns = @JoinColumn(name = "attachment_id")
+    )
+    private List<BinaryContent> attachments = new ArrayList<>();
+
+    public Message(User author, Channel channel, String content) {
+        this.author = author;
+        this.channel = channel;
         this.content = content;
-        this.channelId = channelId;
-        this.attachmentIds = new ArrayList<>();
     }
 
-    public Message update(String newContent) {
-        boolean updated = false;
+    public void addAttachment(BinaryContent attachment) {
+        this.attachments.add(attachment);
+    }
+
+    public void update(String newContent) {
         if (newContent != null && !newContent.equals(this.content)) {
             this.content = newContent;
-            updated = true;
         }
-
-        if (updated) {
-            this.update();
-        }
-
-        return this;
-    }
-
-    public void addAttachment(UUID attachmentId) {
-        this.attachmentIds.add(attachmentId);
-        this.update();
-    }
-
-    public void removeAttachment(UUID attachmentId) {
-        this.attachmentIds.remove(attachmentId);
-        this.update();
-    }
-
-    public List<UUID> getAttachmentIds() {
-        return List.copyOf(this.attachmentIds);
-    }
-    
-    @Override
-    public String toString() {
-        return "id: %s, 보낸 사람 (id): %s, 내용: %s, 채널 (id): %s".formatted(
-                this.getId().toString().substring(0, 4),
-                this.authorId.toString().substring(0, 4),
-                this.content,
-                this.channelId.toString().substring(0, 4));
     }
 }

@@ -1,10 +1,10 @@
 package com.sprint.mission.discodeit.controller.docs;
 
+import com.sprint.mission.discodeit.dto.PageResponse;
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
-import com.sprint.mission.discodeit.dto.user.UserFindResponse;
-import com.sprint.mission.discodeit.dto.user.UserResponse;
 import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
-import com.sprint.mission.discodeit.dto.userStatus.UserStatusResponse;
 import com.sprint.mission.discodeit.dto.userStatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,11 +16,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,8 +38,21 @@ public interface UserControllerDocs {
                     description = "조회 성공"
             )
     })
-    @RequestMapping(method = RequestMethod.GET)
-    ResponseEntity<List<UserFindResponse>> findAllUser();
+    @GetMapping
+    ResponseEntity<PageResponse<UserDto>> findAllUser(
+            @Parameter(
+                    description = "페이징 커서 정보",
+                    required = false,
+                    example = "2026-12-02T07:00:00Z"
+            )
+            @RequestParam(required = false) Instant cursor,
+            @ParameterObject
+            @PageableDefault(
+                    size = 50,
+                    page = 0,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable);
 
     @Operation(summary = "사용자 등록")
     @ApiResponses(value = {
@@ -50,10 +68,8 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<UserResponse> createUser(
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<UserDto> createUser(
             @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
             @Valid
             @RequestPart("userCreateRequest") UserCreateRequest createRequest,
@@ -80,14 +96,11 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<UserResponse> updateUser(@Parameter(description = "사용자 ID") @NotNull @PathVariable UUID userId,
-                                            @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
-                                            @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
-                                            @RequestPart(name = "profile", required = false) MultipartFile profileImage);
+    @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ResponseEntity<UserDto> updateUser(@Parameter(description = "사용자 ID") @NotNull @PathVariable UUID userId,
+                                       @Parameter(content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE))
+                                       @Valid @RequestPart("userUpdateRequest") UserUpdateRequest updateRequest,
+                                       @RequestPart(name = "profile", required = false) MultipartFile profileImage);
 
     @Operation(summary = "사용자 온라인 상태 갱신")
     @ApiResponses(value = {
@@ -110,11 +123,9 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(
-            value = "/{userId}/userStatus",
-            method = RequestMethod.PATCH)
-    ResponseEntity<UserStatusResponse> updateUserStatus(@Parameter(description = "상태를 변경할 사용자 ID") @NotNull @PathVariable UUID userId,
-                                                        @Valid @RequestBody UserStatusUpdateRequest updateRequest);
+    @PatchMapping("/{userId}/userStatus")
+    ResponseEntity<UserStatusDto> updateUserStatus(@Parameter(description = "상태를 변경할 사용자 ID") @NotNull @PathVariable UUID userId,
+                                                   @Valid @RequestBody UserStatusUpdateRequest updateRequest);
 
     @Operation(summary = "사용자 삭제")
     @ApiResponses(value = {
@@ -130,6 +141,6 @@ public interface UserControllerDocs {
                     ))
             )
     })
-    @RequestMapping(value = "/{userId}", method = RequestMethod.DELETE)
+    @DeleteMapping("/{userId}")
     ResponseEntity<Void> deleteUser(@Parameter(description = "삭제할 사용자 ID") @NotNull @PathVariable UUID userId);
 }
