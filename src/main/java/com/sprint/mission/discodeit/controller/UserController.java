@@ -1,20 +1,22 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.dto.request.RegistrationPart;
+import com.sprint.mission.discodeit.dto.request.StatusUpdateBody;
+import com.sprint.mission.discodeit.dto.request.UpdatePart;
+import com.sprint.mission.discodeit.dto.response.UserResponse;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
-import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
+import com.sprint.mission.discodeit.controller.api.UserApi;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Encoding;
-import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
@@ -22,25 +24,23 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
-import java.time.Instant;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-public class UserController {
+public class UserController implements UserApi {
 
     private final UserService userService;
 
     private final UserStatusService userStatusService;
 
-    @RequestMapping(
-            method = RequestMethod.POST,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Override
     public ResponseEntity<UserResponse> create(
-            @RequestPart("userCreateRequest") RegistrationPart request,
+            @Valid @RequestPart("userCreateRequest") RegistrationPart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
@@ -61,17 +61,21 @@ public class UserController {
         );
 
         UserDto createdUser = userService.create(serviceRequest);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new UserResponse(createdUser));
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(createdUser.id())
+                .toUri();
+
+        return ResponseEntity.created(location)
+                .body(new UserResponse(createdUser));
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
+    @PatchMapping(value = "/{userId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Override
     public ResponseEntity<UserDto> update(
             @PathVariable("userId") UUID userId,
-            @RequestBody UserUpdateRequest request
+            @Valid @RequestBody UserUpdateRequest request
     ) {
         UserUpdateRequest serviceRequest = new UserUpdateRequest(
                 userId,
@@ -86,27 +90,11 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
-    @Operation(
-            summary = "사용자 정보 수정",
-            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    content = @Content(
-                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(implementation = UserUpdateMultipartRequest.class),
-                            encoding = @Encoding(
-                                    name = "userUpdateRequest",
-                                    contentType = MediaType.APPLICATION_JSON_VALUE
-                            )
-                    )
-            )
-    )
+    @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Override
     public ResponseEntity<UserResponse> updateWithProfile(
             @PathVariable("userId") UUID userId,
-            @RequestPart("userUpdateRequest") UpdatePart request,
+            @Valid @RequestPart("userUpdateRequest") UpdatePart request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException {
         BinaryContentCreateRequest profileImage = null;
@@ -131,10 +119,8 @@ public class UserController {
         return ResponseEntity.ok(new UserResponse(userService.update(serviceRequest)));
     }
 
-    @RequestMapping(
-            value = "/{userId}",
-            method = RequestMethod.DELETE
-    )
+    @DeleteMapping(value = "/{userId}")
+    @Override
     public ResponseEntity<Void> delete(
             @PathVariable("userId") UUID userId
     ) {
@@ -143,7 +129,8 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
+    @Override
     public ResponseEntity<List<UserDto>> findAll() {
 
         List<UserDto> users = userService.findAll();
@@ -151,46 +138,13 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
-    @RequestMapping(
-            value = "/{userId}/userStatus",
-            method = RequestMethod.PATCH,
-            consumes = MediaType.APPLICATION_JSON_VALUE
-    )
-    public ResponseEntity<UserStatus> updateStatus(
+    @PatchMapping(value = "/{userId}/userStatus", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Override
+    public ResponseEntity<UserStatusDto> updateStatus(
             @PathVariable("userId") UUID userId,
-            @RequestBody StatusUpdateBody request
+            @Valid @RequestBody StatusUpdateBody request
     ) {
         return ResponseEntity.ok(userStatusService.updateByUserId(userId, request.newLastActiveAt()));
-    }
-
-    public record UpdatePart(String newUsername, String newEmail, String newPassword) {
-    }
-
-    public record UserUpdateMultipartRequest(
-            @Schema(implementation = UpdatePart.class)
-            UpdatePart userUpdateRequest,
-            @Schema(type = "string", format = "binary")
-            MultipartFile profile
-    ) {
-    }
-
-    public record StatusUpdateBody(Instant newLastActiveAt) {
-    }
-
-    public record UserResponse(
-            UUID id,
-            Instant createdAt,
-            Instant updatedAt,
-            String username,
-            String email,
-            UUID profileId
-    ) {
-        public UserResponse(UserDto user) {
-            this(user.id(), user.createdAt(), user.updatedAt(), user.username(), user.email(), user.profileId());
-        }
-    }
-
-    public record RegistrationPart(String username, String email, String password) {
     }
 
 }

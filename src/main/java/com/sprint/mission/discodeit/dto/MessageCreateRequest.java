@@ -11,5 +11,8 @@ public record MessageCreateRequest(
 ) {
     public MessageCreateRequest {
         attachments = attachments == null ? List.of() : List.copyOf(attachments);
+        if ((content == null || content.isBlank()) && attachments.isEmpty()) {
+            throw new IllegalArgumentException("메시지 내용 또는 첨부 파일은 필수입니다.");
+        }
     }
 }

@@ -1,0 +1,10 @@
+package com.sprint.mission.discodeit.dto.request;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import org.springframework.web.multipart.MultipartFile;
+
+public record UserCreateMultipartBody(
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) RegistrationPart userCreateRequest,
+        @Schema(type = "string", format = "binary") MultipartFile profile
+) {
+}

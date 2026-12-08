@@ -1,36 +1,28 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
 @Getter
-public class BinaryContent implements Serializable {
-    private static final long serialVersionUID = 1L;
+@Entity
+@Table(name = "binary_contents")
+public class BinaryContent extends BaseEntity {
+    @Column(name = "file_name", nullable = false, length = 255)
+    private String fileName;
+    @Column(name = "content_type", nullable = false, length = 100)
+    private String contentType;
+    @Column(nullable = false)
+    private long size;
 
-    private final UUID id;
-    private final Instant createdAt;
-    private final String fileName;
-    private final String contentType;
-    private final long size;
-    private final byte[] data;
+    protected BinaryContent() {
+    }
 
-    public BinaryContent(
-            String fileName,
-            String contentType,
-            byte[] data) {
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
+    public BinaryContent(String fileName, String contentType, long size) {
         this.fileName = fileName;
         this.contentType = contentType;
-        this.data = data.clone();
-        this.size = data.length;
+        this.size = size;
     }
-
-    public byte[] getData() {
-        return data.clone();
-    }
-
 }
