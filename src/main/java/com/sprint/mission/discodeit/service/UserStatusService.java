@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.UserStatus;
 
@@ -13,7 +14,7 @@ public interface UserStatusService {
     UserStatus findById(UUID id);
     List<UserStatus> findAll();
     UserStatus update(UserStatusUpdateRequest request);
-    UserStatus updateByUserId(UUID userId, Instant lastActiveAt);
+    UserStatusDto updateByUserId(UUID userId, Instant lastActiveAt);
     void delete(UUID id);
 
 }
