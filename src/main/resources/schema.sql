@@ -1,0 +1,66 @@
+CREATE TABLE binary_contents (
+    id UUID PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL,
+    size BIGINT NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(60) NOT NULL,
+    profile_id uuid UNIQUE
+        REFERENCES binary_contents(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_statuses (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL UNIQUE
+        REFERENCES users(id) ON DELETE CASCADE,
+    last_active_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE channels (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100),
+    description VARCHAR(500),
+    type VARCHAR(10) NOT NULL
+        CHECK (type IN('PUBLIC', 'PRIVATE')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE messages (
+    id UUID PRIMARY KEY,
+    content TEXT,
+    author_id UUID
+        REFERENCES users(id) ON DELETE SET NULL,
+    channel_id UUID NOT NULL
+        REFERENCES channels(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE message_attachments (
+    message_id UUID NOT NULL
+        REFERENCES messages(id) ON DELETE CASCADE,
+    attachment_id UUID NOT NULL
+        REFERENCES binary_contents(id) ON DELETE CASCADE
+);
+
+CREATE TABLE read_statuses (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    last_read_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_read_status UNIQUE (user_id, channel_id)
+);

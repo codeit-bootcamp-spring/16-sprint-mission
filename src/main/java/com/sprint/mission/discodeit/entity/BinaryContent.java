@@ -1,32 +1,30 @@
 package com.sprint.mission.discodeit.entity;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
+@Entity
+@Table(name = "binary_contents")
+@NoArgsConstructor
 @Getter
-public class BinaryContent implements Serializable {
+public class BinaryContent extends BaseEntity {
+  @Column(nullable = false, length = 255)
+  private String fileName;
 
-    private static final long serialVersionUID = 1L;
-    private UUID id;
-    private Instant createdAt;
-    //
-    private String fileName;
-    private Long size;
-    private String contentType;
-    @Schema(description = "파일 내용dmf Base64로 인코딩한 문자열", example = "SGVabG8=")
-    private byte[] bytes;
+  @Column(nullable = false)
+  private Long size;
 
-    public BinaryContent(String fileName, Long size, String contentType, byte[] bytes) {
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
-        //
-        this.fileName = fileName;
-        this.size = size;
-        this.contentType = contentType;
-        this.bytes = bytes;
-    }
+  @Column(nullable = false, length = 100)
+  private String contentType;
+
+  public BinaryContent(String fileName, Long size, String contentType) {
+    this.fileName = fileName;
+    this.size = size;
+    this.contentType = contentType;
+  }
 }
