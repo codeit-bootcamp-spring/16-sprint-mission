@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.user.*;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
 import com.sprint.mission.discodeit.dto.userstatus.UserStatusResponse;
 import com.sprint.mission.discodeit.dto.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
@@ -250,19 +251,17 @@ public class UserController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             array = @ArraySchema(
-                                    schema = @Schema(implementation = UserResponse.class)
+                                    schema = @Schema(implementation = UserDto.class)
                             ),
                             examples = @ExampleObject(
                                     value = """
                         [
                           {
                             "id": "550e8400-e29b-41d4-a716-446655440001",
-                            "createdAt": "2026-11-17T06:00:00Z",
-                            "updatedAt": "2026-11-17T07:00:00Z",
                             "username": "student01",
-                            "online": true,
                             "email": "student01@example.com",
-                            "profileId": null
+                            "profile": null,
+                            "online" :true
                           }
                         ]
                         """
@@ -281,11 +280,10 @@ public class UserController {
                     )
             )
     })
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        UserListResponse userListResponse = this.userService.findAll();
+    public ResponseEntity<List<UserDto>> getAllUsers() {
+        UserDtos userDtos = this.userService.findAll();
 
-
-        return ResponseEntity.ok(userListResponse.users());
+        return ResponseEntity.ok(userDtos.users());
     }
 
     @PatchMapping("/{userId}/userStatus")
@@ -341,13 +339,13 @@ public class UserController {
                     )
             )
     })
-    public ResponseEntity<UserStatusResponse> updateUserOnlineStatus(
+    public ResponseEntity<UserStatusDto> updateUserOnlineStatus(
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody UserStatusUpdateRequest request
     ) {
-        UserStatusResponse userStatusResponse =
-                this.userStatusService.updateByUserId(userId);
+        UserStatusDto userStatusDto =
+                this.userStatusService.updateByUserId(userId, request);
 
-        return ResponseEntity.ok(userStatusResponse);
+        return ResponseEntity.ok(userStatusDto);
     }
 }

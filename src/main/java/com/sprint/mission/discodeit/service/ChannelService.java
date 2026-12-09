@@ -10,7 +10,7 @@ public interface ChannelService {
 
     // ChannelResponse find(ChannelFindRequest request);
 
-    ChannelListResponse findAllByUserId(UUID userId);
+    ChannelDtos findAllByUserId(UUID userId);
 
     ChannelDto update(UUID channelId, ChannelUpdateRequest request);
 

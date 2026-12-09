@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.authentication.LoginRequest;
 import com.sprint.mission.discodeit.dto.authentication.LoginResponse;
+import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -27,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
    description = "사용자 로그인 및 인증 API"
 )
 public class AuthController {
-
     private final AuthService authService;
 
     @PostMapping("/login")
@@ -42,17 +42,16 @@ public class AuthController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(
-                                    implementation = LoginResponse.class
+                                    implementation = UserDto.class
                             ),
                             examples = @ExampleObject(
                                     value = """
                                 {
                                   "id": "550e8400-e29b-41d4-a716-446655440000",
-                                  "createdAt": "2026-11-17T06:00:00Z",
-                                  "updatedAt": "2026-11-17T06:00:00Z",
                                   "username": "student01",
                                   "email": "student01@example.com",
-                                  "profileId": null
+                                  "profile": null,
+                                  "online" : true
                                 }
                                 """
                             )
@@ -94,11 +93,11 @@ public class AuthController {
                     )
             )
     })
-    public ResponseEntity<LoginResponse> login(
+    public ResponseEntity<UserDto> login(
             @Valid @RequestBody LoginRequest request
     ) {
-        LoginResponse loginResponse = this.authService.login(request);
+        UserDto userDto = this.authService.login(request);
 
-        return ResponseEntity.ok(loginResponse);
+        return ResponseEntity.ok(userDto);
     }
 }
