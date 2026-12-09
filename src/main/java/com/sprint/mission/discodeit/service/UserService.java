@@ -11,9 +11,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService {
-    User create(UserCreateRequest userCreateRequest, Optional<BinaryContentCreateRequest> profileCreateRequest);
-    UserDto find(UUID userId);
-    List<UserDto> findAll();
-    User update(UUID userId, UserUpdateRequest userUpdateRequest, Optional<BinaryContentCreateRequest> profileCreateRequest);
-    void delete(UUID userId);
+
+  UserDto create(UserCreateRequest userCreateRequest,
+                 Optional<BinaryContentCreateRequest> optionalProfileCreateRequest);
+
+  UserDto find(UUID userId);
+
+  List<UserDto> findAll();
+
+  UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
+                 Optional<BinaryContentCreateRequest> optionalProfileCreateRequest);
+
+  void delete(UUID userId);
 }
