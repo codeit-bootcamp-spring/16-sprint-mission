@@ -14,17 +14,19 @@ import java.util.*;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class BasicChannelService implements ChannelService {
   private final ChannelRepository channelRepository;
   private final UserRepository userRepository;
   private final ReadStatusRepository readStatusRepository;
   private final MessageRepository messageRepository;
-  private final BinaryContentRepository binaryContentRepository;
   private final ChannelMapper channelMapper;
 
+  @Transactional
   @Override
   public ChannelDto createPrivate(PrivateChannelCreateRequest request) {
     Set<UUID> memberIds = new LinkedHashSet<>(request.participantIds());
@@ -37,24 +39,18 @@ public class BasicChannelService implements ChannelService {
                     .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다.")))
             .toList();
 
-    Channel channel = new Channel(ChannelType.PRIVATE, null, null);
-    memberIds.forEach(channel::addUser);
-    channelRepository.save(channel);
-
-    for (User member : members) {
-      member.addChannel(channel.getId());
-      userRepository.save(member);
-      readStatusRepository.save(new ReadStatus(member.getId(), channel.getId(), Instant.now()));
-    }
+    Channel channel = channelRepository.save(new Channel(ChannelType.PRIVATE, null, null));
+    members.forEach(
+        member -> readStatusRepository.save(new ReadStatus(member, channel, Instant.now())));
 
     return channelMapper.toDto(channel);
   }
 
+  @Transactional
   @Override
   public ChannelDto createPublic(PublicChannelCreateRequest request) {
     Channel channel = new Channel(ChannelType.PUBLIC, request.name(), request.description());
     channelRepository.save(channel);
-
     return channelMapper.toDto(channel);
   }
 
@@ -77,12 +73,19 @@ public class BasicChannelService implements ChannelService {
 
   @Override
   public List<ChannelDto> findAllByUserId(UUID userId) {
+    Set<UUID> joinedChannelIds =
+        readStatusRepository.findAllByUserId(userId).stream()
+            .map(readStatus -> readStatus.getChannel().getId())
+            .collect(Collectors.toSet());
+
     return channelRepository.findAll().stream()
-        .filter(channel -> channel.getType() == ChannelType.PUBLIC || channel.hasUser(userId))
+        .filter(channel ->
+            channel.getType() == ChannelType.PUBLIC || joinedChannelIds.contains(channel.getId()))
         .map(channelMapper::toDto)
         .toList();
   }
 
+  @Transactional
   @Override
   public ChannelDto update(UUID id, ChannelUpdateRequest request) {
     Channel channel = getChannelOrThrow(id);
@@ -90,77 +93,14 @@ public class BasicChannelService implements ChannelService {
       throw new PrivateChannelUpdateNotAllowedException("PRIVATE 채널은 수정할 수 없습니다.");
 
     channel.update(request.newName(), request.newDescription());
-    channelRepository.save(channel);
     return channelMapper.toDto(channel);
   }
 
+  @Transactional
   @Override
   public void delete(UUID id) {
     Channel channel = getChannelOrThrow(id);
-
-    List<Message> messages = messageRepository.findAllByChannelId(id);
-    for (Message message : messages) {
-      message.getAttachmentIds().forEach(binaryContentRepository::deleteById);
-    }
-    messageRepository.deleteAllByChannelId(id);
-
-    readStatusRepository.deleteAllByChannelId(id);
-
-    Map<UUID, List<UUID>> messageIdsByAuthor =
-        messages.stream()
-            .collect(
-                Collectors.groupingBy(
-                    Message::getAuthorId, Collectors.mapping(Message::getId, Collectors.toList())));
-
-    Set<UUID> affectedUserIds = new HashSet<>(channel.getUsers());
-    affectedUserIds.addAll(messageIdsByAuthor.keySet());
-
-    for (UUID userId : affectedUserIds) {
-      userRepository
-          .findById(userId)
-          .ifPresent(user -> {
-            if (user.hasChannel(id)) {
-              user.removeChannel(id);
-            }
-            messageIdsByAuthor.getOrDefault(userId, List.of()).forEach(user::removeMessage);
-            userRepository.save(user);
-          });
-    }
-
-    channelRepository.deleteById(id);
-  }
-
-  @Override
-  public void join(UUID id, UUID userId) {
-    Channel channel = getChannelOrThrow(id);
-    if (channel.getType() == ChannelType.PRIVATE)
-      throw new PrivateChannelJoinNotAllowedException("PRIVATE 채널에는 참여할 수 없습니다.");
-
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다."));
-
-    channel.addUser(userId);
-    user.addChannel(id);
-    channelRepository.save(channel);
-    userRepository.save(user);
-  }
-
-  @Override
-  public void leave(UUID id, UUID userId) {
-    Channel channel = getChannelOrThrow(id);
-
-    channel.removeUser(userId);
-    channelRepository.save(channel);
-    userRepository
-        .findById(userId)
-        .ifPresent(user -> {
-          user.removeChannel(id);
-          userRepository.save(user);
-        });
-    readStatusRepository
-        .findByUserIdAndChannelId(userId, id)
-        .ifPresent(rs -> readStatusRepository.deleteById(rs.getId()));
+    messageRepository.deleteAll(messageRepository.findAllByChannelId(id));
+    channelRepository.delete(channel);
   }
 }
