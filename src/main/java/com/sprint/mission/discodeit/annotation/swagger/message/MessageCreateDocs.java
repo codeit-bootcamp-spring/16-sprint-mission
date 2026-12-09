@@ -33,6 +33,26 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                 )
         ),
         @ApiResponse(
+                responseCode = "403",
+                description = "비공개 채널 미참여자는 메시지를 작성할 수 없습니다.",
+                content = @Content(
+                        mediaType = "*/*",
+                        examples = @ExampleObject(
+                                value = "User is not a member of the private channel"
+                        )
+                )
+        ),
+        @ApiResponse(
+                responseCode = "400",
+                description = "메시지 본문 혹은 첨부파일 둘중 하나는 필요합니다.",
+                content = @Content(
+                        mediaType = "*/*",
+                        examples = @ExampleObject(
+                                value = "Message content or at least one attachment is required"
+                        )
+                )
+        ),
+        @ApiResponse(
                 responseCode = "201",
                 description = "Message가 성공적으로 생성됨",
                 content = @Content(

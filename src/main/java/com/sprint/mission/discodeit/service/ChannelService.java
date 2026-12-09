@@ -1,16 +1,16 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.request.channels.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.request.channel.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.ChannelDto;
-import com.sprint.mission.discodeit.dto.request.channels.PublicChannelCreateRequest;
-import com.sprint.mission.discodeit.dto.request.channels.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.dto.request.channel.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.request.channel.PublicChannelUpdateRequest;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface ChannelService {
 
-    /* PUBLIC 채널 생성 맟 PRIVATE 채널 생성 */
+    /* PUBLIC 채널 생성 및 PRIVATE 채널 생성 */
     ChannelDto createPublicChannel(PublicChannelCreateRequest request);
 
     ChannelDto createPrivateChannel(PrivateChannelCreateRequest request);

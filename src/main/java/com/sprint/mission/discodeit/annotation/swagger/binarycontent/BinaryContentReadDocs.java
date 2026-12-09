@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.annotation.swagger.binarycontent;
 
-import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -32,16 +33,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                 description = "첨부 파일 조회 성공",
                 content = @Content(
                         mediaType = "application/json",
-                        schema = @Schema(implementation = BinaryContent.class)
+                        schema = @Schema(implementation = BinaryContentDto.class)
                 )
         ),
         @ApiResponse(
                 responseCode = "404",
                 description = "첨부 파일 찾을 수 없음",
                 content = @Content(
-                        mediaType = "*/*",
+                        mediaType = "application/json",
+                        schema = @Schema(
+                                implementation = ErrorResponse.class
+                        ),
                         examples = @ExampleObject(
-                                value = "BinaryContent with id {binaryContentId} not found"
+                                value = "{\"message\":\"바이너리 콘텐츠를 찾을 수 없습니다.\"}"
                         )
                 )
         )

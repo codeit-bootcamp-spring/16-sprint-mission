@@ -17,4 +17,5 @@ public record BinaryContentCreateRequest(
         Long size,
 
         @NotNull(message = "파일 데이터는 필수입니다.")
-        byte[] bytes) { }
+        byte[] bytes) {
+}

@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.annotation.swagger.channel;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,29 +27,36 @@ import java.lang.annotation.Target;
                 )
         ),
         @ApiResponse(
-                responseCode = "400",
-                description = "Private Channel은 수정할 수 없거나 Channel 이름이 중복됨",
-                content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class),
-                        examples = {
-                                @ExampleObject(
-                                        name = "Private Channel 수정 시도",
-                                        value = "PRIVATE 채널은 수정할 수 없습니다."
-                                ),
-                                @ExampleObject(
-                                        name = "중복된 채널 이름",
-                                        value = "중복된 채널 이름입니다."
-                                )
-                        }
-                )
-        ),
-        @ApiResponse(
                 responseCode = "404",
                 description = "Channel을 찾을 수 없음",
                 content = @Content(
-                        mediaType = "text/plain",
-                        schema = @Schema(implementation = String.class)
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = ErrorResponse.class),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"채널을 찾을 수 없습니다.\"}"
+                        )
+                )
+        ),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Private Channel은 수정할 수 없음",
+                content = @Content(
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = ErrorResponse.class),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"PRIVATE 채널은 수정할 수 없습니다.\"}"
+                        )
+                )
+        ),
+        @ApiResponse(
+                responseCode = "409",
+                description = "같은 이름의 Public Channel이 이미 존재함",
+                content = @Content(
+                        mediaType = "application/json",
+                        schema = @Schema(implementation = ErrorResponse.class),
+                        examples = @ExampleObject(
+                                value = "{\"message\":\"중복된 채널 이름입니다.\"}"
+                        )
                 )
         )
 })

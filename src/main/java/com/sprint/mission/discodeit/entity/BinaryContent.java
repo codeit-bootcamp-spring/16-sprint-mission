@@ -1,56 +1,52 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.entity.listener.BinaryContentEntityListener;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Table;
 import lombok.Getter;
 
-import java.io.Serial;
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
-@Getter // Lombok을 통해 모든 필드의 Getter 메서드를 자동 생성한다.
+@Entity
+@Table(name = "binary_contents")
+@EntityListeners(BinaryContentEntityListener.class)
+@Getter
 @JsonPropertyOrder({
         "id",
         "createdAt",
         "fileName",
         "contentType",
-        "size",
-        "bytes"
+        "size"
 })
-public class BinaryContent implements Serializable {
+public class BinaryContent extends BaseEntity {
 
-    // static 필드는 기본적으로 Getter에서 제외대상 입니다.
-    @Serial
-    private static final long serialVersionUID = 1L;
+    // 파일 이름을 저장하는 필드
+    @Column(name = "file_name", length = 255, nullable = false)
+    private String fileName;
 
-    private final UUID id; // 바이너리 콘텐츠 식별자
-    private final Instant createdAt; // 생성 시각
-    private final String fileName; // 파일 이름
-    private final String contentType; // 파일의 MIME 타입
-    private final Long size; // 파일 크기
-    private final byte[] bytes;
+    // 파일의 MIME 타입을 저장하는 필드
+    @Column(name = "content_type", length = 100, nullable = false)
+    private String contentType;
 
-    // 바이너리 콘텐츠 생성 시 식별자와 생성 시각을 초기화하고 전달받은 파일 정보를 저장합니다.
-    public BinaryContent(String fileName, String contentType, Long size, byte[] bytes) {
-        this.id = UUID.randomUUID();    // 고유 식별자 생성
-        this.createdAt = Instant.now(); // 현재 시각으로 생성 시각 초기화
-        this.fileName = fileName;       // 파일 이름 저장
-        this.contentType = contentType; // 파일의 MIME 타입 저장
-        this.size = size;               // 파일 크기 저장
-        this.bytes = bytes.clone();     // 실제 파일 데이터 복사 및 저장
+    // 파일 크기를 저장하는 필드
+    @Column(name = "size", nullable = false)
+    private Long size;
+
+    // JPA에서 엔티티 객체를 생성하기 위한 기본 생성자
+    protected BinaryContent() {
     }
 
-    /* ## 이해하면 좋은 핵심 내용 ##
+    // 바이너리 콘텐츠 객체를 생성하고 전달받은 파일 정보를 초기화한다.
+    public BinaryContent(String fileName, String contentType, Long size) {
 
-    생성 시점 - 외부 배열 보호
-    외부 배열 -> byte.clone() -> 내부 배열
+        super(); // 부모 클래스의 기본 생성자를 호출한다.
 
-    수정 시점 - 내부 배열 보호
-    내부 배열 -> getBytes() 복사 -> 외부 반환 배열
+        this.fileName = fileName;
+        this.contentType = contentType;
+        this.size = size;
 
-    즉, 이런 방식을 "방어적 복사(Defensive Copy)" 라고 합니다.
-    내부 바이트 배열의 변경을 방지하기 위해 복사본을 반환한다. */
-    public byte[] getBytes() {
-        return bytes.clone();
     }
 }

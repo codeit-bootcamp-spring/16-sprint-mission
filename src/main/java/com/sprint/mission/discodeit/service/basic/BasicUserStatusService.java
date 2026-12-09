@@ -1,81 +1,47 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.users.UserStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
 import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
-import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class BasicUserStatusService implements UserStatusService {
 
+    // 사용자 상태 데이터를 관리하는 Repository
     private final UserStatusRepository userStatusRepository;
-    private final UserRepository userRepository;
 
+    // 사용자 상태의 DTO 변환을 담당하는 Mapper
+    private final UserStatusMapper userStatusMapper;
+
+    // 사용자 상태 수정 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
     @Override
-    public UserStatus create(UserStatusCreateRequest request) {
+    public UserStatusDto updateByUserId(UUID userId, Instant lastActiveAt) {
 
-        // 유저 존재 여부 확인
-        userRepository.findByUserId(request.userId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
-
-        // 동일한 유저의 유저 상태 중복 확인
-        userStatusRepository.findByUserId(request.userId())
-                .ifPresent(userStatus -> {
-                    throw new DuplicateResourceException("이미 존재하는 유저 상태입니다.");
-                });
-
-        UserStatus userStatus = new UserStatus(
-                request.userId(),
-                request.lastActiveAt()
-        );
-
-        userStatusRepository.save(userStatus);
-
-        return userStatus;
-    }
-
-    @Override
-    public UserStatus find(UUID id) {
-        return userStatusRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("유저 상태를 찾을 수 없습니다."));
-    }
-
-    @Override
-    public List<UserStatus> findAll() {
-        return userStatusRepository.findAll();
-    }
-
-    @Override
-    public UserStatus updateByUserId(UUID userId, Instant lastActiveAt) {
-
-        UserStatus userStatus = userStatusRepository.findByUserId(userId)
+        // 1. 사용자 ID를 기준으로 사용자 상태를 조회한다.
+        UserStatus userStatus = userStatusRepository.findByUser_Id(userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("유저 상태를 찾을 수 없습니다."));
 
+        // 2. 영속 상태의 사용자 상태 객체에서 마지막 접속 시각을 변경한다.
         userStatus.updateLastActiveAt(lastActiveAt);
 
-        userStatusRepository.save(userStatus);
+        // 3. 영속 상태의 엔티티이므로 별도의 save()를 호출하지 않는다.
+        // 변경 감지를 통해 수정 사항이 데이터베이스에 반영된다.
 
-        return userStatus;
-    }
-
-    @Override
-    public void delete(UUID id) {
-        find(id);
-        userStatusRepository.deleteById(id);
+        // 4. Mapper를 통해 사용자 상태 정보를 DTO로 변환하여 반환한다.
+        return userStatusMapper.toDto(userStatus);
     }
 }
