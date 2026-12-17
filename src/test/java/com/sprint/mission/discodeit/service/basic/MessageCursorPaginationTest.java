@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.MessageMapperImpl;
 import com.sprint.mission.discodeit.mapper.UserMapperImpl;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -32,32 +33,68 @@ class MessageCursorPaginationTest {
     @Autowired MessageCursorMapper cursors;
     @MockitoBean BinaryContentStorage storage;
 
-    @Test
-    void 같은_시각의_메시지가_날짜_커서에서만_누락된다() {
-        UUID channelId = UUID.randomUUID();
-        Instant time = Instant.parse("2026-12-17T10:00:00Z");
+    private final UUID channelId = UUID.randomUUID();
+    private final Instant time = Instant.parse("2026-12-17T10:00:00Z");
+    private final PageRequest page = PageRequest.of(0, 2);
+
+    private void insertMessage(int id, Instant createdAt) {
+        jdbc.update("INSERT INTO messages (id, channel_id, created_at, content) VALUES (?, ?, ?, ?)",
+                new UUID(0, id), channelId, createdAt, "메시지 " + id);
+    }
+
+    @BeforeEach
+    void setUp() {
         jdbc.update("INSERT INTO channels (id, created_at, type, name) VALUES (?, ?, 'PUBLIC', ?)",
                 channelId, time, "커서 테스트");
         for (int i = 1; i <= 5; i++) {
-            jdbc.update("INSERT INTO messages (id, channel_id, created_at, content) VALUES (?, ?, ?, ?)",
-                    new UUID(0, i), channelId, time, "메시지 " + i);
+            insertMessage(i, time);
         }
+    }
 
-        var page = PageRequest.of(0, 2);
+    @Test
+    void 최초_조회에서_동일_시각의_메시지를_모두_반환한다() {
         var first = service.findAllByChannelId(channelId, null, page);
         assertThat(first.getContent()).extracting(MessageDto::id)
-                .containsExactly(new UUID(0, 5), new UUID(0, 4));
+                .containsExactly(new UUID(0, 5), new UUID(0, 4), new UUID(0, 3),
+                        new UUID(0, 2), new UUID(0, 1));
+        assertThat(first.hasNext()).isFalse();
+        assertThat(cursors.toNextCursor(first)).isNull();
+    }
+
+    @Test
+    void 날짜_커서로_여러_페이지를_누락과_중복_없이_조회한다() {
+        insertMessage(7, time.plusSeconds(2));
+        insertMessage(6, time.plusSeconds(1));
+        insertMessage(0, time.minusSeconds(1));
+
+        var first = service.findAllByChannelId(channelId, null, page);
+        assertThat(first.getContent()).extracting(MessageDto::id)
+                .containsExactly(new UUID(0, 7), new UUID(0, 6));
         var next = cursors.toNextCursor(first);
-        assertThat(next).isNotNull();
+        var second = service.findAllByChannelId(channelId, cursors.toCursor(next.createdAt(), null), page);
+        assertThat(second.getContent()).extracting(MessageDto::id)
+                .containsExactly(new UUID(0, 5), new UUID(0, 4), new UUID(0, 3),
+                        new UUID(0, 2), new UUID(0, 1));
+        var lastCursor = cursors.toNextCursor(second);
+        assertThat(lastCursor.id()).isEqualTo(new UUID(0, 1));
+        var last = service.findAllByChannelId(channelId, cursors.toCursor(lastCursor.createdAt(), null), page);
+        assertThat(last.getContent()).extracting(MessageDto::id).containsExactly(new UUID(0, 0));
+        assertThat(last.hasNext()).isFalse();
+    }
 
-        // 현재 결함 재현용 기대값이다. 날짜 단독 요청 정책을 확정하면 수정한다.
-        var dateOnly = cursors.toCursor(next.createdAt(), null);
-        var skipped = service.findAllByChannelId(channelId, dateOnly, page);
-        assertThat(skipped.getContent()).isEmpty();
-        assertThat(skipped.hasNext()).isFalse();
+    @Test
+    void 경계_메시지가_한_번의_추가_조회보다_많아도_누락되지_않는다() {
+        for (int i = 6; i <= 105; i++) {
+            insertMessage(i, time);
+        }
+        var first = service.findAllByChannelId(channelId, null, page);
+        assertThat(first.getContent()).extracting(MessageDto::id).hasSize(105).doesNotHaveDuplicates();
+        assertThat(first.hasNext()).isFalse();
+    }
 
-        // 같은 첫 페이지에서 ID까지 포함하면 나머지 세 건을 순서대로 읽는다.
-        var composite = cursors.toCursor(next.createdAt(), next.id());
+    @Test
+    void 복합_커서는_동일_시각에서도_요청한_크기를_유지한다() {
+        var composite = cursors.toCursor(time, new UUID(0, 4));
         var second = service.findAllByChannelId(channelId, composite, page);
         assertThat(second.getContent()).extracting(MessageDto::id)
                 .containsExactly(new UUID(0, 3), new UUID(0, 2));

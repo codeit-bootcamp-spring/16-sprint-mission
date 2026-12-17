@@ -80,11 +80,12 @@ public class MessageController {
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
-            @Parameter(description = "페이징 커서 정보")
+            @Parameter(description = "이전 응답의 nextCursor.createdAt. 최초 및 날짜 단독 조회는 "
+                    + "경계 시각의 메시지를 모두 포함하므로 size를 초과할 수 있습니다. 다음 요청에서도 page=0을 유지하세요.")
             @RequestParam(value = "cursor", required = false)
             Instant cursor,
 
-            @Parameter(description = "커서의 메시지 ID")
+            @Parameter(description = "nextCursor.id. 복합 커서 사용 시 이후에도 cursor와 함께 전달하세요.")
             @RequestParam(required = false)
             UUID cursorId,
 

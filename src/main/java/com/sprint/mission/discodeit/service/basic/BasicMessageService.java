@@ -24,6 +24,7 @@ import com.sprint.mission.discodeit.entity.type.ChannelType;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -289,8 +290,35 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        // 9. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        // 날짜만으로 다음 페이지를 요청해도 같은 시각의 메시지가 남지 않도록 한다.
+        if (pageable.getPageNumber() == 0 && (cursor == null || cursor.id() == null)
+                && messageSlice.hasNext()) {
+            messageSlice = includeBoundaryMessages(channelId, messageSlice);
+        }
+
         return messageSlice.map(messageMapper::toDto);
+    }
+
+    private Slice<Message> includeBoundaryMessages(UUID channelId, Slice<Message> page) {
+        List<Message> messages = new ArrayList<>(page.getContent());
+        Pageable batch = PageRequest.of(0, 100, page.getSort());
+
+        // 복합 커서로 이어 읽되, 더 오래된 메시지는 다음 페이지에 남긴다.
+        while (true) {
+            Message last = messages.get(messages.size() - 1);
+            Slice<Message> remaining = messageRepository.findAllByChannelIdWithCursor(
+                    channelId, last.getCreatedAt(), last.getId(), batch);
+
+            for (Message message : remaining) {
+                if (!message.getCreatedAt().equals(last.getCreatedAt())) {
+                    return new SliceImpl<>(messages, page.getPageable(), true);
+                }
+                messages.add(message);
+            }
+            if (!remaining.hasNext()) {
+                return new SliceImpl<>(messages, page.getPageable(), false);
+            }
+        }
     }
 
     // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.
