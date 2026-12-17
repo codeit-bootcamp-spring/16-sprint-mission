@@ -73,7 +73,11 @@ public class BasicChannelService implements ChannelService {
         Channel savedChannel = channelRepository.save(channel);
 
         // Mapper를 통해 저장된 PUBLIC 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(savedChannel);
+        return channelMapper.toDto(
+                savedChannel,
+                List.of(),
+                null
+        );
     }
 
     // PRIVATE 채널 생성
@@ -113,8 +117,17 @@ public class BasicChannelService implements ChannelService {
             readStatusRepository.save(readStatus);
         }
 
-        // 6. Mapper를 통해 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(savedChannel);
+        // 기존에 조회한 참여자 엔티티를 DTO로 변환한다.
+        List<UserDto> participantsDto = participants.stream()
+                .map(userMapper::toDto)
+                .toList();
+
+        // 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(
+                savedChannel,
+                participantsDto,
+                null
+        );
     }
 
     // 채널 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -122,8 +135,21 @@ public class BasicChannelService implements ChannelService {
     @Override
     public ChannelDto readChannel(UUID id) {
 
-        // 조회한 채널을 Mapper를 통해 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(findChannel(id));
+        // 1. 채널 엔티티를 조회한다.
+        Channel channel = findChannel(id);
+
+        // 2. 채널 참여자 정보를 조회한다.
+        List<UserDto> participants = findParticipants(channel);
+
+        // 3. 가장 최근 메시지 생성 시각을 조회한다.
+        Instant lastMessageAt = findLastMessageAt(channel.getId());
+
+        // 4. 조회한 정보를 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(
+                channel,
+                participants,
+                lastMessageAt
+        );
     }
 
     // 특정 사용자가 조회할 수 있는 채널 목록을 조회한다.
@@ -265,7 +291,11 @@ public class BasicChannelService implements ChannelService {
                 && Objects.equals(
                 targetChannel.getDescription(), newDescription)) {
 
-            return channelMapper.toDto(targetChannel);
+            return channelMapper.toDto(
+                    targetChannel,
+                    List.of(),
+                    findLastMessageAt(targetChannel.getId())
+            );
         }
 
         // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
@@ -273,8 +303,12 @@ public class BasicChannelService implements ChannelService {
         targetChannel.changeDescription(newDescription);
 
         // 7. 변경 감지를 활용하므로 별도의 save()를 호출하지 않는다.
-        // Mapper를 통해 수정된 채널 정보를 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(targetChannel);
+        // 최근 메시지 생성 시각을 조회한 후 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(
+                targetChannel,
+                List.of(),
+                findLastMessageAt(targetChannel.getId())
+        );
     }
 
     // 채널 삭제 작업을 하나의 트랜잭션으로 관리한다.
