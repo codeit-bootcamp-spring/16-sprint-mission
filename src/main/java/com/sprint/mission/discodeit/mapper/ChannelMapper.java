@@ -14,10 +14,6 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface ChannelMapper {
 
-    // TODO 4. 호출부 변경 후 인자가 하나인 toDto와 그 위의 @Mapping 두 개를 삭제한다.
-    // findParticipants, findLastMessageAt, 주입 필드, setDependencies와 사용하지 않는 import를 정리한다.
-    // 세 인자를 받는 toDto와 매핑은 유지한다. 구현 메서드가 없어지면 interface로 바꿔도 된다.
-
     // 채널 목록 조회에서 미리 조회한 참여자와 최근 메시지 시각을 전달받는다.
     // Repository를 반복 호출하지 않고 DTO로 변환하여 N+1 문제를 방지한다.
     @Mapping(target = "id", source = "channel.id")
