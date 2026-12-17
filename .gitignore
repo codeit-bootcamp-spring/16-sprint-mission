@@ -45,3 +45,6 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### SQL logs ###
+/docs/sql-logs/user-list-fetch-join.log
