@@ -84,4 +84,15 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     List<Object[]> findLastMessageAtByChannelIds(
             @Param("channelIds") List<UUID> channelIds
     );
+
+    // 단일 채널의 최근 메시지 생성 시각을 조회한다.
+    // 메시지가 존재하지 않으면 null을 반환한다.
+    @Query("""
+            SELECT MAX(m.createdAt)
+            FROM Message m
+            WHERE m.channel.id = :channelId
+            """)
+    Instant findLastMessageAtByChannelId(
+            @Param("channelId") UUID channelId
+    );
 }
