@@ -270,7 +270,7 @@ public class BasicMessageService implements MessageService {
 
         } else if (cursor.id() == null) {
 
-            // API v1.2의 날짜형 커서를 기준으로 메시지를 조회한다.
+            // 날짜형 커서는 이전 페이지의 마지막 생성 시각보다 오래된 메시지만 조회한다.
             messageSlice =
                     messageRepository.findAllByChannel_IdAndCreatedAtLessThan(
                             channelId,
@@ -280,8 +280,7 @@ public class BasicMessageService implements MessageService {
 
         } else {
 
-            // 기존 복합 커서를 기준으로 메시지를 조회한다.
-            // 생성 시각이 동일한 메시지도 ID를 기준으로 구분한다.
+            // 복합 커서는 생성 시각이 같아도 마지막 ID 다음부터 이어서 조회할 수 있다.
             messageSlice = messageRepository.findAllByChannelIdWithCursor(
                     channelId,
                     cursor.createdAt(),
@@ -290,31 +289,36 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        // 날짜만으로 다음 페이지를 요청해도 같은 시각의 메시지가 남지 않도록 한다.
+        // 9. 최초 조회와 날짜형 커서 조회에서는 마지막 생성 시각의 메시지를 한 페이지에 모은다.
+        // 같은 시각의 메시지를 남겨 두면 다음 날짜형 요청에서 누락된다.
         if (pageable.getPageNumber() == 0 && (cursor == null || cursor.id() == null)
                 && messageSlice.hasNext()) {
             messageSlice = includeBoundaryMessages(channelId, messageSlice);
         }
 
+        // 10. 최종 메시지 순서와 다음 페이지 존재 여부를 유지하며 DTO로 변환한다.
         return messageSlice.map(messageMapper::toDto);
     }
 
+    // 마지막 메시지와 생성 시각이 같은 나머지 메시지를 추가하므로 응답 건수는 요청한 size를 초과할 수 있다.
     private Slice<Message> includeBoundaryMessages(UUID channelId, Slice<Message> page) {
         List<Message> messages = new ArrayList<>(page.getContent());
         Pageable batch = PageRequest.of(0, 100, page.getSort());
 
-        // 복합 커서로 이어 읽되, 더 오래된 메시지는 다음 페이지에 남긴다.
+        // 같은 시각의 메시지가 100건을 넘어도 마지막으로 추가한 메시지의 복합 커서로 이어 읽는다.
         while (true) {
             Message last = messages.get(messages.size() - 1);
             Slice<Message> remaining = messageRepository.findAllByChannelIdWithCursor(
                     channelId, last.getCreatedAt(), last.getId(), batch);
 
             for (Message message : remaining) {
+                // 내림차순이므로 시각이 처음 달라진 메시지부터 다음 페이지에 남긴다.
                 if (!message.getCreatedAt().equals(last.getCreatedAt())) {
                     return new SliceImpl<>(messages, page.getPageable(), true);
                 }
                 messages.add(message);
             }
+            // 남은 메시지를 모두 현재 페이지에 포함했으므로 다음 페이지가 없다.
             if (!remaining.hasNext()) {
                 return new SliceImpl<>(messages, page.getPageable(), false);
             }

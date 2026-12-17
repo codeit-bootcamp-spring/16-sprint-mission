@@ -116,7 +116,7 @@ public class MessageController {
                         pageable
                 );
 
-        // 4. 조회된 메시지 목록을 기준으로 다음 조회 커서를 생성한다.
+        // 4. 요청한 size를 초과해도 실제로 반환할 마지막 메시지를 기준으로 다음 커서를 만든다.
         MessageCursor nextCursor =
                 messageCursorMapper.toNextCursor(messageSlice);
 

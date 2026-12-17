@@ -42,6 +42,7 @@ class MessageCursorPaginationTest {
                 new UUID(0, id), channelId, createdAt, "메시지 " + id);
     }
 
+    // 같은 시각에 생성된 5건을 2건씩 요청해 페이지 경계가 동일 시각의 메시지 사이에 생기도록 한다.
     @BeforeEach
     void setUp() {
         jdbc.update("INSERT INTO channels (id, created_at, type, name) VALUES (?, ?, 'PUBLIC', ?)",
@@ -63,6 +64,7 @@ class MessageCursorPaginationTest {
 
     @Test
     void 날짜_커서로_여러_페이지를_누락과_중복_없이_조회한다() {
+        // 기준 시각 앞뒤에 메시지를 배치해 최신 2건, 같은 시각 5건, 가장 오래된 1건 순으로 검증한다.
         insertMessage(7, time.plusSeconds(2));
         insertMessage(6, time.plusSeconds(1));
         insertMessage(0, time.minusSeconds(1));
