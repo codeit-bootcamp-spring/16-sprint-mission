@@ -380,4 +380,24 @@ public class BasicChannelService implements ChannelService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException("채널을 찾을 수 없습니다."));
     }
+
+    // PRIVATE 채널의 참여자 정보를 조회하여 DTO 목록으로 변환한다.
+    private List<UserDto> findParticipants(Channel channel) {
+
+        return channel.getType() == ChannelType.PRIVATE
+                ? readStatusRepository
+                .findAllByChannel_Id(channel.getId())
+                .stream()
+                .map(ReadStatus::getUser)
+                .map(userMapper::toDto)
+                .toList()
+                : List.of();
+    }
+
+    // 해당 채널의 가장 최근 메시지 생성 시각을 조회한다.
+    private Instant findLastMessageAt(UUID channelId) {
+
+        return messageRepository
+                .findLastMessageAtByChannelId(channelId);
+    }
 }
