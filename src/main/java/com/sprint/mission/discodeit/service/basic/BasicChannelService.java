@@ -1,0 +1,383 @@
+package com.sprint.mission.discodeit.service.basic;
+
+import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
+import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
+import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserMapper;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
+import com.sprint.mission.discodeit.dto.UserDto;
+import com.sprint.mission.discodeit.dto.request.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.request.channel.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.request.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.service.ChannelService;
+import com.sprint.mission.discodeit.entity.type.ChannelType;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import lombok.RequiredArgsConstructor;
+
+@Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
+@RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
+public class BasicChannelService implements ChannelService {
+
+    // 채널 및 관련 데이터 관리를 담당하는 Repository
+    private final ChannelRepository channelRepository;
+    private final UserRepository userRepository;
+    private final MessageRepository messageRepository;
+    private final ReadStatusRepository readStatusRepository;
+
+    // 채널 정보의 DTO 변환을 담당하는 Mapper
+    private final ChannelMapper channelMapper;
+
+    // 채널 참여자의 DTO 변환을 담당하는 Mapper
+    private final UserMapper userMapper;
+
+    // PUBLIC 채널 생성
+    @Transactional
+    @Override
+    public ChannelDto createPublicChannel(PublicChannelCreateRequest request) {
+
+        // 1. PUBLIC 채널 이름 중복 검사
+        if (channelRepository.existsByTypeAndName(
+                ChannelType.PUBLIC, request.name())) {
+
+            throw new DuplicateResourceException(
+                    "중복된 채널 이름입니다.");
+        }
+
+        // 2. PUBLIC 채널 생성
+        Channel channel = new Channel(
+                request.name(),
+                request.description()
+        );
+
+        // 3. 생성한 채널을 저장한다.
+        Channel savedChannel = channelRepository.save(channel);
+
+        // Mapper를 통해 저장된 PUBLIC 채널을 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(savedChannel);
+    }
+
+    // PRIVATE 채널 생성
+    @Transactional
+    @Override
+    public ChannelDto createPrivateChannel(PrivateChannelCreateRequest request) {
+
+        List<UUID> participantIds = request.participantIds();
+
+        // 1. 참여자 목록 유효성 검사
+        if (participantIds == null || participantIds.isEmpty()) {
+            throw new IllegalArgumentException("참여자가 필요합니다.");
+        }
+
+        // 2. 중복된 참여자 ID를 제거하고 사용자 엔티티를 조회한다.
+        List<User> participants = participantIds.stream()
+                .distinct()
+                .map(this::findUser)
+                .toList();
+
+        // 3. PRIVATE 채널을 생성하고 저장한다.
+        Channel channel = Channel.createPrivateChannel();
+        Channel savedChannel = channelRepository.save(channel);
+
+        // 4. 참여자의 초기 읽음 시각을 설정한다.
+        Instant lastReadAt = Instant.now();
+
+        // 5. 각 참여자의 ReadStatus를 생성하여 참여 관계를 설정한다.
+        for (User participant : participants) {
+
+            ReadStatus readStatus = new ReadStatus(
+                    participant,
+                    savedChannel,
+                    lastReadAt
+            );
+
+            readStatusRepository.save(readStatus);
+        }
+
+        // 6. Mapper를 통해 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(savedChannel);
+    }
+
+    // 채널 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
+    @Transactional(readOnly = true)
+    @Override
+    public ChannelDto readChannel(UUID id) {
+
+        // 조회한 채널을 Mapper를 통해 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(findChannel(id));
+    }
+
+    // 특정 사용자가 조회할 수 있는 채널 목록을 조회한다.
+    @Transactional(readOnly = true)
+    @Override
+    public List<ChannelDto> findAllByUserId(UUID userId) {
+
+        // 1. 엔티티를 조회하지 않고 사용자의 존재 여부만 확인한다.
+        if (!userRepository.existsById(userId)) {
+            throw new ResourceNotFoundException(
+                    "사용자를 찾을 수 없습니다.");
+        }
+
+        // 2. 모든 PUBLIC 채널을 조회한다.
+        List<Channel> publicChannels =
+                channelRepository.findAllByType(ChannelType.PUBLIC);
+
+        // 3. Fetch Join을 통해 사용자가 참여 중인 채널을 함께 조회한다.
+        // 연관 채널의 지연 로딩으로 인한 N+1 문제를 방지한다.
+        List<Channel> privateChannels =
+                readStatusRepository.findAllByUserIdWithChannel(userId)
+                        .stream()
+                        .map(ReadStatus::getChannel)
+                        .filter(channel ->
+                                channel.getType() == ChannelType.PRIVATE)
+                        .toList();
+
+        // 4. PUBLIC 채널과 PRIVATE 채널을 하나의 목록으로 합친다.
+        List<Channel> channels = Stream.concat(
+                        publicChannels.stream(),
+                        privateChannels.stream()
+                )
+                .toList();
+
+        // 조회할 채널이 없다면 불필요한 쿼리를 실행하지 않는다.
+        if (channels.isEmpty()) {
+            return List.of();
+        }
+
+        // 5. 최근 메시지 시각을 일괄 조회하기 위한 채널 ID 목록을 추출한다.
+        List<UUID> channelIds = channels.stream()
+                .map(Channel::getId)
+                .toList();
+
+        // 6. 채널별 최근 메시지 생성 시각을 한 번에 조회한다.
+        // 채널 ID를 Key, 최근 메시지 생성 시각을 Value로 저장한다.
+        Map<UUID, Instant> lastMessageAtMap = new HashMap<>();
+
+        for (Object[] row :
+                messageRepository.findLastMessageAtByChannelIds(channelIds)) {
+
+            UUID channelId = (UUID) row[0];
+            Instant lastMessageAt = (Instant) row[1];
+
+            lastMessageAtMap.put(channelId, lastMessageAt);
+        }
+
+        // 7. PRIVATE 채널의 참여자를 일괄 조회하기 위한 ID 목록을 추출한다.
+        List<UUID> privateChannelIds = privateChannels.stream()
+                .map(Channel::getId)
+                .toList();
+
+        // 채널 ID를 Key, 참여자 DTO 목록을 Value로 저장한다.
+        Map<UUID, List<UserDto>> participantsMap = new HashMap<>();
+
+        // 8. PRIVATE 채널이 존재하는 경우 참여자 정보를 한 번에 조회한다.
+        if (!privateChannelIds.isEmpty()) {
+
+            List<ReadStatus> readStatuses =
+                    readStatusRepository.findAllByChannelIdsWithUser(
+                            privateChannelIds
+                    );
+
+            // 조회한 참여자 정보를 채널 ID별로 분류하여 저장한다.
+            for (ReadStatus readStatus : readStatuses) {
+
+                UUID channelId = readStatus.getChannel().getId();
+
+                UserDto participant =
+                        userMapper.toDto(readStatus.getUser());
+
+                participantsMap
+                        .computeIfAbsent(
+                                channelId, key -> new ArrayList<>()
+                        )
+                        .add(participant);
+            }
+        }
+
+        // 9. 미리 조회한 참여자와 최근 메시지 시각을 Mapper에 전달한다.
+        // 채널별 Repository 반복 호출을 제거하여 N+1 문제를 방지한다.
+        return channels.stream()
+                .map(channel -> channelMapper.toDto(
+                        channel,
+                        participantsMap.getOrDefault(
+                                channel.getId(), List.of()
+                        ),
+                        lastMessageAtMap.get(channel.getId())
+                ))
+                .toList();
+    }
+
+    // PUBLIC 채널 수정 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
+    @Override
+    public ChannelDto updateChannel(
+            UUID channelId, PublicChannelUpdateRequest request) {
+
+        // 1. 수정 대상 채널 조회
+        Channel targetChannel = findChannel(channelId);
+
+        // 2. PRIVATE 채널 수정을 제한한다.
+        if (targetChannel.getType() == ChannelType.PRIVATE) {
+            throw new IllegalArgumentException(
+                    "PRIVATE 채널은 수정할 수 없습니다.");
+        }
+
+        // 3. 수정할 채널 이름과 설명을 결정한다.
+        String newChannelName = request.newName() != null
+                ? request.newName()
+                : targetChannel.getName();
+
+        String newDescription = request.newDescription() != null
+                ? request.newDescription()
+                : targetChannel.getDescription();
+
+        // 4. 수정 대상 채널을 제외하고 이름 중복 여부를 검사한다.
+        if (channelRepository.existsByTypeAndNameAndIdNot(
+                ChannelType.PUBLIC,
+                newChannelName,
+                channelId)) {
+
+            throw new DuplicateResourceException(
+                    "중복된 채널 이름입니다.");
+        }
+
+        // 5. 변경 사항이 없다면 기존 채널 정보를 반환한다.
+        if (Objects.equals(targetChannel.getName(), newChannelName)
+                && Objects.equals(
+                targetChannel.getDescription(), newDescription)) {
+
+            return channelMapper.toDto(targetChannel);
+        }
+
+        // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
+        targetChannel.changeName(newChannelName);
+        targetChannel.changeDescription(newDescription);
+
+        // 7. 변경 감지를 활용하므로 별도의 save()를 호출하지 않는다.
+        // Mapper를 통해 수정된 채널 정보를 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(targetChannel);
+    }
+
+    // 채널 삭제 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
+    @Override
+    public void deleteChannel(UUID id) {
+
+        // 1. 삭제 대상 채널을 조회한다.
+        Channel channel = findChannel(id);
+
+        // 2. 해당 채널의 모든 메시지를 삭제한다.
+        // 메시지에 연결된 첨부파일의 메타 정보도 영속성 전이를 통해 함께 삭제된다.
+        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
+        messageRepository.deleteByChannel_Id(id);
+
+        // 3. 채널에 연결된 읽음 상태를 삭제한다.
+        readStatusRepository.deleteByChannel_Id(id);
+
+        // 4. 채널 삭제 전에 연관 데이터의 삭제를 DB에 반영한다.
+        channelRepository.flush();
+
+        // 5. 조회한 채널 엔티티를 삭제한다.
+        channelRepository.delete(channel);
+    }
+
+    // 채널 참여 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
+    @Override
+    public void joinChannel(UUID channelId, UUID userId) {
+
+        // 1. 참여하려는 사용자와 채널을 조회한다.
+        User user = findUser(userId);
+        Channel channel = findChannel(channelId);
+
+        // 2. 사용자가 이미 채널에 참여 중인지 확인한다.
+        boolean alreadyMember =
+                readStatusRepository.findByUser_IdAndChannel_Id(
+                        userId, channelId).isPresent();
+
+        // 3. PRIVATE 채널은 기존 참여자만 접근할 수 있다.
+        if (channel.getType() == ChannelType.PRIVATE
+                && !alreadyMember) {
+
+            throw new ForbiddenOperationException(
+                    "PRIVATE 채널에 참여할 수 없습니다.");
+        }
+
+        // 4. 이미 참여 중인 사용자는 별도 처리하지 않는다.
+        if (alreadyMember) {
+            return;
+        }
+
+        // 5. ReadStatus를 생성하여 채널 참여 관계를 설정한다.
+        ReadStatus readStatus = new ReadStatus(
+                user,
+                channel,
+                Instant.now()
+        );
+
+        readStatusRepository.save(readStatus);
+    }
+
+    // 채널 탈퇴 작업을 하나의 트랜잭션으로 관리한다.
+    @Transactional
+    @Override
+    public void leaveChannel(UUID channelId, UUID userId) {
+
+        // 1. 탈퇴하려는 사용자와 채널의 존재 여부를 확인한다.
+        findUser(userId);
+        findChannel(channelId);
+
+        // 2. 해당 사용자의 ReadStatus를 삭제하여 참여 관계를 제거한다.
+        readStatusRepository.deleteByUser_IdAndChannel_Id(
+                userId, channelId);
+    }
+
+    // 채널 참여 여부를 읽기 전용 트랜잭션으로 확인한다.
+    @Transactional(readOnly = true)
+    @Override
+    public boolean isMember(UUID channelId, UUID userId) {
+
+        // 1. 채널의 존재 여부를 확인한다.
+        findChannel(channelId);
+
+        // 2. 사용자와 채널에 해당하는 ReadStatus의 존재 여부를 반환한다.
+        return readStatusRepository
+                .findByUser_IdAndChannel_Id(userId, channelId)
+                .isPresent();
+    }
+
+    // ID에 해당하는 User 엔티티를 조회한다.
+    private User findUser(UUID id) {
+
+        return userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "유저를 찾을 수 없습니다."));
+    }
+
+    // ID에 해당하는 Channel 객체를 조회한다.
+    private Channel findChannel(UUID id) {
+        return channelRepository.findById(id)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException("채널을 찾을 수 없습니다."));
+    }
+}
