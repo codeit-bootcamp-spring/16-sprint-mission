@@ -12,13 +12,12 @@ import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.controller.validator.PageParameterValidator;
 
-import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +36,8 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag; // API 그룹 이름과 설명
-import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
 
@@ -55,9 +55,6 @@ public class MessageController {
 
     // 메시지의 요청 커서 및 다음 조회 커서 생성을 담당하는 Mapper
     private final MessageCursorMapper messageCursorMapper;
-
-    // 페이지네이션 요청 파라미터의 유효성 검사를 담당하는 Validator
-    private final PageParameterValidator pageParameterValidator;
 
     @MessageCreateDocs
     @RequestMapping(
@@ -89,20 +86,22 @@ public class MessageController {
             @RequestParam(required = false)
             UUID cursorId,
 
-            @ParameterObject
-            @PageableDefault(
-                    page = 0,
-                    size = 50,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            )
-            Pageable pageable,
+            // TODO 1. page와 size는 요청을 받을 때 기본값과 허용 범위를 적용한다.
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "페이지 번호는 0 이상이어야 합니다.")
+            int page,
 
-            @Parameter(hidden = true)
-            HttpServletRequest servletRequest) {
+            @RequestParam(defaultValue = "50")
+            @Min(value = 1, message = "메시지 조회 크기는 1 이상 100 이하여야 합니다.")
+            @Max(value = 100, message = "메시지 조회 크기는 1 이상 100 이하여야 합니다.")
+            int size,
 
-        // 1. 원본 페이지네이션 요청값의 유효성을 검사한다.
-        pageParameterValidator.validatePageParameters(servletRequest);
+            @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC)
+            Sort sort) {
+
+        // TODO 2. 기본 정렬과 요청한 정렬을 Spring Data로 처리하고 검증된 값으로 Pageable을 만든다.
+        // TODO 4. Spring MVC가 정수로 변환하므로 원본 요청을 별도 Validator에서 다시 파싱하지 않는다.
+        Pageable pageable = PageRequest.of(page, size, sort);
 
         // 2. 요청받은 날짜형 또는 복합 커서 정보를 객체로 변환한다.
         MessageCursor messageCursor =
