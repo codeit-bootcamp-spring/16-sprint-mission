@@ -1,0 +1,34 @@
+# =============================================
+# 운영 환경 설정 (prod)
+# =============================================
+
+# 운영 서버 포트
+server:
+  port: ${PROD_SERVER_PORT:8081}
+
+spring:
+  # 운영용 PostgreSQL 데이터베이스 연결 정보
+  datasource:
+    url: ${PROD_DB_URL}
+    username: ${PROD_DB_USERNAME}
+    password: ${PROD_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      # 운영 환경의 기존 데이터베이스 스키마를 검증한다.
+      ddl-auto: validate
+
+    show-sql: false
+
+    properties:
+      hibernate:
+        format_sql: false
+
+# 운영 환경 로그 설정
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: OFF
+    org.hibernate.orm.jdbc.bind: OFF

@@ -1,4 +1,7 @@
-# application-local.yaml
+# =============================================
+# 로컬 환경 설정 (local)
+# =============================================
+
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/discodeit

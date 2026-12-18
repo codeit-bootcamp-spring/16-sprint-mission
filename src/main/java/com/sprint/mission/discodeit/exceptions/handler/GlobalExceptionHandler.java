@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -83,6 +85,33 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse(exception.getMessage()));
+    }
+
+    // TODO 5. 숫자 변환 실패 시 입력값이나 내부 예외 메시지를 응답에 노출하지 않는다.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handlePageParameterTypeMismatch(
+            MethodArgumentTypeMismatchException exception) {
+        String message = switch (exception.getName()) {
+            case "page" -> "페이지 번호는 정수여야 합니다.";
+            case "size" -> "메시지 조회 크기는 정수여야 합니다.";
+            default -> throw exception;
+        };
+        return ResponseEntity.badRequest().body(new ErrorResponse(message));
+    }
+
+    // 요청 매개변수의 범위 검증에 실패하면 제약 조건에 지정한 안내 문구를 반환한다.
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException exception) {
+        if (exception.isForReturnValue()) {
+            throw exception;
+        }
+        String message = exception.getAllErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(new ErrorResponse(
+                message.isBlank() ? "요청 값이 올바르지 않습니다." : message));
     }
 
     // DTO 유효성 검증 실패 처리(상태코드 : 400)

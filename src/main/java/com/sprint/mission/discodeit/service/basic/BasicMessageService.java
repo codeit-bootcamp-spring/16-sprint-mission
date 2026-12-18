@@ -24,6 +24,7 @@ import com.sprint.mission.discodeit.entity.type.ChannelType;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -209,29 +210,22 @@ public class BasicMessageService implements MessageService {
                     "페이징 정보는 필수입니다.");
         }
 
-        // 3. 요청한 메시지 조회 크기의 유효성을 검사한다.
-        int size = pageable.getPageSize();
-
-        if (size < 1 || size > 100) {
-            throw new IllegalArgumentException(
-                    "메시지 조회 크기는 1 이상 100 이하여야 합니다.");
-        }
-
-        // 4. 커서 정보의 유효성을 검사한다.
+        // TODO 3. page와 size 범위는 컨트롤러에서 검증하고 서비스에서는 커서와 정렬 규칙을 확인한다.
+        // 3. 커서 정보의 유효성을 검사한다.
         // API v1.2의 날짜형 커서를 지원하므로 메시지 ID는 선택 사항이다.
         if (cursor != null && cursor.createdAt() == null) {
             throw new IllegalArgumentException(
                     "커서의 생성 시각은 필수입니다.");
         }
 
-        // 5. 커서와 페이지 번호를 동시에 사용하여
+        // 4. 커서와 페이지 번호를 동시에 사용하여
         // 조회 위치가 중복 적용되는 것을 방지한다.
         if (cursor != null && pageable.getPageNumber() != 0) {
             throw new IllegalArgumentException(
                     "커서 사용 시 페이지 번호는 0이어야 합니다.");
         }
 
-        // 6. 생성 시각과 메시지 ID를 기준으로 내림차순 정렬한다.
+        // 5. 생성 시각과 메시지 ID를 기준으로 내림차순 정렬한다.
         // 생성 시각이 동일한 메시지의 정렬 순서를 일관되게 유지한다.
         Sort defaultSort = Sort.by(
                 Sort.Direction.DESC, "createdAt", "id"
@@ -249,14 +243,14 @@ public class BasicMessageService implements MessageService {
                     "메시지는 생성 시각 기준 내림차순으로 조회해야 합니다.");
         }
 
-        // 7. 요청한 페이지 번호와 크기를 반영하여 페이징 정보를 생성한다.
+        // 6. 요청한 페이지 번호와 크기를 반영하여 페이징 정보를 생성한다.
         Pageable messagePageable = PageRequest.of(
                 pageable.getPageNumber(),
-                size,
+                pageable.getPageSize(),
                 defaultSort
         );
 
-        // 8. 커서의 존재 여부 및 종류에 따라 메시지 조회 방식을 구분한다.
+        // 7. 커서의 존재 여부 및 종류에 따라 메시지 조회 방식을 구분한다.
         Slice<Message> messageSlice;
 
         if (cursor == null) {
@@ -269,7 +263,7 @@ public class BasicMessageService implements MessageService {
 
         } else if (cursor.id() == null) {
 
-            // API v1.2의 날짜형 커서를 기준으로 메시지를 조회한다.
+            // 날짜형 커서는 이전 페이지의 마지막 생성 시각보다 오래된 메시지만 조회한다.
             messageSlice =
                     messageRepository.findAllByChannel_IdAndCreatedAtLessThan(
                             channelId,
@@ -279,8 +273,7 @@ public class BasicMessageService implements MessageService {
 
         } else {
 
-            // 기존 복합 커서를 기준으로 메시지를 조회한다.
-            // 생성 시각이 동일한 메시지도 ID를 기준으로 구분한다.
+            // 복합 커서는 생성 시각이 같아도 마지막 ID 다음부터 이어서 조회할 수 있다.
             messageSlice = messageRepository.findAllByChannelIdWithCursor(
                     channelId,
                     cursor.createdAt(),
@@ -289,8 +282,40 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        // 9. Mapper를 통해 페이징 정보를 유지하면서 DTO로 변환한다.
+        // 8. 최초 조회와 날짜형 커서 조회에서는 마지막 생성 시각의 메시지를 한 페이지에 모은다.
+        // 같은 시각의 메시지를 남겨 두면 다음 날짜형 요청에서 누락된다.
+        if (pageable.getPageNumber() == 0 && (cursor == null || cursor.id() == null)
+                && messageSlice.hasNext()) {
+            messageSlice = includeBoundaryMessages(channelId, messageSlice);
+        }
+
+        // 9. 최종 메시지 순서와 다음 페이지 존재 여부를 유지하며 DTO로 변환한다.
         return messageSlice.map(messageMapper::toDto);
+    }
+
+    // 마지막 메시지와 생성 시각이 같은 나머지 메시지를 추가하므로 응답 건수는 요청한 size를 초과할 수 있다.
+    private Slice<Message> includeBoundaryMessages(UUID channelId, Slice<Message> page) {
+        List<Message> messages = new ArrayList<>(page.getContent());
+        Pageable batch = PageRequest.of(0, 100, page.getSort());
+
+        // 같은 시각의 메시지가 100건을 넘어도 마지막으로 추가한 메시지의 복합 커서로 이어 읽는다.
+        while (true) {
+            Message last = messages.get(messages.size() - 1);
+            Slice<Message> remaining = messageRepository.findAllByChannelIdWithCursor(
+                    channelId, last.getCreatedAt(), last.getId(), batch);
+
+            for (Message message : remaining) {
+                // 내림차순이므로 시각이 처음 달라진 메시지부터 다음 페이지에 남긴다.
+                if (!message.getCreatedAt().equals(last.getCreatedAt())) {
+                    return new SliceImpl<>(messages, page.getPageable(), true);
+                }
+                messages.add(message);
+            }
+            // 남은 메시지를 모두 현재 페이지에 포함했으므로 다음 페이지가 없다.
+            if (!remaining.hasNext()) {
+                return new SliceImpl<>(messages, page.getPageable(), false);
+            }
+        }
     }
 
     // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.
