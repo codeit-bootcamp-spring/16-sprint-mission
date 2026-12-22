@@ -7,12 +7,15 @@ import com.sprint.mission.discodeit.service.AuthService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/auth")
@@ -22,7 +25,14 @@ public class AuthController implements AuthApi {
 
     @Override
     @PostMapping("/login")
-    public UserDto login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public ResponseEntity<UserDto> login(@Valid @RequestBody LoginRequest request) {
+
+        log.debug("Login request: {}", request);
+
+        UserDto userDto = authService.login(request);
+
+        log.debug("Login response: {}", userDto);
+
+        return ResponseEntity.ok(userDto);
     }
 }
