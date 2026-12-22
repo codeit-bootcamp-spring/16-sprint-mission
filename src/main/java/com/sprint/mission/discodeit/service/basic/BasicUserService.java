@@ -66,12 +66,7 @@ public class BasicUserService implements UserService {
         BinaryContent profileContent = null;
 
         if (profile != null && !profile.isEmpty()) {
-            try {
-                profileContent = createBinaryContent(profile);
-            } catch (FileProcessingException e) {
-                log.error("사용자 생성 중 프로필 이미지 읽기 실패", e);
-                throw e;
-            }
+            profileContent = createBinaryContent(profile);
         }
 
         // 4. 비밀번호를 BCrypt 방식으로 암호화하고 사용자 생성
@@ -114,14 +109,17 @@ public class BasicUserService implements UserService {
             BinaryContent savedBinaryContent =
                     binaryContentRepository.save(binaryContent);
 
-            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
-            // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
+            // 4. 파일 저장 전에 업로드 대상의 ID와 크기를 기록한다.
+            log.debug("파일 업로드 처리: binaryContentId={}, size={}",
+                    savedBinaryContent.getId(), file.getSize());
+
+            // 5. 메타 정보의 ID를 저장 키로 사용해 파일 데이터를 저장한다.
             binaryContentStorage.put(
                     savedBinaryContent.getId(),
                     bytes
             );
 
-            // 5. 저장된 BinaryContent 엔티티를 반환한다.
+            // 6. 저장된 BinaryContent 엔티티를 반환한다.
             return savedBinaryContent;
 
         } catch (IOException ioException) {
@@ -209,14 +207,7 @@ public class BasicUserService implements UserService {
             // 기존 프로필 이미지 객체를 확인한다.
             BinaryContent oldProfile = targetUser.getProfile();
 
-            // 새로운 프로필 이미지의 메타 정보와 실제 데이터를 저장한다.
-            BinaryContent newProfile;
-            try {
-                newProfile = createBinaryContent(profile);
-            } catch (FileProcessingException e) {
-                log.error("사용자 수정 중 프로필 이미지 읽기 실패: userId={}", userId, e);
-                throw e;
-            }
+            BinaryContent newProfile = createBinaryContent(profile);
 
             // 사용자 객체의 프로필 참조를 변경한다.
             targetUser.changeProfile(newProfile);

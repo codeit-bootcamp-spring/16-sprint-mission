@@ -157,18 +157,21 @@ public class BasicMessageService implements MessageService {
             BinaryContent savedBinaryContent =
                     binaryContentRepository.save(binaryContent);
 
-            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
+            // 4. 파일 저장 전에 업로드 대상의 ID와 크기를 기록한다.
+            log.debug("파일 업로드 처리: binaryContentId={}, size={}",
+                    savedBinaryContent.getId(), file.getSize());
+
+            // 5. 저장된 BinaryContent의 ID를 키로 사용하여
             // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
             binaryContentStorage.put(
                     savedBinaryContent.getId(),
                     bytes
             );
 
-            // 5. 저장된 BinaryContent 엔티티를 반환한다.
+            // 6. 저장된 BinaryContent 엔티티를 반환한다.
             return savedBinaryContent;
 
         } catch (IOException ioException) {
-            log.error("메시지 생성 중 첨부파일 읽기 실패", ioException);
             throw new FileProcessingException(
                     "첨부파일을 읽을 수 없습니다.",
                     ioException

@@ -20,7 +20,9 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/binaryContents")
 @RequiredArgsConstructor
@@ -69,6 +71,7 @@ public class BinaryContentController {
             )
             @PathVariable UUID binaryContentId) {
 
+        log.debug("파일 다운로드 요청: binaryContentId={}", binaryContentId);
         // 1. 다운로드할 바이너리 콘텐츠의 메타 정보를 조회한다.
         BinaryContentDto binaryContent =
                 binaryContentService.find(binaryContentId);

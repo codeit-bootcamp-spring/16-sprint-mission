@@ -68,7 +68,13 @@ public class MessageController {
             @RequestPart(value = "attachments", required = false)
             List<MultipartFile> attachments) {
 
-        log.debug("메시지 생성 요청: channelId={}, authorId={}", request.channelId(), request.authorId());
+        long attachmentCount = attachments == null ? 0 : attachments.stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .count();
+
+        log.debug("메시지 생성 요청: channelId={}, authorId={}, attachmentCount={}",
+                request.channelId(), request.authorId(), attachmentCount);
+
         MessageDto message = messageService.createMessage(request, attachments);
         return ResponseEntity.status(HttpStatus.CREATED).body(message);
     }
