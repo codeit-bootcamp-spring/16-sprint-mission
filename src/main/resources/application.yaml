@@ -1,6 +1,11 @@
 spring:
   application:
     name: discodeit
+  boot:
+    admin:
+      client:
+        instance:
+          name: discodeit
   profiles:
     active: dev # 기본 프로파일
   servlet:
