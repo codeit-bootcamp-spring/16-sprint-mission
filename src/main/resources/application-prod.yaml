@@ -30,5 +30,8 @@ spring:
 logging:
   level:
     root: INFO
-    org.hibernate.SQL: OFF
-    org.hibernate.orm.jdbc.bind: OFF
+    com.sprint.mission.discodeit: INFO
+    # 바인딩 값에 포함된 민감정보 노출을 방지하고 로그 출력 및 저장 부담을 줄인다.
+    # 기본 로그 레벨을 변경해도 SQL과 바인딩 값은 출력하지 않도록 명시적으로 끈다.
+    org.hibernate.SQL: "OFF"
+    org.hibernate.orm.jdbc.bind: "OFF"

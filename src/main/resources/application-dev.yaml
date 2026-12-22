@@ -27,8 +27,9 @@ spring:
         # SQL 로그의 가독성을 높인다.
         format_sql: true
 
-# 개발 환경 SQL 로그 설정
+# 개발 환경 로그 설정
 logging:
   level:
+    com.sprint.mission.discodeit: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.orm.jdbc.bind: TRACE

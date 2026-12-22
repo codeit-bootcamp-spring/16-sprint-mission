@@ -21,3 +21,8 @@ discodeit:
     type: local
     local:
       root-path: .discodeit/storage
+
+# 기본 로그 레벨 설정
+logging:
+  level:
+    root: INFO
