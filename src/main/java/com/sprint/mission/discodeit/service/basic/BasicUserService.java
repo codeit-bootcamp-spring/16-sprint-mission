@@ -51,13 +51,13 @@ public class BasicUserService implements UserService {
 
         // 1. 사용자 이름 중복 검사
         if (userRepository.existsByUsername(request.username())) {
-            log.warn("사용자 생성 거절: 사용자 이름 중복");
+            log.debug("사용자 생성 거절: 사용자 이름 중복");
             throw new DuplicateResourceException("중복된 이름입니다.");
         }
 
         // 2. 이메일 중복 검사
         if (userRepository.existsByEmail(request.email())) {
-            log.warn("사용자 생성 거절: 이메일 중복");
+            log.debug("사용자 생성 거절: 이메일 중복");
             throw new DuplicateResourceException("중복된 이메일입니다.");
         }
 
@@ -91,7 +91,9 @@ public class BasicUserService implements UserService {
         User savedUser = userRepository.save(user);
 
         // 7. Mapper를 통해 저장된 사용자 정보를 DTO로 변환하여 반환한다.
-        return userMapper.toDto(savedUser);
+        UserDto result = userMapper.toDto(savedUser);
+        log.info("사용자 생성 처리 완료: userId={}", result.id());
+        return result;
     }
 
     // 프로필 이미지의 메타 정보와 실제 바이너리 데이터를 각각 저장한다.

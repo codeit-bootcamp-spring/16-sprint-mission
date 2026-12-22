@@ -66,7 +66,6 @@ public class UserController {
 
         log.debug("사용자 생성 요청: hasProfile={}", profile != null && !profile.isEmpty());
         UserDto user = userService.createUser(request, profile);
-        log.info("사용자 생성 완료: userId={}", user.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
