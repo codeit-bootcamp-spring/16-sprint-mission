@@ -348,7 +348,13 @@ public class BasicChannelService implements ChannelService {
     public void deleteChannel(UUID id) {
 
         // 1. 삭제 대상 채널을 조회한다.
-        Channel channel = findChannel(id);
+        Channel channel;
+        try {
+            channel = findChannel(id);
+        } catch (ResourceNotFoundException e) {
+            log.debug("채널 삭제 거절: 찾을 수 없는 채널, channelId={}", id);
+            throw e;
+        }
 
         // 2. 해당 채널의 모든 메시지를 삭제한다.
         // 메시지에 연결된 첨부파일의 메타 정보도 영속성 전이를 통해 함께 삭제된다.
@@ -363,6 +369,7 @@ public class BasicChannelService implements ChannelService {
 
         // 5. 조회한 채널 엔티티를 삭제한다.
         channelRepository.delete(channel);
+        log.info("채널 삭제 처리 완료: channelId={}", id);
     }
 
     // 채널 참여 작업을 하나의 트랜잭션으로 관리한다.

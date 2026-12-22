@@ -78,6 +78,7 @@ public class ChannelController {
             @Parameter(description = "삭제할 Channel ID", required = true)
             @PathVariable UUID channelId) {
 
+        log.debug("채널 삭제 요청: channelId={}", channelId);
         channelService.deleteChannel(channelId);
         return ResponseEntity.noContent().build();
     }
