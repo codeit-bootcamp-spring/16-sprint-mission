@@ -13,6 +13,10 @@ spring:
   sql:
     init:
       mode: never
-      
+
+logging:
+  level:
+    com.sprint.mission.discodeit: INFO
+
 server:
   port: ${SERVER_PORT:8081}

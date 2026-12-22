@@ -21,3 +21,7 @@ discodeit:
     type: local
     local:
       root-path: storage
+
+logging:
+  level:
+    root: INFO
