@@ -33,7 +33,9 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
 @RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
 public class BasicChannelService implements ChannelService {
@@ -59,6 +61,7 @@ public class BasicChannelService implements ChannelService {
         if (channelRepository.existsByTypeAndName(
                 ChannelType.PUBLIC, request.name())) {
 
+            log.debug("공개 채널 생성 거절: 채널 이름 중복");
             throw new DuplicateResourceException(
                     "중복된 채널 이름입니다.");
         }
@@ -73,11 +76,13 @@ public class BasicChannelService implements ChannelService {
         Channel savedChannel = channelRepository.save(channel);
 
         // Mapper를 통해 저장된 PUBLIC 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(
+        ChannelDto result = channelMapper.toDto(
                 savedChannel,
                 List.of(),
                 null
         );
+        log.info("공개 채널 생성 처리 완료: channelId={}", result.id());
+        return result;
     }
 
     // PRIVATE 채널 생성
@@ -89,14 +94,21 @@ public class BasicChannelService implements ChannelService {
 
         // 1. 참여자 목록 유효성 검사
         if (participantIds == null || participantIds.isEmpty()) {
+            log.debug("비공개 채널 생성 거절: 참여자 목록 비어 있음");
             throw new IllegalArgumentException("참여자가 필요합니다.");
         }
 
         // 2. 중복된 참여자 ID를 제거하고 사용자 엔티티를 조회한다.
-        List<User> participants = participantIds.stream()
-                .distinct()
-                .map(this::findUser)
-                .toList();
+        List<User> participants;
+        try {
+            participants = participantIds.stream()
+                    .distinct()
+                    .map(this::findUser)
+                    .toList();
+        } catch (ResourceNotFoundException e) {
+            log.debug("비공개 채널 생성 거절: 찾을 수 없는 참여자");
+            throw e;
+        }
 
         // 3. PRIVATE 채널을 생성하고 저장한다.
         Channel channel = Channel.createPrivateChannel();
@@ -123,11 +135,14 @@ public class BasicChannelService implements ChannelService {
                 .toList();
 
         // 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(
+        ChannelDto result = channelMapper.toDto(
                 savedChannel,
                 participantsDto,
                 null
         );
+        log.info("비공개 채널 생성 처리 완료: channelId={}, participantCount={}",
+                result.id(), participants.size());
+        return result;
     }
 
     // 채널 단건 조회를 읽기 전용 트랜잭션으로 관리한다.

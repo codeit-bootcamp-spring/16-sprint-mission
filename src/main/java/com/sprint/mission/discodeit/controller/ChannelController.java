@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/channels")
 @RequiredArgsConstructor
@@ -36,6 +38,7 @@ public class ChannelController {
     public ResponseEntity<ChannelDto> postPublicChannel(
             @Valid @RequestBody PublicChannelCreateRequest request) {
 
+        log.debug("공개 채널 생성 요청");
         ChannelDto channel = channelService.createPublicChannel(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(channel);
     }
@@ -45,6 +48,7 @@ public class ChannelController {
     public ResponseEntity<ChannelDto> postPrivateChannel(
             @Valid @RequestBody PrivateChannelCreateRequest request) {
 
+        log.debug("비공개 채널 생성 요청");
         ChannelDto channel = channelService.createPrivateChannel(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(channel);
     }
