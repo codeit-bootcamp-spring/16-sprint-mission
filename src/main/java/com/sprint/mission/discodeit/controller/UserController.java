@@ -82,6 +82,8 @@ public class UserController {
             @Parameter(description = "수정할 User 프로필 이미지")
             @RequestPart(value = "profile", required = false) MultipartFile profile) {
 
+        log.debug("사용자 수정 요청: userId={}, hasProfile={}",
+                userId, profile != null && !profile.isEmpty());
         return userService.updateUser(userId, request, profile);
     }
 

@@ -168,8 +168,10 @@ public class BasicUserService implements UserService {
 
         // 1. 수정 대상 사용자 조회
         User targetUser = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("유저를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("사용자 수정 거절: 찾을 수 없는 사용자");
+                    return new ResourceNotFoundException("유저를 찾을 수 없습니다.");
+                });
 
         // 전달되지 않은 항목은 기존 값을 유지한다.
         String username = request.newUsername() != null
@@ -180,11 +182,13 @@ public class BasicUserService implements UserService {
 
         // 2. 사용자 이름 중복 검사 (본인 제외)
         if (userRepository.existsByUsernameAndIdNot(username, userId)) {
+            log.debug("사용자 수정 거절: 사용자 이름 중복");
             throw new DuplicateResourceException("중복된 사용자 이름입니다.");
         }
 
         // 3. 이메일 중복 검사 (본인 제외)
         if (userRepository.existsByEmailAndIdNot(email, userId)) {
+            log.debug("사용자 수정 거절: 이메일 중복");
             throw new DuplicateResourceException("중복된 이메일입니다.");
         }
 
@@ -206,7 +210,13 @@ public class BasicUserService implements UserService {
             BinaryContent oldProfile = targetUser.getProfile();
 
             // 새로운 프로필 이미지의 메타 정보와 실제 데이터를 저장한다.
-            BinaryContent newProfile = createBinaryContent(profile);
+            BinaryContent newProfile;
+            try {
+                newProfile = createBinaryContent(profile);
+            } catch (FileProcessingException e) {
+                log.error("사용자 수정 중 프로필 이미지 읽기 실패: userId={}", userId, e);
+                throw e;
+            }
 
             // 사용자 객체의 프로필 참조를 변경한다.
             targetUser.changeProfile(newProfile);
@@ -225,7 +235,9 @@ public class BasicUserService implements UserService {
         // 변경 감지를 통해 수정 사항이 데이터베이스에 반영된다.
 
         // 7. Mapper를 통해 수정된 사용자 정보를 DTO로 변환하여 반환한다.
-        return userMapper.toDto(targetUser);
+        UserDto result = userMapper.toDto(targetUser);
+        log.info("사용자 수정 처리 완료: userId={}", userId);
+        return result;
     }
 
     // 사용자 및 관련 데이터의 삭제 작업을 하나의 트랜잭션으로 관리한다.
