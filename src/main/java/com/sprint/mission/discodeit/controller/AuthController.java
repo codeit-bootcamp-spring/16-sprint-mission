@@ -25,13 +25,14 @@ public class AuthController implements AuthApi {
 
     @Override
     @PostMapping("/login")
-    public ResponseEntity<UserDto> login(@Valid @RequestBody LoginRequest request) {
-
+    public ResponseEntity<UserDto> login(
+            @Valid @RequestBody LoginRequest request
+    ) {
         log.debug("Login request: {}", request);
 
         UserDto userDto = authService.login(request);
 
-        log.debug("Login response: {}", userDto);
+        log.debug("Login response: {}", userDto.id());
 
         return ResponseEntity.ok(userDto);
     }
