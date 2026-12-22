@@ -112,7 +112,7 @@ public interface UserApi {
                     )
             )
     )
-    UserDto create(
+    ResponseEntity<UserDto> create(
             @Valid @RequestPart("userCreateRequest") UserCreateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException;
@@ -184,7 +184,7 @@ public interface UserApi {
                     )
             )
     )
-    UserDto update(
+    ResponseEntity<UserDto> update(
             @PathVariable UUID userId,
             @Valid @RequestPart("userUpdateRequest") UserUpdateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
@@ -237,7 +237,7 @@ public interface UserApi {
                     )
             )
     )
-    UserStatusDto online(
+    ResponseEntity<UserStatusDto> online(
             @PathVariable UUID userId,
             @Valid @RequestBody UserStatusUpdateRequest request
     );
