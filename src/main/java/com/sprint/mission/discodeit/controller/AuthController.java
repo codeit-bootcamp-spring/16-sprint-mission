@@ -28,11 +28,11 @@ public class AuthController implements AuthApi {
     public ResponseEntity<UserDto> login(
             @Valid @RequestBody LoginRequest request
     ) {
-        log.debug("Login request: {}", request);
+        log.debug("로그인 요청 수신");
 
         UserDto userDto = authService.login(request);
 
-        log.debug("Login response: {}", userDto.id());
+        log.debug("로그인 응답 - userId={}", userDto.id());
 
         return ResponseEntity.ok(userDto);
     }
