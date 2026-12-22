@@ -1,11 +1,11 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.2'
+    id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.sprint.mission'
-version = '1.0-SNAPSHOT'
+version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
@@ -17,74 +17,23 @@ repositories {
     mavenCentral()
 }
 
-
 dependencies {
-    // Spring Boot
-    implementation 'org.springframework.boot:spring-boot-starter'
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-
-    // Spring Data JPA
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-
-    // PostgreSQL
     runtimeOnly 'org.postgresql:postgresql'
 
-    // Swagger
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
-
-    // Lombok
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
+    implementation 'org.mapstruct:mapstruct:1.6.3'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
 
-    // Test
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
-
 
 tasks.named('test') {
     useJUnitPlatform()
-    failOnNoDiscoveredTests = false
-}
-
-springBoot {
-    mainClass = 'com.sprint.mission.discodeit.DiscodeitApplication'
-}
-
-tasks.register('runAuthServiceTest', JavaExec) {
-    group = 'application'
-    description = 'AuthServiceTest 실행'
-
-    dependsOn tasks.named('classes')
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.sprint.mission.discodeit.AuthServiceTest'
-}
-tasks.register('runUserServiceTest', JavaExec) {
-    group = 'application'
-    description = 'UserServiceTest 실행'
-
-    dependsOn tasks.named('classes')
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.sprint.mission.discodeit.test.UserServiceTest'
-}
-
-tasks.register('runChannelServiceTest', JavaExec) {
-    group = 'application'
-    description = 'ChannelServiceTest 실행'
-
-    dependsOn tasks.named('classes')
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.sprint.mission.discodeit.test.ChannelServiceTest'
-}
-
-tasks.register('runMessageServiceTest', JavaExec) {
-    group = 'application'
-    description = 'MessageServiceTest 실행'
-
-    dependsOn tasks.named('classes')
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.sprint.mission.discodeit.test.MessageServiceTest'
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.compilerArgs += ['-Xlint:unchecked']
 }
