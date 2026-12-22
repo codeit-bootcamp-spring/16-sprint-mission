@@ -86,7 +86,6 @@ public class MessageController {
             @RequestParam(required = false)
             UUID cursorId,
 
-            // TODO 1. page와 size는 요청을 받을 때 기본값과 허용 범위를 적용한다.
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "페이지 번호는 0 이상이어야 합니다.")
             int page,
@@ -99,8 +98,6 @@ public class MessageController {
             @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC)
             Sort sort) {
 
-        // TODO 2. 기본 정렬과 요청한 정렬을 Spring Data로 처리하고 검증된 값으로 Pageable을 만든다.
-        // TODO 4. Spring MVC가 정수로 변환하므로 원본 요청을 별도 Validator에서 다시 파싱하지 않는다.
         Pageable pageable = PageRequest.of(page, size, sort);
 
         // 2. 요청받은 날짜형 또는 복합 커서 정보를 객체로 변환한다.

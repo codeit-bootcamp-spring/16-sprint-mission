@@ -210,7 +210,6 @@ public class BasicMessageService implements MessageService {
                     "페이징 정보는 필수입니다.");
         }
 
-        // TODO 3. page와 size 범위는 컨트롤러에서 검증하고 서비스에서는 커서와 정렬 규칙을 확인한다.
         // 3. 커서 정보의 유효성을 검사한다.
         // API v1.2의 날짜형 커서를 지원하므로 메시지 ID는 선택 사항이다.
         if (cursor != null && cursor.createdAt() == null) {

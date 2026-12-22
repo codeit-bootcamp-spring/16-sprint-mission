@@ -87,7 +87,6 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(exception.getMessage()));
     }
 
-    // TODO 5. 숫자 변환 실패 시 입력값이나 내부 예외 메시지를 응답에 노출하지 않는다.
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handlePageParameterTypeMismatch(
             MethodArgumentTypeMismatchException exception) {
