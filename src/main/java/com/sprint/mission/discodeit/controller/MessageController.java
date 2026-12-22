@@ -40,7 +40,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/messages")
 @RequiredArgsConstructor
@@ -66,6 +68,7 @@ public class MessageController {
             @RequestPart(value = "attachments", required = false)
             List<MultipartFile> attachments) {
 
+        log.debug("메시지 생성 요청: channelId={}, authorId={}", request.channelId(), request.authorId());
         MessageDto message = messageService.createMessage(request, attachments);
         return ResponseEntity.status(HttpStatus.CREATED).body(message);
     }

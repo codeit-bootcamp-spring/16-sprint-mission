@@ -38,7 +38,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
 @RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
 public class BasicMessageService implements MessageService {
@@ -65,21 +67,25 @@ public class BasicMessageService implements MessageService {
 
         // 1. 메시지 작성자가 실제로 존재하는지 확인한다.
         User author = userRepository.findById(request.authorId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("메시지 생성 거절: 찾을 수 없는 작성자, authorId={}", request.authorId());
+                    return new ResourceNotFoundException("사용자를 찾을 수 없습니다.");
+                });
 
         // 2. 메시지가 작성될 채널이 존재하는지 확인한다.
         Channel channel = channelRepository.findById(request.channelId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "채널을 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("메시지 생성 거절: 찾을 수 없는 채널, channelId={}", request.channelId());
+                    return new ResourceNotFoundException("채널을 찾을 수 없습니다.");
+                });
 
         // 3. PRIVATE 채널은 참여자만 메시지를 보낼 수 있도록 제한한다.
         if (channel.getType() == ChannelType.PRIVATE
                 && readStatusRepository.findByUser_IdAndChannel_Id(
                 author.getId(), channel.getId()).isEmpty()) {
 
+            log.warn("메시지 생성 거절: 비공개 채널 미참여, channelId={}, authorId={}",
+                    channel.getId(), author.getId());
             throw new ForbiddenOperationException(
                     "비공개 채널 참여자만 메시지를 보낼 수 있습니다.");
         }
@@ -108,6 +114,7 @@ public class BasicMessageService implements MessageService {
         if ((request.content() == null || request.content().isBlank())
                 && binaryContents.isEmpty()) {
 
+            log.debug("메시지 생성 거절: 본문과 첨부파일 모두 없음, channelId={}", channel.getId());
             throw new IllegalArgumentException(
                     "메시지 내용 또는 첨부파일 중 하나는 필수입니다.");
         }
@@ -124,7 +131,10 @@ public class BasicMessageService implements MessageService {
         Message savedMessage = messageRepository.save(message);
 
         // 9. Mapper를 통해 저장된 메시지를 DTO로 변환하여 반환한다.
-        return messageMapper.toDto(savedMessage);
+        MessageDto result = messageMapper.toDto(savedMessage);
+        log.info("메시지 생성 처리 완료: messageId={}, channelId={}, attachmentCount={}",
+                result.id(), channel.getId(), binaryContents.size());
+        return result;
     }
 
     // 첨부파일의 메타 정보와 실제 바이너리 데이터를 각각 저장한다.
@@ -156,6 +166,7 @@ public class BasicMessageService implements MessageService {
             return savedBinaryContent;
 
         } catch (IOException ioException) {
+            log.error("메시지 생성 중 첨부파일 읽기 실패", ioException);
             throw new FileProcessingException(
                     "첨부파일을 읽을 수 없습니다.",
                     ioException
