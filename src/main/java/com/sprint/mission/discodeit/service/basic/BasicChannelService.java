@@ -274,10 +274,17 @@ public class BasicChannelService implements ChannelService {
             UUID channelId, PublicChannelUpdateRequest request) {
 
         // 1. 수정 대상 채널 조회
-        Channel targetChannel = findChannel(channelId);
+        Channel targetChannel;
+        try {
+            targetChannel = findChannel(channelId);
+        } catch (ResourceNotFoundException e) {
+            log.debug("채널 수정 거절: 찾을 수 없는 채널, channelId={}", channelId);
+            throw e;
+        }
 
         // 2. PRIVATE 채널 수정을 제한한다.
         if (targetChannel.getType() == ChannelType.PRIVATE) {
+            log.debug("채널 수정 거절: 비공개 채널, channelId={}", channelId);
             throw new IllegalArgumentException(
                     "PRIVATE 채널은 수정할 수 없습니다.");
         }
@@ -297,6 +304,7 @@ public class BasicChannelService implements ChannelService {
                 newChannelName,
                 channelId)) {
 
+            log.debug("채널 수정 거절: 채널 이름 중복, channelId={}", channelId);
             throw new DuplicateResourceException(
                     "중복된 채널 이름입니다.");
         }
@@ -306,6 +314,7 @@ public class BasicChannelService implements ChannelService {
                 && Objects.equals(
                 targetChannel.getDescription(), newDescription)) {
 
+            log.debug("채널 수정 생략: 변경 사항 없음, channelId={}", channelId);
             return channelMapper.toDto(
                     targetChannel,
                     List.of(),
@@ -314,16 +323,23 @@ public class BasicChannelService implements ChannelService {
         }
 
         // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
-        targetChannel.changeName(newChannelName);
+        try {
+            targetChannel.changeName(newChannelName);
+        } catch (IllegalArgumentException e) {
+            log.debug("채널 수정 거절: 유효하지 않은 채널 이름, channelId={}", channelId);
+            throw e;
+        }
         targetChannel.changeDescription(newDescription);
 
         // 7. 변경 감지를 활용하므로 별도의 save()를 호출하지 않는다.
         // 최근 메시지 생성 시각을 조회한 후 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(
+        ChannelDto result = channelMapper.toDto(
                 targetChannel,
                 List.of(),
                 findLastMessageAt(targetChannel.getId())
         );
+        log.info("채널 수정 처리 완료: channelId={}", result.id());
+        return result;
     }
 
     // 채널 삭제 작업을 하나의 트랜잭션으로 관리한다.

@@ -68,6 +68,7 @@ public class ChannelController {
             @PathVariable UUID channelId,
             @Valid @RequestBody PublicChannelUpdateRequest request) {
 
+        log.debug("채널 수정 요청: channelId={}", channelId);
         return channelService.updateChannel(channelId, request);
     }
 
