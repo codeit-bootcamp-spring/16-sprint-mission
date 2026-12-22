@@ -2,19 +2,10 @@ package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.BinaryContent;
 
-import java.util.List;
-import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.UUID;
 
-public interface BinaryContentRepository {
+public interface BinaryContentRepository extends JpaRepository<BinaryContent, UUID> {
 
-    Optional<BinaryContent> findById(UUID binaryContentId);
-
-    List<BinaryContent> findAll();
-
-    List<BinaryContent> findAllByIdIn(List<UUID> binaryContentIds);
-
-    BinaryContent save(BinaryContent binaryContent);
-
-    void deleteById(UUID binaryContentId);
 }

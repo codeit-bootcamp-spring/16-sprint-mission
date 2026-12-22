@@ -1,27 +1,26 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.DataCleanupService;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,111 +30,108 @@ public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
-    private final UserStatusRepository userStatusRepository;
     private final DataCleanupService dataCleanupService;
+    private final BinaryContentStorage binaryContentStorage;
+    private final UserMapper userMapper;
 
     @Override
-    public UserResponseDto createUser(
-            UserCreateRequestDto dto,
+    @Transactional(rollbackFor = IOException.class)
+    public UserDto createUser(
+            UserCreateRequest dto,
             MultipartFile profile
     ) throws IOException {
-
-        validateUsernameDuplicate(dto.getUsername(), null);
-        validateEmailDuplicate(dto.getEmail(), null);
+        validateUsernameDuplicate(dto.username(), null);
+        validateEmailDuplicate(dto.email(), null);
 
         User user = new User(
-                dto.getUsername(),
-                dto.getPassword(),
-                dto.getEmail()
+                dto.username(),
+                dto.password(),
+                dto.email()
         );
 
-        if (profile != null) {
-            BinaryContent binaryContent =
-                    new BinaryContent(
-                            profile.getOriginalFilename(),
-                            profile.getContentType(),
-                            profile.getBytes()
-                    );
+        if (profile != null && !profile.isEmpty()) {
+            BinaryContent binaryContent = saveProfile(profile);
 
-            BinaryContent savedContent =
-                    binaryContentRepository.save(binaryContent);
-
-            user.changeProfileId(savedContent.getId());
+            user.changeProfile(binaryContent);
         }
 
         User savedUser = userRepository.save(user);
 
-        UserStatus userStatus = new UserStatus(savedUser.getId());
-        userStatusRepository.save(userStatus);
-
-        return toResponseDto(savedUser);
+        return userMapper.userToUserDto(savedUser);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDto findUser(UUID userId) {
         User user = findUserEntity(userId);
-        return toUserDto(user);
+
+        return userMapper.userToUserDto(user);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
-        List<User> users = userRepository.findAll();
-        List<UserDto> result = new ArrayList<>();
-
-        for (User user : users) {
-            result.add(toUserDto(user));
-        }
-
-        return result;
+        return userMapper.usersToUserDtos(
+                userRepository.findAll()
+        );
     }
 
     @Override
-    public UserResponseDto updateUser(
+    @Transactional(rollbackFor = IOException.class)
+    public UserDto updateUser(
             UUID userId,
-            UserUpdateRequestDto dto,
+            UserUpdateRequest dto,
             MultipartFile profile
     ) throws IOException {
         User user = findUserEntity(userId);
 
-        if (dto.getNewUsername() != null) {
-            validateUsernameDuplicate(dto.getNewUsername(), userId);
-            user.changeUsername(dto.getNewUsername());
+        if (dto.newUsername() != null) {
+            validateUsernameDuplicate(dto.newUsername(), userId);
+            user.changeUsername(dto.newUsername());
         }
 
-        if (dto.getNewEmail() != null) {
-            validateEmailDuplicate(dto.getNewEmail(), userId);
-            user.changeEmail(dto.getNewEmail());
+        if (dto.newEmail() != null) {
+            validateEmailDuplicate(dto.newEmail(), userId);
+            user.changeEmail(dto.newEmail());
         }
 
-        if (dto.getNewPassword() != null) {
-            user.changePassword(dto.getNewPassword());
+        if (dto.newPassword() != null) {
+            user.changePassword(dto.newPassword());
         }
-
-        UUID oldProfileId = user.getProfileId();
 
         if (profile != null && !profile.isEmpty()) {
-            BinaryContent newProfile = new BinaryContent(
-                    profile.getOriginalFilename(),
-                    profile.getContentType(),
-                    profile.getBytes()
-            );
+            BinaryContent newProfile = saveProfile(profile);
 
-            BinaryContent savedProfile = binaryContentRepository.save(newProfile);
-            user.changeProfileId(savedProfile.getId());
+            user.changeProfile(newProfile);
         }
 
-        User savedUser = userRepository.save(user);
-
-        if (profile != null && !profile.isEmpty() && oldProfileId != null) {
-            binaryContentRepository.deleteById(oldProfileId);
-        }
-
-        return toResponseDto(savedUser);
+        return userMapper.userToUserDto(user);
     }
 
     @Override
+    @Transactional
     public void deleteUser(UUID userId) {
         dataCleanupService.deleteUserData(userId);
+    }
+
+    private BinaryContent saveProfile(
+            MultipartFile profile
+    ) throws IOException {
+        BinaryContent binaryContent = new BinaryContent(
+                profile.getOriginalFilename(),
+                profile.getSize(),
+                profile.getContentType()
+        );
+
+        BinaryContent savedBinaryContent =
+                binaryContentRepository.save(binaryContent);
+
+        binaryContentStorage.put(
+                savedBinaryContent.getId(),
+                profile.getBytes()
+        );
+
+        return savedBinaryContent;
     }
 
     private User findUserEntity(UUID userId) {
@@ -173,33 +169,5 @@ public class BasicUserService implements UserService {
         if (duplicated) {
             throw new BusinessLogicException(ExceptionCode.EMAIL_ALREADY_EXISTS);
         }
-    }
-
-    private UserResponseDto toResponseDto(User user) {
-        return UserResponseDto.builder()
-                .id(user.getId())
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .password(user.getPassword())
-                .profileId(user.getProfileId())
-                .build();
-    }
-
-    private UserDto toUserDto(User user) {
-        boolean online = userStatusRepository.findByUserId(user.getId())
-                .map(UserStatus::isOnline)
-                .orElse(false);
-
-        return UserDto.builder()
-                .id(user.getId())
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .profileId(user.getProfileId())
-                .online(online)
-                .build();
     }
 }

@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.dto.swagger.user;
 
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,7 +17,7 @@ public class UserUpdateMultipartRequestDto {
 
     @NotNull
     @Schema(description = "수정할 User 정보")
-    private UserUpdateRequestDto userUpdateRequest;
+    private UserUpdateRequest userUpdateRequest;
 
     @Schema(
             description = "수정할 User 프로필 이미지",

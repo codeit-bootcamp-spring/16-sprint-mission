@@ -1,9 +1,8 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,8 +12,8 @@ import java.util.UUID;
 
 public interface UserService {
 
-    UserResponseDto createUser(
-            UserCreateRequestDto dto,
+    UserDto createUser(
+            UserCreateRequest dto,
             MultipartFile profile
     ) throws IOException;
 
@@ -22,9 +21,9 @@ public interface UserService {
 
     List<UserDto> findAllUsers();
 
-    UserResponseDto updateUser(
+    UserDto updateUser(
             UUID userId,
-            UserUpdateRequestDto dto,
+            UserUpdateRequest dto,
             MultipartFile profile
     ) throws IOException;
 

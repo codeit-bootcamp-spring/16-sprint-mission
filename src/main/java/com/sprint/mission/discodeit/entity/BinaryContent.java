@@ -1,58 +1,54 @@
 package com.sprint.mission.discodeit.entity;
 
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.sprint.mission.discodeit.entity.base.BaseEntity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.io.Serial;
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.UUID;
-
+@Entity
+@NoArgsConstructor
 @Getter
-@JsonPropertyOrder({
-        "id",
-        "createdAt",
-        "fileName",
-        "size",
-        "contentType",
-        "bytes"
-})
-public class BinaryContent implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 1L;
-
-    private final UUID id;
-    private final Instant createdAt;
+@Table(name = "binary_contents")
+public class BinaryContent extends BaseEntity {
 
     @Schema(example = "profile.png")
-    private final String fileName;
+    @Column(nullable = false, length = 255)
+    private String fileName;
 
     @Schema(example = "1024")
-    private final Long size;
+    @Column(nullable = false)
+    private Long size;
 
     @Schema(example = "image/png")
-    private final String contentType;
+    @Column(nullable = false, length = 100)
+    private String contentType;
 
-    @Schema(example = "aGVsbG8=")
-    private final byte[] bytes;
+//    @Schema(example = "aGVsbG8=")
+//    @Column(nullable = false)
+//    private byte[] bytes;
 
-    public BinaryContent(String fileName, String contentType, byte[] bytes) {
+    public BinaryContent(
+            String fileName,
+            Long size,
+            String contentType
+    ) {
         Validation.validateNull(fileName, "fileName");
+        Validation.validateNull(size, "size");
         Validation.validateNull(contentType, "contentType");
-        Validation.validateNull(bytes, "bytes");
+//        Validation.validateNull(bytes, "bytes");
 
-        this.id = UUID.randomUUID();
-        this.createdAt = Instant.now();
         this.fileName = fileName;
-        this.size = (long) bytes.length;
+//        this.size = (long) bytes.length;
+        this.size = size;
         this.contentType = contentType;
-        this.bytes = bytes.clone();
+//        this.bytes = bytes.clone();
     }
 
-    public byte[] getBytes() {
-        return bytes.clone();
-    }
+//    public byte[] getBytes() {
+//        return bytes.clone();
+//    }
 }

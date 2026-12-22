@@ -2,10 +2,9 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.controller.api.ChannelApi;
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelResponseDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequestDto;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.service.ChannelService;
 
 import jakarta.validation.Valid;
@@ -27,8 +26,8 @@ public class ChannelController implements ChannelApi {
     @Override
     @PostMapping("/public")
     @ResponseStatus(HttpStatus.CREATED)
-    public ChannelResponseDto createPublic(
-            @Valid @RequestBody PublicChannelCreateRequestDto request
+    public ChannelDto createPublic(
+            @Valid @RequestBody PublicChannelCreateRequest request
     ) {
         return channelService.createPublicChannel(request);
     }
@@ -36,8 +35,8 @@ public class ChannelController implements ChannelApi {
     @Override
     @PostMapping("/private")
     @ResponseStatus(HttpStatus.CREATED)
-    public ChannelResponseDto createPrivate(
-            @Valid @RequestBody PrivateChannelCreateRequestDto request
+    public ChannelDto createPrivate(
+            @Valid @RequestBody PrivateChannelCreateRequest request
     ) {
         return channelService.createPrivateChannel(request);
     }
@@ -52,9 +51,9 @@ public class ChannelController implements ChannelApi {
 
     @Override
     @PatchMapping("/{channelId}")
-    public ChannelResponseDto update(
+    public ChannelDto update(
             @PathVariable UUID channelId,
-            @RequestBody ChannelUpdateRequestDto request
+            @RequestBody PublicChannelUpdateRequest request
     ) {
         return channelService.updateChannel(channelId, request);
     }

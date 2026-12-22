@@ -1,26 +1,34 @@
 package com.sprint.mission.discodeit.service;
 
-import com.sprint.mission.discodeit.dto.message.MessageCreateRequestDto;
-import com.sprint.mission.discodeit.dto.message.MessageUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.message.MessageResponseDto;
+import com.sprint.mission.discodeit.dto.common.PageResponse;
+import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
+import com.sprint.mission.discodeit.dto.message.MessageUpdateRequest;
+import com.sprint.mission.discodeit.dto.message.MessageDto;
+
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 public interface MessageService {
 
-    MessageResponseDto createMessage(
-            MessageCreateRequestDto dto,
+    MessageDto createMessage(
+            MessageCreateRequest dto,
             List<MultipartFile> attachments
     ) throws IOException;
 
-    MessageResponseDto findMessage(UUID messageId);
+    MessageDto findMessage(UUID messageId);
 
-    List<MessageResponseDto> findAllMessagesByChannelId(UUID channelId);
+    PageResponse<MessageDto> findAllMessagesByChannelId(
+            UUID channelId,
+            Instant cursor,
+            Pageable pageable
+    );
 
-    MessageResponseDto updateMessage(UUID messageId, MessageUpdateRequestDto dto);
+    MessageDto updateMessage(UUID messageId, MessageUpdateRequest dto);
 
     void deleteMessage(UUID messageId);
 }

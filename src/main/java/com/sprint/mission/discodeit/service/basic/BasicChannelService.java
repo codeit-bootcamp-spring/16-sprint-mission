@@ -1,16 +1,16 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelResponseDto;
-import com.sprint.mission.discodeit.dto.channel.ChannelUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequestDto;
-import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequestDto;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.DataCleanupService;
@@ -18,8 +18,8 @@ import com.sprint.mission.discodeit.service.DataCleanupService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,28 +30,30 @@ public class BasicChannelService implements ChannelService {
 
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final DataCleanupService dataCleanupService;
+    private final ChannelMapper channelMapper;
 
     @Override
-    public ChannelResponseDto createPublicChannel(
-            PublicChannelCreateRequestDto dto
+    @Transactional
+    public ChannelDto createPublicChannel(
+            PublicChannelCreateRequest dto
     ) {
         Channel channel = new Channel(
                 ChannelType.PUBLIC,
-                dto.getName(),
-                dto.getDescription()
+                dto.name(),
+                dto.description()
         );
 
         Channel savedChannel = channelRepository.save(channel);
 
-        return toResponseDto(savedChannel);
+        return channelMapper.channelToChannelDto(savedChannel);
     }
 
     @Override
-    public ChannelResponseDto createPrivateChannel(
-            PrivateChannelCreateRequestDto dto
+    @Transactional
+    public ChannelDto createPrivateChannel(
+            PrivateChannelCreateRequest dto
     ) {
         Channel channel = new Channel(
                 ChannelType.PRIVATE,
@@ -61,90 +63,83 @@ public class BasicChannelService implements ChannelService {
 
         Channel savedChannel = channelRepository.save(channel);
 
-        if (dto.getParticipantIds() != null) {
-            for (UUID participantId : dto.getParticipantIds()) {
-                findUserEntity(participantId);
+        if (dto.participantIds() != null) {
+            for (UUID participantId : dto.participantIds()) {
+                User user = findUserEntity(participantId);
 
-                createReadStatusIfAbsent(
-                        participantId,
-                        savedChannel.getId()
-                );
+                createReadStatusIfAbsent(user, savedChannel);
             }
         }
 
-        return toResponseDto(savedChannel);
+        return channelMapper.channelToChannelDto(savedChannel);
     }
 
     @Override
-    public ChannelResponseDto joinChannel(UUID channelId, UUID userId) {
+    @Transactional(readOnly = true)
+    public ChannelDto joinChannel(UUID channelId, UUID userId) {
         findUserEntity(userId);
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException("비공개 채널에는 임의로 참여할 수 없습니다.");
+            throw new IllegalArgumentException(
+                    "비공개 채널에는 임의로 참여할 수 없습니다."
+            );
         }
 
-        // PUBLIC 채널은 모든 사용자가 참여자로 간주되므로
-        // 별도의 참여 정보 저장이 필요하지 않음
-
-        return toResponseDto(channel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
+    @Transactional
     public void leaveChannel(UUID channelId, UUID userId) {
         findUserEntity(userId);
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            readStatusRepository.findByUserIdAndChannelId(userId, channelId)
-                    .ifPresent(readStatus ->
-                            readStatusRepository.deleteById(readStatus.getId()));
+            readStatusRepository
+                    .findByUserIdAndChannelId(userId, channelId)
+                    .ifPresent(readStatusRepository::delete);
         }
-
-        // PUBLIC 채널은 모든 사용자가 참여자로 간주되므로
-        // 별도의 참여 정보 삭제가 필요하지 않음
     }
 
     @Override
-    public ChannelResponseDto findChannel(UUID channelId) {
+    @Transactional(readOnly = true)
+    public ChannelDto findChannel(UUID channelId) {
         Channel channel = findChannelEntity(channelId);
 
-        return toResponseDto(channel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ChannelDto> findAccessibleChannelsByUserId(UUID userId) {
         findUserEntity(userId);
 
-        List<Channel> publicChannels = channelRepository.findAll().stream()
-                .filter(channel -> channel.getType() == ChannelType.PUBLIC)
-                .toList();
+        List<Channel> publicChannels =
+                channelRepository.findByType(ChannelType.PUBLIC);
 
-        List<Channel> accessibleChannels = new ArrayList<>(publicChannels);
+        List<Channel> accessibleChannels =
+                new ArrayList<>(publicChannels);
 
         List<ReadStatus> readStatuses =
                 readStatusRepository.findByUserId(userId);
 
         for (ReadStatus readStatus : readStatuses) {
-            Channel channel = channelRepository
-                    .findById(readStatus.getChannelId())
-                    .orElse(null);
+            Channel channel = readStatus.getChannel();
 
-            if (channel != null
-                    && channel.getType() == ChannelType.PRIVATE) {
+            if (channel.getType() == ChannelType.PRIVATE) {
                 accessibleChannels.add(channel);
             }
         }
 
-        return accessibleChannels.stream()
-                .map(this::toChannelDto)
-                .toList();
+        return channelMapper.channelsToChannelDtos(accessibleChannels);
     }
 
     @Override
-    public ChannelResponseDto updateChannel(
+    @Transactional
+    public ChannelDto updateChannel(
             UUID channelId,
-            ChannelUpdateRequestDto dto
+            PublicChannelUpdateRequest dto
     ) {
         Channel channel = findChannelEntity(channelId);
 
@@ -154,20 +149,19 @@ public class BasicChannelService implements ChannelService {
             );
         }
 
-        if (dto.getNewName() != null) {
-            channel.changeName(dto.getNewName());
+        if (dto.newName() != null) {
+            channel.changeName(dto.newName());
         }
 
-        if (dto.getNewDescription() != null) {
-            channel.changeDescription(dto.getNewDescription());
+        if (dto.newDescription() != null) {
+            channel.changeDescription(dto.newDescription());
         }
 
-        Channel savedChannel = channelRepository.save(channel);
-
-        return toResponseDto(savedChannel);
+        return channelMapper.channelToChannelDto(channel);
     }
 
     @Override
+    @Transactional
     public void deleteChannel(UUID channelId) {
         dataCleanupService.deleteChannelData(channelId);
     }
@@ -185,55 +179,16 @@ public class BasicChannelService implements ChannelService {
     }
 
     private void createReadStatusIfAbsent(
-            UUID userId,
-            UUID channelId
+            User user,
+            Channel channel
     ) {
         readStatusRepository
-                .findByUserIdAndChannelId(userId, channelId)
+                .findByUserIdAndChannelId(user.getId(), channel.getId())
                 .orElseGet(() -> {
                     ReadStatus readStatus =
-                            new ReadStatus(userId, channelId, null);
+                            new ReadStatus(user, channel, null);
 
                     return readStatusRepository.save(readStatus);
                 });
-    }
-
-    private ChannelResponseDto toResponseDto(Channel channel) {
-        return ChannelResponseDto.builder()
-                .id(channel.getId())
-                .createdAt(channel.getCreatedAt())
-                .updatedAt(channel.getUpdatedAt())
-                .type(channel.getType())
-                .name(channel.getName())
-                .description(channel.getDescription())
-                .build();
-    }
-
-    private ChannelDto toChannelDto(Channel channel) {
-        Instant lastMessageAt = messageRepository
-                .findLatestCreatedAtByChannelId(channel.getId())
-                .orElse(null);
-
-        return ChannelDto.builder()
-                .id(channel.getId())
-                .type(channel.getType())
-                .name(channel.getName())
-                .description(channel.getDescription())
-                .participantIds(findParticipantIds(channel))
-                .lastMessageAt(lastMessageAt)
-                .build();
-    }
-
-    private List<UUID> findParticipantIds(Channel channel) {
-        if (channel.getType() == ChannelType.PUBLIC) {
-            return userRepository.findAll().stream()
-                    .map(User::getId)
-                    .toList();
-        }
-
-        return readStatusRepository.findByChannelId(channel.getId())
-                .stream()
-                .map(ReadStatus::getUserId)
-                .toList();
     }
 }

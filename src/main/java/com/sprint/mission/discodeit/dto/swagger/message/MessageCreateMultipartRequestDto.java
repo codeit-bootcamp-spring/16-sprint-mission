@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.dto.swagger.message;
 
-import com.sprint.mission.discodeit.dto.message.MessageCreateRequestDto;
+import com.sprint.mission.discodeit.dto.message.MessageCreateRequest;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,7 +19,7 @@ public class MessageCreateMultipartRequestDto {
 
     @NotNull
     @Schema(description = "Message 생성 정보")
-    private MessageCreateRequestDto messageCreateRequest;
+    private MessageCreateRequest messageCreateRequest;
 
     @ArraySchema(
             arraySchema = @Schema(description = "Message 첨부 파일들"),

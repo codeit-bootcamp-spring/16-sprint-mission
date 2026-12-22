@@ -2,16 +2,17 @@ package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.swagger.user.UserCreateMultipartRequestDto;
 import com.sprint.mission.discodeit.dto.swagger.user.UserUpdateMultipartRequestDto;
-import com.sprint.mission.discodeit.dto.user.UserCreateRequestDto;
+import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
-import com.sprint.mission.discodeit.dto.user.UserResponseDto;
-import com.sprint.mission.discodeit.dto.user.UserUpdateRequestDto;
-import com.sprint.mission.discodeit.dto.userstatus.UserStatusResponseDto;
+import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
+import com.sprint.mission.discodeit.dto.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -111,8 +112,8 @@ public interface UserApi {
                     )
             )
     )
-    UserResponseDto create(
-            @Valid @RequestPart("userCreateRequest") UserCreateRequestDto request,
+    UserDto create(
+            @Valid @RequestPart("userCreateRequest") UserCreateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException;
 
@@ -183,9 +184,9 @@ public interface UserApi {
                     )
             )
     )
-    UserResponseDto update(
+    UserDto update(
             @PathVariable UUID userId,
-            @Valid @RequestPart("userUpdateRequest") UserUpdateRequestDto request,
+            @Valid @RequestPart("userUpdateRequest") UserUpdateRequest request,
             @RequestPart(value = "profile", required = false) MultipartFile profile
     ) throws IOException;
 
@@ -211,7 +212,14 @@ public interface UserApi {
     void delete(@PathVariable UUID userId);
 
     @Operation(summary = "User 온라인 상태 업데이트")
-    @ApiResponse(responseCode = "200", description = "User 온라인 상태가 성공적으로 업데이트됨")
+    @ApiResponse(
+            responseCode = "200",
+            description = "User 온라인 상태가 성공적으로 업데이트됨",
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = UserStatusDto.class)
+            )
+    )
     @ApiResponse(
             responseCode = "404",
             description = "해당 User의 UserStatus를 찾을 수 없음",
@@ -229,5 +237,8 @@ public interface UserApi {
                     )
             )
     )
-    UserStatusResponseDto online(@PathVariable UUID userId);
+    UserStatusDto online(
+            @PathVariable UUID userId,
+            @Valid @RequestBody UserStatusUpdateRequest request
+    );
 }
