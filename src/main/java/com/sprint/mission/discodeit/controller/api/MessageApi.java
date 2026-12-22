@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -58,7 +59,7 @@ public interface MessageApi {
                     )
             )
     )
-    PageResponse<MessageDto> findAllChannelMessages(
+    ResponseEntity<PageResponse<MessageDto>> findAllChannelMessages(
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
@@ -193,7 +194,7 @@ public interface MessageApi {
                     )
             )
     )
-    MessageDto create(
+    ResponseEntity<MessageDto> create(
             @Valid @RequestPart("messageCreateRequest") MessageCreateRequest request,
             @RequestPart(value = "attachments", required = false)
             List<MultipartFile> attachments
@@ -239,7 +240,7 @@ public interface MessageApi {
                     )
             )
     )
-    MessageDto update(
+    ResponseEntity<MessageDto> update(
             @PathVariable UUID messageId,
             @RequestBody MessageUpdateRequest request
     );

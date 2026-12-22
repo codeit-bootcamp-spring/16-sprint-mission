@@ -8,12 +8,14 @@ import com.sprint.mission.discodeit.dto.common.PageResponse;
 import com.sprint.mission.discodeit.service.MessageService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/messages")
@@ -31,18 +34,23 @@ public class MessageController implements MessageApi {
 
     @Override
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public MessageDto create(
+    public ResponseEntity<MessageDto> create(
             @RequestPart("messageCreateRequest") MessageCreateRequest request,
-            @RequestPart(value = "attachments", required = false)
-            List<MultipartFile> attachments
+            @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
     ) throws IOException {
-        return messageService.createMessage(request, attachments);
+        log.debug("메시지 생성 요청 - attachmentCount={}",
+                attachments == null ? 0 : attachments.size());
+
+        MessageDto messageDto = messageService.createMessage(request, attachments);
+
+        log.debug("메시지 생성 응답 - messageId={}", messageDto.id());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(messageDto);
     }
 
     @Override
     @GetMapping
-    public PageResponse<MessageDto> findAllChannelMessages(
+    public ResponseEntity<PageResponse<MessageDto>> findAllChannelMessages(
             @RequestParam UUID channelId,
             @RequestParam(required = false) Instant cursor,
             @PageableDefault(
@@ -51,18 +59,33 @@ public class MessageController implements MessageApi {
                     direction = Sort.Direction.DESC
             ) Pageable pageable
     ) {
-        return messageService.findAllMessagesByChannelId(
-                channelId, cursor, pageable
-        );
+        log.debug("채널 메시지 목록 조회 요청 - channelId={}, cursor={}, size={}",
+                channelId, cursor, pageable.getPageSize());
+
+        PageResponse<MessageDto> messageDtoPageResponse
+                = messageService.findAllMessagesByChannelId(channelId, cursor, pageable);
+
+        log.debug("채널 메시지 목록 조회 응답 - channelId={}, count={}, hasNext={}",
+                channelId,
+                messageDtoPageResponse.content().size(),
+                messageDtoPageResponse.hasNext());
+
+        return ResponseEntity.ok(messageDtoPageResponse);
     }
 
     @Override
     @PatchMapping("/{messageId}")
-    public MessageDto update(
+    public ResponseEntity<MessageDto> update(
             @PathVariable UUID messageId,
             @RequestBody MessageUpdateRequest request
     ) {
-        return messageService.updateMessage(messageId, request);
+        log.debug("메시지 수정 요청 - messageId={}", messageId);
+
+        MessageDto messageDto = messageService.updateMessage(messageId, request);
+
+        log.debug("메시지 수정 응답 - messageId={}", messageDto.id());
+
+        return ResponseEntity.ok(messageDto);
     }
 
     @Override
@@ -71,6 +94,10 @@ public class MessageController implements MessageApi {
     public void delete(
             @PathVariable UUID messageId
     ) {
+        log.debug("메시지 삭제 요청 - messageId={}", messageId);
+
         messageService.deleteMessage(messageId);
+
+        log.debug("메시지 삭제 응답 - messageId={}", messageId);
     }
 }
