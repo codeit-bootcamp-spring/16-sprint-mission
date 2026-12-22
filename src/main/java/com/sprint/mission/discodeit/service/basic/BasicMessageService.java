@@ -336,14 +336,16 @@ public class BasicMessageService implements MessageService {
 
         // 1. 수정 대상 메시지를 조회한다.
         Message targetMessage = messageRepository.findById(messageId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "메시지를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("메시지 수정 거절: 찾을 수 없는 메시지, messageId={}", messageId);
+                    return new ResourceNotFoundException("메시지를 찾을 수 없습니다.");
+                });
 
         // 2. 기존 메시지 내용과 동일하다면 기존 정보를 반환한다.
         if (Objects.equals(
                 targetMessage.getContent(), request.newContent())) {
 
+            log.debug("메시지 수정 생략: 변경 사항 없음, messageId={}", messageId);
             return messageMapper.toDto(targetMessage);
         }
 
@@ -355,7 +357,9 @@ public class BasicMessageService implements MessageService {
         messageRepository.flush();
 
         // 5. Mapper를 통해 수정된 메시지를 DTO로 변환하여 반환한다.
-        return messageMapper.toDto(targetMessage);
+        MessageDto result = messageMapper.toDto(targetMessage);
+        log.info("메시지 수정 처리 완료: messageId={}", result.id());
+        return result;
     }
 
     // 메시지 삭제 작업을 하나의 트랜잭션으로 관리한다.

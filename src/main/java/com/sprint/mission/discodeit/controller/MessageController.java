@@ -134,6 +134,7 @@ public class MessageController {
             @PathVariable UUID messageId,
             @Valid @RequestBody MessageUpdateRequest request) {
 
+        log.debug("메시지 수정 요청: messageId={}", messageId);
         return messageService.updateMessage(messageId, request);
     }
 
