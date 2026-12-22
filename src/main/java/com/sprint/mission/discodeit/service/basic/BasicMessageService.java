@@ -28,6 +28,8 @@ import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -369,13 +371,22 @@ public class BasicMessageService implements MessageService {
 
         // 1. 삭제 대상 메시지를 조회한다.
         Message targetMessage = messageRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "삭제할 메시지를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("메시지 삭제 거절: 찾을 수 없는 메시지, messageId={}", id);
+                    return new ResourceNotFoundException("삭제할 메시지를 찾을 수 없습니다.");
+                });
 
         // 2. 조회한 메시지 엔티티를 삭제한다.
         // 영속성 전이를 통해 연결된 첨부파일의 메타 정보도 함께 삭제된다.
         // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
         messageRepository.delete(targetMessage);
+
+        // 롤백된 삭제가 완료로 기록되지 않도록 커밋 이후에만 로그를 남긴다.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                log.info("메시지 삭제 처리 완료: messageId={}", id);
+            }
+        });
     }
 }

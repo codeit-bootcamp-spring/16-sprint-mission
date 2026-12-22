@@ -144,6 +144,7 @@ public class MessageController {
             @Parameter(description = "삭제할 Message ID")
             @PathVariable UUID messageId) {
 
+        log.debug("메시지 삭제 요청: messageId={}", messageId);
         messageService.deleteMessage(messageId);
         return ResponseEntity.noContent().build();
     }
