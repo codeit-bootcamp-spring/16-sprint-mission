@@ -7,7 +7,7 @@ import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exception.user.UserAlreadyExistException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -44,10 +44,10 @@ public class BasicUserService implements UserService {
         log.debug("사용자 생성 시작: username={}", username);
 
         if (userRepository.existsByEmail(email)) {
-            throw UserAlreadyExistException.withEmail(email);
+            throw UserAlreadyExistsException.withEmail(email);
         }
         if (userRepository.existsByUsername(username)) {
-            throw UserAlreadyExistException.withUsername(username);
+            throw UserAlreadyExistsException.withUsername(username);
         }
 
         BinaryContent nullableProfile = optionalProfileCreateRequest
@@ -99,10 +99,10 @@ public class BasicUserService implements UserService {
         String newUsername = userUpdateRequest.newUsername();
         String newEmail = userUpdateRequest.newEmail();
         if (userRepository.existsByEmail(newEmail)) {
-            throw UserAlreadyExistException.withEmail(newEmail);
+            throw UserAlreadyExistsException.withEmail(newEmail);
         }
         if (userRepository.existsByUsername(newUsername)) {
-            throw UserAlreadyExistException.withUsername(newUsername);
+            throw UserAlreadyExistsException.withUsername(newUsername);
         }
 
         BinaryContent nullableProfile = optionalProfileCreateRequest

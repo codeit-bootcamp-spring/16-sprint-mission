@@ -14,7 +14,7 @@ import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.user.UserAlreadyExistException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -101,7 +101,7 @@ class BasicUserServiceTest {
 
         // when & then
         assertThatThrownBy(() -> userService.create(request, Optional.empty()))
-                .isInstanceOf(UserAlreadyExistException.class)
+                .isInstanceOf(UserAlreadyExistsException.class)
                 .hasFieldOrPropertyWithValue("details", Map.of("email", "woody@test.com"));
         then(userRepository).should(never()).save(any());
     }
@@ -116,7 +116,7 @@ class BasicUserServiceTest {
 
         // when & then
         assertThatThrownBy(() -> userService.create(request, Optional.empty()))
-                .isInstanceOf(UserAlreadyExistException.class)
+                .isInstanceOf(UserAlreadyExistsException.class)
                 .hasFieldOrPropertyWithValue("details", Map.of("username", "woody"));
         then(userRepository).should(never()).save(any());
     }

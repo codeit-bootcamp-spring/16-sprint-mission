@@ -18,7 +18,7 @@ import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorCodeStatusMapper;
-import com.sprint.mission.discodeit.exception.user.UserAlreadyExistException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -98,13 +98,13 @@ class UserControllerTest {
         // given
         UserCreateRequest request = new UserCreateRequest("woody", "woody@test.com", "password");
         given(userService.create(any(), any()))
-                .willThrow(UserAlreadyExistException.withEmail("woody@test.com"));
+                .willThrow(UserAlreadyExistsException.withEmail("woody@test.com"));
 
         // when & then
         mockMvc.perform(multipart("/api/users").file(jsonPart("userCreateRequest", request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_USER"))
-                .andExpect(jsonPath("$.exceptionType").value("UserAlreadyExistException"))
+                .andExpect(jsonPath("$.exceptionType").value("UserAlreadyExistsException"))
                 .andExpect(jsonPath("$.details.email").value("woody@test.com"));
     }
 
