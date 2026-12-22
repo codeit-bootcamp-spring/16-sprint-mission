@@ -51,11 +51,13 @@ public class BasicUserService implements UserService {
 
         // 1. 사용자 이름 중복 검사
         if (userRepository.existsByUsername(request.username())) {
+            log.warn("사용자 생성 거절: 사용자 이름 중복");
             throw new DuplicateResourceException("중복된 이름입니다.");
         }
 
         // 2. 이메일 중복 검사
         if (userRepository.existsByEmail(request.email())) {
+            log.warn("사용자 생성 거절: 이메일 중복");
             throw new DuplicateResourceException("중복된 이메일입니다.");
         }
 
@@ -64,7 +66,12 @@ public class BasicUserService implements UserService {
         BinaryContent profileContent = null;
 
         if (profile != null && !profile.isEmpty()) {
-            profileContent = createBinaryContent(profile);
+            try {
+                profileContent = createBinaryContent(profile);
+            } catch (FileProcessingException e) {
+                log.error("사용자 생성 중 프로필 이미지 읽기 실패", e);
+                throw e;
+            }
         }
 
         // 4. 비밀번호를 BCrypt 방식으로 암호화하고 사용자 생성

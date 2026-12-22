@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.Operation; // 개별 API의 기능 설명
 import io.swagger.v3.oas.annotations.Parameter; // PathVariable 등의 파라미터 설명
 import io.swagger.v3.oas.annotations.responses.ApiResponse; // 개별 HTTP 응답 코드 설명
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mission.discodeit.annotation.swagger.user.UserCreateDocs;
 import com.sprint.mission.discodeit.annotation.swagger.user.UserDeleteDocs;
@@ -31,6 +32,7 @@ import com.sprint.mission.discodeit.annotation.swagger.user.UserUpdateDocs;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping({"/api/users"})
 @RequiredArgsConstructor
@@ -62,7 +64,9 @@ public class UserController {
             )
             @RequestPart(value = "profile", required = false) MultipartFile profile) {
 
+        log.debug("사용자 생성 요청: hasProfile={}", profile != null && !profile.isEmpty());
         UserDto user = userService.createUser(request, profile);
+        log.info("사용자 생성 완료: userId={}", user.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
