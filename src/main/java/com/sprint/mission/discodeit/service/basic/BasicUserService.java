@@ -247,8 +247,10 @@ public class BasicUserService implements UserService {
 
         // 1. 삭제 대상 사용자를 조회한다.
         User user = userRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("유저를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.debug("사용자 삭제 거절: 찾을 수 없는 사용자");
+                    return new ResourceNotFoundException("유저를 찾을 수 없습니다.");
+                });
 
         // 2. 삭제 전에 프로필 이미지 객체를 확인한다.
         BinaryContent profile = user.getProfile();
@@ -268,5 +270,7 @@ public class BasicUserService implements UserService {
 
             binaryContentRepository.delete(profile);
         }
+
+        log.info("사용자 삭제 처리 완료: userId={}", id);
     }
 }

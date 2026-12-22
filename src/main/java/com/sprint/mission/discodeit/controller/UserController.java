@@ -93,6 +93,7 @@ public class UserController {
             @Parameter(description = "삭제할 User ID", required = true)
             @PathVariable UUID userId) {
 
+        log.debug("사용자 삭제 요청: userId={}", userId);
         userService.deleteUser(userId);
         return ResponseEntity.noContent().build();
     }
