@@ -12,7 +12,6 @@ public class UserNotFoundException extends UserException {
     }
 
     public UserNotFoundException(UUID userId) {
-        super(ErrorCode.USER_NOT_FOUND,
-                Map.of("userId", userId));
+        super(ErrorCode.USER_NOT_FOUND, Map.of("userId", userId));
     }
 }

@@ -11,9 +11,7 @@ public class UserException extends DiscodeitException {
         super(errorCode);
     }
 
-    protected UserException(
-            ErrorCode errorCode,
-            Map<String, Object> details) {
+    protected UserException(ErrorCode errorCode, Map<String, Object> details) {
         super(errorCode, details);
     }
 }
