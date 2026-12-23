@@ -6,15 +6,17 @@ import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -63,7 +65,7 @@ public class GlobalExceptionHandler {
             case "size" -> "메시지 조회 크기는 정수여야 합니다.";
             default -> ErrorCode.INVALID_REQUEST.getMessage();
         };
-        return badRequest(exception, message);
+        return validationError(exception, Map.of(exception.getName(), Set.of(message)));
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
@@ -71,21 +73,43 @@ public class GlobalExceptionHandler {
         if (exception.isForReturnValue()) {
             return serverError(exception);
         }
-        return badRequest(exception, validationMessage(exception.getAllErrors()));
+        // page, size 등 요청 파라미터별로 제약 조건 위반 메시지를 모은다.
+        Map<String, Set<String>> errors = new LinkedHashMap<>();
+        for (var result : exception.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+            for (var error : result.getResolvableErrors()) {
+                addError(errors, name, error);
+            }
+        }
+        for (var error : exception.getCrossParameterValidationResults()) {
+            addError(errors, "_global", error);
+        }
+        return validationError(exception, errors);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException exception) {
-        return badRequest(exception, validationMessage(exception.getBindingResult().getAllErrors()));
+        Map<String, Set<String>> errors = new LinkedHashMap<>();
+        for (var error : exception.getBindingResult().getAllErrors()) {
+            addError(errors, "_global", error);
+        }
+        return validationError(exception, errors);
     }
 
-    private String validationMessage(List<? extends MessageSourceResolvable> errors) {
-        String message = errors.stream()
-                .map(MessageSourceResolvable::getDefaultMessage)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.joining(", "));
-        return message.isBlank() ? ErrorCode.INVALID_REQUEST.getMessage() : message;
+    // 배열 인덱스를 포함한 필드 경로를 유지하고, 객체 전체에 대한 오류는 _global에 모은다.
+    // 비밀번호 등 검증에 실패한 입력값은 응답에 포함하지 않는다.
+    private void addError(Map<String, Set<String>> errors, String name, MessageSourceResolvable error) {
+        String key = error instanceof FieldError field ? field.getField() : name;
+        String message = error.getDefaultMessage();
+        errors.computeIfAbsent(key == null ? "_global" : key, ignored -> new LinkedHashSet<>())
+                .add(message == null || message.isBlank() ? ErrorCode.INVALID_REQUEST.getMessage() : message);
+    }
+
+    private ResponseEntity<ErrorResponse> validationError(Exception exception, Map<String, Set<String>> errors) {
+        // 한 필드에서 여러 제약을 위반해도 중복 없는 메시지를 하나의 문자열로 전달한다.
+        Map<String, Object> details = new LinkedHashMap<>();
+        errors.forEach((field, messages) -> details.put(field, String.join(" ", messages)));
+        return ResponseEntity.badRequest().body(ErrorResponse.validation(exception, details));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

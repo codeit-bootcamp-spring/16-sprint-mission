@@ -25,4 +25,11 @@ public record ErrorResponse(
         return new ErrorResponse(Instant.now(), code.name(), message, Map.of(),
                 exception.getClass().getSimpleName(), status);
     }
+
+    // 검증 실패는 공통 안내 문구와 입력 필드별 상세 메시지를 분리한다.
+    public static ErrorResponse validation(Exception exception, Map<String, Object> details) {
+        ErrorCode code = ErrorCode.INVALID_REQUEST;
+        return new ErrorResponse(Instant.now(), code.name(), code.getMessage(), Map.copyOf(details),
+                exception.getClass().getSimpleName(), 400);
+    }
 }
