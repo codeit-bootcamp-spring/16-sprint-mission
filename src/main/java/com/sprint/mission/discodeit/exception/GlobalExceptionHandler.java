@@ -1,6 +1,5 @@
-package com.sprint.mission.discodeit.exception.handler;
+package com.sprint.mission.discodeit.exception;
 
-import com.sprint.mission.discodeit.exception.DiscodeitException;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import org.springframework.http.HttpStatus;
@@ -35,15 +34,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDiscodeitException(DiscodeitException exception) {
         HttpStatus status = switch (exception.getErrorCode()) {
             case AUTHENTICATION_FAILED, PRIVATE_CHANNEL_UPDATE -> HttpStatus.BAD_REQUEST;
-            case PRIVATE_CHANNEL_JOIN, MESSAGE_ACCESS_DENIED, PRIVATE_CHANNEL_READ_STATUS -> HttpStatus.FORBIDDEN;
-            case USER_NOT_FOUND, REFERENCED_USER_NOT_FOUND, USER_STATUS_NOT_FOUND, CHANNEL_NOT_FOUND,
-                    MESSAGE_NOT_FOUND, DELETE_MESSAGE_NOT_FOUND, AUTHENTICATION_USER_NOT_FOUND,
-                    READ_STATUS_NOT_FOUND, BINARY_CONTENT_NOT_FOUND, BINARY_CONTENTS_NOT_FOUND,
-                    STORED_FILE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case PRIVATE_CHANNEL_JOIN, MESSAGE_ACCESS_DENIED, PRIVATE_CHANNEL_READ_STATUS ->
+                    HttpStatus.FORBIDDEN;
+            case USER_NOT_FOUND, REFERENCED_USER_NOT_FOUND, USER_STATUS_NOT_FOUND,
+                 CHANNEL_NOT_FOUND,
+                 MESSAGE_NOT_FOUND, DELETE_MESSAGE_NOT_FOUND, AUTHENTICATION_USER_NOT_FOUND,
+                 READ_STATUS_NOT_FOUND, BINARY_CONTENT_NOT_FOUND, BINARY_CONTENTS_NOT_FOUND,
+                 STORED_FILE_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case DUPLICATE_USER, DUPLICATE_USERNAME, DUPLICATE_EMAIL, DUPLICATE_CHANNEL,
-                    DUPLICATE_READ_STATUS -> HttpStatus.CONFLICT;
+                 DUPLICATE_READ_STATUS -> HttpStatus.CONFLICT;
             case STORAGE_INIT_FAILED, FILE_SAVE_FAILED, FILE_READ_FAILED, FILE_DELETE_FAILED,
-                    PROFILE_READ_FAILED, ATTACHMENT_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
+                 PROFILE_READ_FAILED, ATTACHMENT_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
 
         if (status.is5xxServerError()) {
