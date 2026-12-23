@@ -116,6 +116,11 @@ CREATE TABLE messages (
             ON DELETE SET NULL
 );
 
+-- 채널별 메시지를 최신순으로 조회할 수 있도록 채널 ID와 생성 시각 순으로 인덱스를 구성한다.
+-- 생성 시각이 같을 때는 복합 커서의 정렬 기준에 맞춰 메시지 ID를 내림차순으로 정렬한다.
+CREATE INDEX idx_messages_channel_created_at_id
+    ON messages (channel_id, created_at DESC, id DESC);
+
 
 -- =============================================
 -- 7. MESSAGE_ATTACHMENTS
