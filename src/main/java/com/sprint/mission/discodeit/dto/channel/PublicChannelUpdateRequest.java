@@ -6,10 +6,16 @@ import lombok.Builder;
 @Builder
 public record PublicChannelUpdateRequest(
 
-        @Schema(example = "변경된 채널 이름")
+        @Schema(
+                description = "변경할 공개 채널 이름",
+                example = "변경된 채널 이름"
+        )
         String newName,
 
-        @Schema(example = "변경된 채널 설명입니다.")
+        @Schema(
+                description = "변경할 공개 채널 설명",
+                example = "변경된 채널 설명입니다."
+        )
         String newDescription
 ) {
 }
