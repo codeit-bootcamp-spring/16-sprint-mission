@@ -3,8 +3,7 @@ package com.sprint.mission.discodeit.service.basic;
 import com.sprint.mission.discodeit.dto.userstatus.UserStatusDto;
 import com.sprint.mission.discodeit.dto.userstatus.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -33,15 +32,13 @@ public class BasicUserStatusService implements UserStatusService {
             UserStatusUpdateRequest dto
     ) {
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_STATUS_NOT_FOUND,
-                        Map.of("userId", userId)));
+                .orElseThrow(() -> new UserStatusNotFoundException(userId));
 
         userStatus.updateLastActiveAt(dto.newLastActiveAt());
 
         UserStatusDto userStatusDto =
                 userStatusMapper.userStatusToUserStatusDto(userStatus);
-        
+
         log.info("사용자 상태 수정 성공 - userId={}", userId);
 
         return userStatusDto;
