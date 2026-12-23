@@ -7,8 +7,10 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.readstatus.ReadStatusAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.readstatus.ReadStatusNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -21,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.attribute.UserPrincipalNotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,17 +54,11 @@ public class BasicReadStatusService implements ReadStatusService {
                 .isPresent();
 
         if (channel.getType() == ChannelType.PRIVATE && !exists) {
-            throw new BusinessLogicException(
-                    ExceptionCode.USER_NOT_PARTICIPANT,
-                    Map.of("userId", userId, "channelId", channelId)
-            );
+            throw new UserPrincipalNotFoundException(userId, channelId);
         }
 
         if (exists) {
-            throw new BusinessLogicException(
-                    ExceptionCode.READ_STATUS_ALREADY_EXISTS,
-                    Map.of("userId", userId, "channelId", channelId)
-            );
+            throw new ReadStatusAlreadyExistsException(userId, channelId);
         }
 
         ReadStatus readStatus = new ReadStatus(
@@ -73,7 +70,8 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus savedReadStatus =
                 readStatusRepository.save(readStatus);
 
-        ReadStatusDto readStatusDto = readStatusMapper.readStatusToReadStatusDto(savedReadStatus);
+        ReadStatusDto readStatusDto =
+                readStatusMapper.readStatusToReadStatusDto(savedReadStatus);
 
         log.info("읽음 상태 생성 성공 - readStatusId={}, userId={}, channelId={}",
                 readStatusDto.id(), userId, channelId);
@@ -142,24 +140,16 @@ public class BasicReadStatusService implements ReadStatusService {
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_NOT_FOUND,
-                        Map.of("userId", userId),
-                        userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.CHANNEL_NOT_FOUND,
-                        Map.of("channelId", channelId),
-                        channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
     }
 
     private ReadStatus findReadStatusEntity(UUID readStatusId) {
         return readStatusRepository.findById(readStatusId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.READ_STATUS_NOT_FOUND,
-                        Map.of("readStatusId", readStatusId)));
+                .orElseThrow(() -> new ReadStatusNotFoundException(readStatusId));
     }
 }
