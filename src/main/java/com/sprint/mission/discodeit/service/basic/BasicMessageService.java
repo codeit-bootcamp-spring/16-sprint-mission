@@ -9,8 +9,11 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.UserNotParticipantException;
+import com.sprint.mission.discodeit.exception.message.MessageContentOrAttachmentRequiredException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -67,10 +70,7 @@ public class BasicMessageService implements MessageService {
                 && readStatusRepository.findByUserIdAndChannelId(
                 user.getId(), channel.getId()).isEmpty()) {
 
-            throw new BusinessLogicException(
-                    ExceptionCode.USER_NOT_PARTICIPANT,
-                    Map.of("userId", user.getId(), "channelId", channel.getId())
-            );
+            throw new UserNotParticipantException(user.getId(), channel.getId());
         }
 
         String content = dto.content();
@@ -80,10 +80,7 @@ public class BasicMessageService implements MessageService {
                 && attachments.stream().anyMatch(file -> !file.isEmpty());
 
         if (!hasContent && !hasAttachments) {
-            throw new BusinessLogicException(
-                    ExceptionCode.MESSAGE_CONTENT_OR_ATTACHMENT_REQUIRED,
-                    Map.of("userId", user.getId(), "channelId", channel.getId())
-            );
+            throw new MessageContentOrAttachmentRequiredException(user.getId(), channel.getId());
         }
 
         List<BinaryContent> binaryContents = new ArrayList<>();
@@ -220,25 +217,16 @@ public class BasicMessageService implements MessageService {
 
     private Message findMessageEntity(UUID messageId) {
         return messageRepository.findById(messageId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.MESSAGE_NOT_FOUND,
-                        Map.of("messageId", messageId),
-                        messageId));
+                .orElseThrow(() -> new MessageNotFoundException(messageId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.CHANNEL_NOT_FOUND,
-                        Map.of("channelId", channelId),
-                        channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_NOT_FOUND,
-                        Map.of("userId", userId),
-                        userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 }
