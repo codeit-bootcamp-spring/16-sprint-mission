@@ -379,6 +379,14 @@ class DiscodeitApplicationTests {
 		var mvc = standaloneSetup(new MessageController(messages))
 				.setControllerAdvice(new com.sprint.mission.discodeit.exception.GlobalExceptionHandler()).build();
 
+		String missingChannelId = UUID.randomUUID().toString();
+		mvc.perform(get("/api/messages").param("channelId", missingChannelId))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+		mvc.perform(get("/api/messages").param("channelId", missingChannelId).param("page", "0"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString()).param("page", "0"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.content", hasSize(50)))

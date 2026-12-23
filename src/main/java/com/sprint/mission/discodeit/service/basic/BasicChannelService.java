@@ -73,7 +73,7 @@ public class BasicChannelService implements ChannelService {
                 .collect(Collectors.toMap(User::getId, Function.identity()));
         for (UUID participantId : participantIds) {
             if (!participants.containsKey(participantId)) {
-                throw new IllegalArgumentException("참여자를 찾을 수 없습니다: " + participantId);
+                throw new ResourceNotFoundException("참여자를 찾을 수 없습니다: " + participantId);
             }
         }
 

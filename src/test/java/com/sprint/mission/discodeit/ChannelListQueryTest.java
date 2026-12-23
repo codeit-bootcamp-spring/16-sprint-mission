@@ -1,7 +1,6 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.ChannelController;
-import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -55,16 +54,21 @@ class ChannelListQueryTest {
     }
 
     @Test
-    void privateChannelCreationLooksUpDistinctParticipantsInOneCall() {
+    void privateChannelCreationReturns404ForMissingParticipant() throws Exception {
         var user = new User("reader", "reader@example.com", "password");
         UUID missing = UUID.randomUUID();
         var ids = List.of(user.getId(), missing);
         when(users.findAllById(ids)).thenReturn(List.of(user));
 
-        var request = new PrivateChannelCreateRequest(List.of(user.getId(), missing, user.getId()));
-        var error = assertThrows(IllegalArgumentException.class, () -> service.createPrivate(request));
-
-        assertTrue(error.getMessage().contains(missing.toString()));
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(post("/api/channels/private").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"participantIds":["%s","%s","%s"]}
+                                """.formatted(user.getId(), missing, user.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("참여자를 찾을 수 없습니다: " + missing));
         verify(users).findAllById(ids);
         verifyNoMoreInteractions(users);
         verifyNoInteractions(channels, statuses);

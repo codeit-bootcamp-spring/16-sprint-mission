@@ -138,7 +138,7 @@ public class BasicMessageService implements MessageService {
 
     private void validateChannelExists(UUID channelId) {
         if (!channelRepository.existsById(channelId)) {
-            throw new IllegalArgumentException("Not Found channel id: " + channelId);
+            throw new ResourceNotFoundException("Channel with id " + channelId + " not found");
         }
     }
 
