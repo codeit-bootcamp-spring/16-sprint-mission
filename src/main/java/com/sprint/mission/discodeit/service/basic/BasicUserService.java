@@ -111,17 +111,13 @@ public class BasicUserService implements UserService {
             BinaryContent savedBinaryContent =
                     binaryContentRepository.save(binaryContent);
 
-            // 4. 파일 저장 전에 업로드 대상의 ID와 크기를 기록한다.
-            log.debug("파일 업로드 처리: binaryContentId={}, size={}",
-                    savedBinaryContent.getId(), file.getSize());
-
-            // 5. 메타 정보의 ID를 저장 키로 사용해 파일 데이터를 저장한다.
+            // 4. 메타 정보의 ID를 저장 키로 사용해 파일 데이터를 저장한다.
             binaryContentStorage.put(
                     savedBinaryContent.getId(),
                     bytes
             );
 
-            // 6. 저장된 BinaryContent 엔티티를 반환한다.
+            // 5. 저장된 BinaryContent 엔티티를 반환한다.
             return savedBinaryContent;
 
         } catch (IOException ioException) {
