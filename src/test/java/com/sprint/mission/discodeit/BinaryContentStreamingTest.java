@@ -21,6 +21,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,9 +41,42 @@ class BinaryContentStreamingTest {
 
         assertEquals(id, storage.put(id, bytes));
         assertArrayEquals(bytes, Files.readAllBytes(path));
+        try (var entries = Files.list(directory)) {
+            assertEquals(List.of(path), entries.toList());
+        }
 
         storage.deleteAfterCommit(List.of(id));
         assertFalse(Files.exists(path));
+    }
+
+    @Test
+    void duplicatePutPreservesOriginalFileAndRemovesTemporaryFile() throws Exception {
+        var storage = new LocalBinaryContentStorage(directory);
+        var id = UUID.randomUUID();
+        byte[] original = {1, 2, 3};
+        storage.put(id, original);
+
+        assertThrows(IllegalStateException.class, () -> storage.put(id, new byte[]{4}));
+        Path path = directory.resolve(id.toString());
+        assertArrayEquals(original, Files.readAllBytes(path));
+        try (var entries = Files.list(directory)) {
+            assertEquals(List.of(path), entries.toList());
+        }
+    }
+
+    @Test
+    void failedWriteRemovesTemporaryFileAndAllowsRetry() throws Exception {
+        var storage = new LocalBinaryContentStorage(directory);
+        var id = UUID.randomUUID();
+
+        assertThrows(IllegalStateException.class, () -> storage.put(id, null));
+        try (var entries = Files.list(directory)) {
+            assertEquals(List.of(), entries.toList());
+        }
+
+        byte[] bytes = {1, 2, 3};
+        assertEquals(id, storage.put(id, bytes));
+        assertArrayEquals(bytes, Files.readAllBytes(directory.resolve(id.toString())));
     }
 
     @Test

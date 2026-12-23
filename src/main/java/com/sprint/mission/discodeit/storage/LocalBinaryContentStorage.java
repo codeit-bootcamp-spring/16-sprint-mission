@@ -19,9 +19,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -49,13 +52,23 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     @Override
     public UUID put(UUID id, byte[] data) {
         Path file = resolvePath(id);
+        Path stagingFile = file.resolveSibling(id + ".part");
         try {
-            Files.createFile(file);
+            // Reserve this ID before publishing without exposing a partial final file.
+            Files.createFile(stagingFile);
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 파일을 만들 수 없습니다: " + id, exception);
         }
 
+        boolean published = false;
         try {
+            if (!Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
+                throw new FileAlreadyExistsException(file.toString());
+            }
+            Files.write(stagingFile, data);
+            Files.move(stagingFile, file, StandardCopyOption.ATOMIC_MOVE);
+            published = true;
+
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override
@@ -66,11 +79,16 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                     }
                 });
             }
-            Files.write(file, data);
             return id;
         } catch (IOException | RuntimeException exception) {
-            delete(file);
+            if (published) {
+                delete(file);
+            }
             throw new IllegalStateException("바이너리 파일을 저장할 수 없습니다: " + id, exception);
+        } finally {
+            if (!published) {
+                delete(stagingFile);
+            }
         }
     }
 
