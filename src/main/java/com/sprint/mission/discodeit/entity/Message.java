@@ -9,7 +9,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.Transient;
 import lombok.Getter;
 
 import java.util.ArrayList;
@@ -24,9 +23,6 @@ public class Message extends BaseUpdatableEntity {
 
     @Column(columnDefinition = "text")
     private String content;
-
-    @Transient
-    private boolean deletionPending;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id")
@@ -73,14 +69,6 @@ public class Message extends BaseUpdatableEntity {
 
     public List<UUID> getAttachmentIds() {
         return attachments.stream().map(BinaryContent::getId).toList();
-    }
-
-    public void markDeletionPending() {
-        deletionPending = true;
-    }
-
-    public void cancelDeletionPending() {
-        deletionPending = false;
     }
 
     public void update(String content) {

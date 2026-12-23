@@ -77,9 +77,9 @@ class MessageMultipartBindingTest {
 
     @Test
     void responseContainsNestedDtosAndLegacyIdsWithoutFileBytes() throws Exception {
-        var profile = new BinaryContentDto(UUID.randomUUID(), "avatar.png", 3L, "image/png", null);
+        var profile = new BinaryContentDto(UUID.randomUUID(), "avatar.png", 3L, "image/png");
         var author = new UserDto(authorId, "test", "test@example.com", profile, true, Instant.now(), Instant.now());
-        var attachment = new BinaryContentDto(UUID.randomUUID(), "note.txt", 2L, "text/plain", null);
+        var attachment = new BinaryContentDto(UUID.randomUUID(), "note.txt", 2L, "text/plain");
         when(service.create(any())).thenReturn(new MessageDto(messageId, Instant.now(), Instant.now(),
                 "hello", channelId, author, List.of(attachment)));
 

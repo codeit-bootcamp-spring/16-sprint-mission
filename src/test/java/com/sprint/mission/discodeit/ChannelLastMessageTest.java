@@ -71,7 +71,7 @@ class ChannelLastMessageTest {
         assertEquals(user.id(), stored.get(0).author().id());
         assertEquals(user.profileId(), stored.get(0).author().profile().id());
         assertEquals("note.txt", stored.get(1).attachments().get(0).fileName());
-        assertNull(stored.get(1).attachments().get(0).bytes());
+        assertEquals("text/plain", stored.get(1).attachments().get(0).contentType());
         assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(latest.participantUserIds()));
         assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
         try (var stream = ((org.springframework.core.io.Resource) binaries.download(attachmentId).getBody()).getInputStream()) {
