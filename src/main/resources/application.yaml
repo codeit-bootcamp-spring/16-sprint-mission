@@ -10,7 +10,7 @@ spring:
   jpa:
     open-in-view: false                          # 지연 로딩은 서비스 트랜잭션 안에서 처리
     hibernate:
-      ddl-auto: none                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
+      ddl-auto: validate  # 시작할 때 엔티티 매핑과 DB 스키마가 일치하는지 검증                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
     properties:
       hibernate:
         format_sql: true                         # SQL을 여러 줄로 정렬해서 출력
