@@ -20,13 +20,11 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import com.sprint.mission.discodeit.entity.type.ChannelType;
 
 import org.springframework.data.domain.PageRequest;
@@ -60,13 +58,12 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
     private final ReadStatusRepository readStatusRepository;
-    private final BinaryContentRepository binaryContentRepository;
 
     // 메시지 정보의 DTO 변환을 담당하는 Mapper
     private final MessageMapper messageMapper;
 
-    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
-    private final BinaryContentStorage binaryContentStorage;
+    // 파일 검증과 저장은 모든 업로드 경로에서 같은 규칙을 사용한다.
+    private final BinaryContentWriter writer;
 
     // 메시지 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -150,30 +147,7 @@ public class BasicMessageService implements MessageService {
     private BinaryContent createBinaryContent(MultipartFile file) {
 
         try {
-            // 1. 첨부파일의 실제 바이너리 데이터를 읽는다.
-            byte[] bytes = file.getBytes();
-
-            // 2. 파일의 메타 정보만 가진 BinaryContent 엔티티를 생성한다.
-            BinaryContent binaryContent = new BinaryContent(
-                    file.getOriginalFilename(),
-                    file.getContentType(),
-                    file.getSize()
-            );
-
-            // 3. 첨부파일의 메타 정보를 데이터베이스에 저장한다.
-            BinaryContent savedBinaryContent =
-                    binaryContentRepository.save(binaryContent);
-
-            // 4. 저장된 BinaryContent의 ID를 키로 사용하여
-            // 실제 바이너리 데이터를 별도의 저장소에 저장한다.
-            binaryContentStorage.put(
-                    savedBinaryContent.getId(),
-                    bytes
-            );
-
-            // 5. 저장된 BinaryContent 엔티티를 반환한다.
-            return savedBinaryContent;
-
+            return writer.save(file);
         } catch (IOException ioException) {
             // 요청 파일 읽기 실패와 저장소 쓰기 실패를 구분하고 원인 예외를 보존한다.
             throw new AttachmentReadFailedException(ioException);

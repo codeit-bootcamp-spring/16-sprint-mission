@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MessageApiIntegrationTest {
 
     @Autowired
+    private BinaryContentRepository files;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -60,6 +64,44 @@ class MessageApiIntegrationTest {
     void setUp() {
         author = userRepository.saveAndFlush(new User("mina", "mina@example.org", "hash", null));
         channel = channelRepository.saveAndFlush(new Channel("general", "일반 채널"));
+    }
+
+    /** 본문이 유효해도 첨부파일의 필수 정보가 빠지면 요청을 거절합니다. */
+    @Test
+    @DisplayName("첨부파일의 MIME 타입이 없으면 메시지와 파일을 저장하지 않는다")
+    void createMessage_rejectsMissingAttachmentType() throws Exception {
+        // Given - 파일명과 내용은 있지만 MIME 타입은 없다.
+        MockMultipartFile attachment = new MockMultipartFile("attachments", "a.png", null, new byte[]{1});
+
+        // When & Then - 실제 파일 DTO 검증 결과를 필드별 오류 응답으로 확인한다.
+        mockMvc.perform(multipart("/api/messages").file(attachment)
+                        .file(jsonPart("messageCreateRequest", """
+                                {"channelId":"%s","authorId":"%s","content":"안녕"}
+                                """.formatted(channel.getId(), author.getId()))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.details.contentType").value("파일 타입은 필수입니다."));
+
+        assertThat(messageRepository.count()).isZero();
+        assertThat(files.count()).isZero();
+    }
+
+    /** 정상 첨부파일은 본문 없이도 메시지에 연결할 수 있습니다. */
+    @Test
+    @DisplayName("유효한 첨부파일을 보내면 파일 메타데이터가 응답에 포함된다")
+    void createMessage_acceptsValidAttachment() throws Exception {
+        // Given - 유효한 파일 이름, MIME 타입과 데이터를 준비한다.
+        MockMultipartFile attachment = new MockMultipartFile("attachments", "a.txt", "text/plain", new byte[]{65});
+
+        // When & Then - 검증에 성공한 파일이 메시지와 함께 저장된다.
+        mockMvc.perform(multipart("/api/messages").file(attachment)
+                        .file(jsonPart("messageCreateRequest", """
+                                {"channelId":"%s","authorId":"%s"}
+                                """.formatted(channel.getId(), author.getId()))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.attachments[0].fileName").value("a.txt"));
+
+        assertThat(files.count()).isEqualTo(1);
     }
 
     @Test

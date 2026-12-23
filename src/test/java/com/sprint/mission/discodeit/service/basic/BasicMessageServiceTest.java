@@ -12,12 +12,10 @@ import com.sprint.mission.discodeit.exception.message.InvalidCursorPageException
 import com.sprint.mission.discodeit.exception.message.MessageAccessDeniedException;
 import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -54,8 +52,7 @@ class BasicMessageServiceTest {
     @Mock UserRepository users;
     @Mock ChannelRepository channels;
     @Mock ReadStatusRepository statuses;
-    @Mock BinaryContentRepository files;
-    @Mock BinaryContentStorage storage;
+    @Mock BinaryContentWriter writer;
     @Mock MessageMapper mapper;
     @InjectMocks BasicMessageService service;
 
@@ -125,7 +122,7 @@ class BasicMessageServiceTest {
                 // Then — 접근 거부 예외가 발생하고 메시지와 파일 저장은 실행되지 않아야 한다.
                 .isInstanceOf(MessageAccessDeniedException.class);
         then(messages).should(never()).save(any());
-        then(storage).shouldHaveNoInteractions();
+        then(writer).shouldHaveNoInteractions();
     }
 
     /**

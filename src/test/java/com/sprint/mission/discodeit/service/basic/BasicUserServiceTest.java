@@ -11,7 +11,6 @@ import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +39,7 @@ class BasicUserServiceTest {
     // @Mock은 의존성을 대신하고 @InjectMocks는 이 객체들을 실제 서비스에 주입한다.
     @Mock UserRepository users;
     @Mock BinaryContentRepository files;
-    @Mock BinaryContentStorage storage;
+    @Mock BinaryContentWriter writer;
     @Mock UserMapper mapper;
     @Mock PasswordEncoder encoder;
     @InjectMocks BasicUserService service;

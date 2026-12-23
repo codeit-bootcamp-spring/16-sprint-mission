@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.integration;
 
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 
 import org.junit.jupiter.api.DisplayName;
@@ -36,10 +37,51 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserApiIntegrationTest {
 
     @Autowired
+    private BinaryContentRepository files;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private UserRepository userRepository;
+
+    /** DTO를 직접 받지 않는 프로필 업로드 경로에서도 파일 이름을 검증합니다. */
+    @Test
+    @DisplayName("가입 시 프로필 파일명이 공백이면 사용자와 파일을 저장하지 않는다")
+    void createUser_rejectsBlankProfileName() throws Exception {
+        // Given - 파일 데이터는 존재하지만 이름은 공백이다.
+        MockMultipartFile profile = new MockMultipartFile("profile", " ", "image/png", new byte[]{1});
+
+        // When & Then - 파일 검증에 실패한 필드와 저장 여부를 확인한다.
+        mockMvc.perform(multipart("/api/users").file(profile)
+                        .file(jsonPart("userCreateRequest", """
+                                {"username":"mina","email":"mina@example.org","password":"secret"}
+                                """)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.details.fileName").value("파일 이름은 필수입니다."));
+
+        assertThat(userRepository.count()).isZero();
+        assertThat(files.count()).isZero();
+    }
+
+    /** 프로필 교체에도 등록과 동일한 파일 제약이 적용됩니다. */
+    @Test
+    @DisplayName("프로필 교체 시 파일명이 255자를 초과하면 저장하지 않는다")
+    void updateUser_rejectsLongProfileName() throws Exception {
+        // Given - 파일 이름이 DB 컬럼 길이를 초과한다.
+        User user = saveUser("mina", "mina@example.org");
+        MockMultipartFile profile = new MockMultipartFile(
+                "profile", "a".repeat(256), "image/png", new byte[]{1});
+
+        // When & Then - DB 오류가 발생하기 전에 상세 검증 오류를 반환한다.
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/users/{userId}", user.getId())
+                        .file(profile).file(jsonPart("userUpdateRequest", "{}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.fileName").value("파일 이름은 255자 이하여야 합니다."));
+
+        assertThat(files.count()).isZero();
+    }
 
     @Test
     @DisplayName("사용자를 생성하면 DB에 저장되고 201과 사용자 JSON을 반환한다")

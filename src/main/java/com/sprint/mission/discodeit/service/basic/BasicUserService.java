@@ -14,7 +14,6 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.dto.request.users.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.request.users.UserUpdateRequest;
 import com.sprint.mission.discodeit.service.UserService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -43,8 +42,8 @@ public class BasicUserService implements UserService {
     // 사용자 정보의 DTO 변환을 담당하는 Mapper
     private final UserMapper userMapper;
 
-    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
-    private final BinaryContentStorage binaryContentStorage;
+    // 파일 검증과 저장은 모든 업로드 경로에서 같은 규칙을 사용한다.
+    private final BinaryContentWriter writer;
 
     // 사용자 및 프로필 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
@@ -97,29 +96,7 @@ public class BasicUserService implements UserService {
     private BinaryContent createBinaryContent(MultipartFile file) {
 
         try {
-            // 1. 프로필 이미지의 실제 바이너리 데이터를 읽는다.
-            byte[] bytes = file.getBytes();
-
-            // 2. 파일의 메타 정보만 가진 BinaryContent 엔티티를 생성한다.
-            BinaryContent binaryContent = new BinaryContent(
-                    file.getOriginalFilename(),
-                    file.getContentType(),
-                    file.getSize()
-            );
-
-            // 3. 프로필 이미지의 메타 정보를 데이터베이스에 저장한다.
-            BinaryContent savedBinaryContent =
-                    binaryContentRepository.save(binaryContent);
-
-            // 4. 메타 정보의 ID를 저장 키로 사용해 파일 데이터를 저장한다.
-            binaryContentStorage.put(
-                    savedBinaryContent.getId(),
-                    bytes
-            );
-
-            // 5. 저장된 BinaryContent 엔티티를 반환한다.
-            return savedBinaryContent;
-
+            return writer.save(file);
         } catch (IOException ioException) {
             // 업로드 요청에서 파일을 읽지 못한 경우다. 저장소 쓰기 실패는 FileSaveFailedException으로 전파된다.
             throw new ProfileReadFailedException(ioException);

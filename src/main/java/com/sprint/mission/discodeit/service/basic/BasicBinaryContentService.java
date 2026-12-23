@@ -8,7 +8,6 @@ import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.dto.request.binary.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.service.BinaryContentService;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,34 +31,15 @@ public class BasicBinaryContentService implements BinaryContentService {
     // 바이너리 콘텐츠의 DTO 변환을 담당하는 Mapper
     private final BinaryContentMapper binaryContentMapper;
 
-    // 실제 바이너리 데이터의 저장 및 로드를 담당하는 Storage
-    private final BinaryContentStorage binaryContentStorage;
+    // 파일 검증과 저장은 모든 업로드 경로에서 같은 규칙을 사용한다.
+    private final BinaryContentWriter writer;
 
     // 바이너리 콘텐츠 생성 작업을 하나의 트랜잭션으로 관리한다.
     @Transactional
     @Override
     public BinaryContentDto create(BinaryContentCreateRequest request) {
 
-        // 1. 요청 정보를 기반으로 바이너리 콘텐츠 엔티티를 생성한다.
-        BinaryContent binaryContent = new BinaryContent(
-                request.fileName(),
-                request.contentType(),
-                request.size()
-        );
-
-        // 2. 생성한 바이너리 콘텐츠의 메타 정보를 데이터베이스에 저장한다.
-        BinaryContent savedBinaryContent =
-                binaryContentRepository.save(binaryContent);
-
-        // 3. 메타데이터의 ID를 파일 저장 키로 사용한다.
-        // 파일 시스템은 DB 롤백의 영향을 받지 않으므로 로컬 저장소가 롤백 시 새 파일을 정리한다.
-        binaryContentStorage.put(
-                savedBinaryContent.getId(),
-                request.bytes()
-        );
-
-        // 4. Mapper를 통해 저장된 메타 정보를 DTO로 변환하여 반환한다.
-        return binaryContentMapper.toDto(savedBinaryContent);
+        return binaryContentMapper.toDto(writer.save(request));
     }
 
     // 단건 조회와 다운로드에서 공통으로 사용하는 파일 메타데이터를 조회한다.
