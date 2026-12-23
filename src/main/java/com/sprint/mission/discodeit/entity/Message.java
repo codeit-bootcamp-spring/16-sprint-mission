@@ -40,7 +40,7 @@ public class Message extends BaseUpdatableEntity {
     @JoinTable(
             name = "message_attachments",
             joinColumns = @JoinColumn(name = "message_id", nullable = false),
-            inverseJoinColumns = @JoinColumn(name = "attachment_id", nullable = false)
+            inverseJoinColumns = @JoinColumn(name = "attachment_id", nullable = false, unique = true)
     )
     private List<BinaryContent> attachments = new ArrayList<>();
 
