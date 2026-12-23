@@ -102,8 +102,8 @@ public class UserController implements UserApi {
     ) {
         log.debug("사용자 상태 수정 요청 - userId={}", userId);
 
-        UserStatusDto userStatusDto
-                = userStatusService.updateUserStatusByUserId(userId, request);
+        UserStatusDto userStatusDto =
+                userStatusService.updateUserStatusByUserId(userId, request);
 
         log.debug("사용자 상태 수정 응답 - userId={}", userId);
 

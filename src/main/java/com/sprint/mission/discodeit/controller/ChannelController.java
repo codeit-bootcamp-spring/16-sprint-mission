@@ -61,8 +61,8 @@ public class ChannelController implements ChannelApi {
     ) {
         log.debug("접근 가능 채널 목록 조회 요청 - userId={}", userId);
 
-        List<ChannelDto> channelDtos
-                = channelService.findAccessibleChannelsByUserId(userId);
+        List<ChannelDto> channelDtos =
+                channelService.findAccessibleChannelsByUserId(userId);
 
         log.debug("접근 가능 채널 목록 조회 응답 - channelId={}, count={}",
                 channelDtos.stream().map(ChannelDto::id).toList(),
@@ -79,7 +79,8 @@ public class ChannelController implements ChannelApi {
     ) {
         log.debug("채널 수정 요청 - channelId={}", channelId);
 
-        ChannelDto channelDto = channelService.updateChannel(channelId, request);
+        ChannelDto channelDto =
+                channelService.updateChannel(channelId, request);
 
         log.debug("채널 수정 응답 - channelId={}", channelDto.id());
 

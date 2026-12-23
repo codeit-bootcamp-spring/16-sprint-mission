@@ -41,7 +41,8 @@ public class MessageController implements MessageApi {
         log.debug("메시지 생성 요청 - attachmentCount={}",
                 attachments == null ? 0 : attachments.size());
 
-        MessageDto messageDto = messageService.createMessage(request, attachments);
+        MessageDto messageDto =
+                messageService.createMessage(request, attachments);
 
         log.debug("메시지 생성 응답 - messageId={}", messageDto.id());
 
@@ -62,8 +63,8 @@ public class MessageController implements MessageApi {
         log.debug("채널 메시지 목록 조회 요청 - channelId={}, cursor={}, size={}",
                 channelId, cursor, pageable.getPageSize());
 
-        PageResponse<MessageDto> messageDtoPageResponse
-                = messageService.findAllMessagesByChannelId(channelId, cursor, pageable);
+        PageResponse<MessageDto> messageDtoPageResponse =
+                messageService.findAllMessagesByChannelId(channelId, cursor, pageable);
 
         log.debug("채널 메시지 목록 조회 응답 - channelId={}, count={}, hasNext={}",
                 channelId,
@@ -81,7 +82,8 @@ public class MessageController implements MessageApi {
     ) {
         log.debug("메시지 수정 요청 - messageId={}", messageId);
 
-        MessageDto messageDto = messageService.updateMessage(messageId, request);
+        MessageDto messageDto =
+                messageService.updateMessage(messageId, request);
 
         log.debug("메시지 수정 응답 - messageId={}", messageDto.id());
 

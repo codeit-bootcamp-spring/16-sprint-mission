@@ -34,8 +34,8 @@ public class BinaryContentController implements BinaryContentApi {
     ) {
         log.debug("파일 정보 조회 요청 - binaryContentId={}", binaryContentId);
 
-        BinaryContentDto binaryContentDto
-                = binaryContentService.find(binaryContentId);
+        BinaryContentDto binaryContentDto =
+                binaryContentService.find(binaryContentId);
 
         log.debug("파일 정보 조회 응답 - binaryContentId={}", binaryContentDto.id());
 
@@ -49,8 +49,8 @@ public class BinaryContentController implements BinaryContentApi {
     ) {
         log.debug("파일 목록 조회 요청 - binaryContentIds={}", binaryContentIds);
 
-        List<BinaryContentDto> binaryContentDtos
-                = binaryContentService.findAllById(binaryContentIds);
+        List<BinaryContentDto> binaryContentDtos =
+                binaryContentService.findAllById(binaryContentIds);
 
         log.debug("파일 목록 조회 응답 - binaryContentIds={}, count={}",
                 binaryContentDtos.stream().map(BinaryContentDto::id).toList(),
@@ -69,7 +69,8 @@ public class BinaryContentController implements BinaryContentApi {
         BinaryContentDto binaryContentDto =
                 binaryContentService.find(binaryContentId);
 
-        ResponseEntity<?> response = binaryContentStorage.download(binaryContentDto);
+        ResponseEntity<?> response =
+                binaryContentStorage.download(binaryContentDto);
 
         log.debug("파일 다운로드 응답 - binaryContentId={}, status={}",
                 binaryContentDto.id(), response.getStatusCode());
