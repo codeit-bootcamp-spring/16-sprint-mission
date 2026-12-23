@@ -9,6 +9,7 @@ import jakarta.persistence.PersistenceContext;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -126,6 +127,53 @@ class ChannelLastMessageTest {
         assertEquals(Set.copyOf(expectedIds), privateIds);
         assertTrue(count > 0);
         return count;
+    }
+
+    @Test
+    void cursorQueryCountStaysConstantForOneAndFiveMessages(TestReporter reporter) {
+        UUID channelId = channels.createPublic(new PublicChannelCreateRequest("cursor queries", "test")).id();
+        createMessageWithDistinctAuthorAndFiles(channelId);
+        var cursor = new MessageCursor(Instant.now().plusSeconds(60), UUID.randomUUID());
+        Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        boolean originallyEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long oneMessageQueries = countCursorQueries(channelId, cursor, 1, statistics);
+
+            for (int i = 0; i < 4; i++) {
+                createMessageWithDistinctAuthorAndFiles(channelId);
+            }
+            long fiveMessageQueries = countCursorQueries(channelId, cursor, 5, statistics);
+
+            reporter.publishEntry("cursor SQL counts",
+                    "1 message: %d, 5 messages: %d".formatted(oneMessageQueries, fiveMessageQueries));
+            assertEquals(oneMessageQueries, fiveMessageQueries);
+        } finally {
+            statistics.setStatisticsEnabled(originallyEnabled);
+        }
+    }
+
+    private void createMessageWithDistinctAuthorAndFiles(UUID channelId) {
+        String username = "cursor-" + UUID.randomUUID();
+        var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1});
+        var user = users.create(new UserCreateRequest(username, username + "@example.com", "password", profile));
+        var attachment = new BinaryContentCreateRequest("note.txt", "text/plain", new byte[]{2});
+        messages.create(new MessageCreateRequest("message", channelId, user.id(), List.of(attachment)));
+    }
+
+    private long countCursorQueries(UUID channelId, MessageCursor cursor, int expectedCount, Statistics statistics) {
+        entityManager.flush();
+        entityManager.clear();
+        long before = statistics.getPrepareStatementCount();
+        var content = messages.findAllByChannelId(channelId, cursor, 50).content();
+        long queryCount = statistics.getPrepareStatementCount() - before;
+
+        assertEquals(expectedCount, content.size());
+        assertEquals(expectedCount, content.stream().map(message -> message.author().id()).distinct().count());
+        assertEquals(expectedCount, content.stream().map(message -> message.author().profile().id()).distinct().count());
+        assertEquals(expectedCount, content.stream().map(message -> message.attachments().get(0).id()).distinct().count());
+        assertTrue(queryCount > 0);
+        return queryCount;
     }
 
     @Test
