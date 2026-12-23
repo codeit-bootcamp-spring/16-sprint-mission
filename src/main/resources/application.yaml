@@ -2,10 +2,11 @@ spring:
   application:
     name: discodeit
 
-  datasource:
-    url: jdbc:postgresql://localhost:5432/discodeit # DataGrip의 호스트·포트·DB 이름과 맞추기
-    username: discodeit_user                     # DataGrip에서 접속에 쓰는 DB 계정
-    password: discodeit1234                     # 실행 환경 변수에서 DB 비밀번호 읽기
+  profiles:
+    default: dev
+    group:
+      local:
+        - dev
 
   jpa:
     open-in-view: false                          # 지연 로딩은 서비스 트랜잭션 안에서 처리
