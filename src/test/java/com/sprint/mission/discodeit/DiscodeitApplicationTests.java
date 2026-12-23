@@ -11,17 +11,24 @@ import com.sprint.mission.discodeit.dto.UserUpdateRequest;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
+import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.UserStatusDto;
+import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.UserStatusAlreadyExistsException;
 import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.service.UserStatusService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -30,6 +37,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -70,6 +78,9 @@ class DiscodeitApplicationTests {
 
 	@Autowired
 	private ChannelService channels;
+
+	@Autowired
+	private UserStatusService userStatuses;
 
 	@Autowired
 	private ChannelRepository channelRepository;
@@ -274,6 +285,74 @@ class DiscodeitApplicationTests {
 		entityManager.clear();
 		assertNull(entityManager.find(Message.class, message.getId()));
 		assertNotNull(entityManager.find(BinaryContent.class, attachment.getId()));
+	}
+
+	@Test
+	@Transactional
+	void userStatusCreateAndReadReturnDtos() {
+		String username = "status-dto-" + UUID.randomUUID();
+		User user = new User(username, username + "@example.com", "test-password");
+		entityManager.persist(user);
+		entityManager.flush();
+
+		Instant lastActiveAt = Instant.parse("2025-01-03T00:00:00Z");
+		UserStatusDto created = userStatuses.create(new UserStatusCreateRequest(user.getId(), lastActiveAt));
+		entityManager.clear();
+
+		assertEquals(user.getId(), created.userId());
+		assertEquals(lastActiveAt, created.lastActiveAt());
+		assertNotNull(created.createdAt());
+		assertFalse(created.online());
+
+		UserStatusDto found = userStatuses.findById(created.id());
+		assertEquals(created.userId(), found.userId());
+		assertEquals(created.lastActiveAt(), found.lastActiveAt());
+		assertEquals(found, userStatuses.findAll().stream()
+				.filter(item -> created.id().equals(item.id()))
+				.findFirst().orElseThrow());
+	}
+
+	@Test
+	@Transactional
+	void userStatusServiceDistinguishesInvalidMissingAndDuplicateRequests() {
+		String username = "status-errors-" + UUID.randomUUID();
+		var user = users.create(new UserCreateRequest(username, username + "@example.com", "test-password", null));
+		UUID missingId = UUID.randomUUID();
+		Instant lastActiveAt = Instant.parse("2025-01-03T00:00:00Z");
+
+		assertThrows(IllegalArgumentException.class,
+				() -> userStatuses.create(new UserStatusCreateRequest(user.id(), null)));
+		assertThrows(ResourceNotFoundException.class,
+				() -> userStatuses.create(new UserStatusCreateRequest(missingId, lastActiveAt)));
+		assertThrows(ResourceNotFoundException.class, () -> userStatuses.findById(missingId));
+		assertThrows(ResourceNotFoundException.class,
+				() -> userStatuses.update(new UserStatusUpdateRequest(missingId, lastActiveAt)));
+		assertThrows(ResourceNotFoundException.class, () -> userStatuses.delete(missingId));
+
+		var duplicate = assertThrows(UserStatusAlreadyExistsException.class,
+				() -> userStatuses.create(new UserStatusCreateRequest(user.id(), lastActiveAt)));
+		var response = new GlobalExceptionHandler().handleUserStatusAlreadyExists(duplicate);
+		assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+		assertEquals("USER_STATUS_ALREADY_EXISTS", response.getBody().code());
+		assertEquals(duplicate.getMessage(), response.getBody().message());
+		assertEquals(response.getBody().traceId(), response.getHeaders().getFirst("X-Trace-Id"));
+	}
+
+	@Test
+	void userStatusPatchReturnsBadRequestOrNotFound() throws Exception {
+		var mvc = standaloneSetup(userController)
+				.setControllerAdvice(new GlobalExceptionHandler()).build();
+		UUID missingUserId = UUID.randomUUID();
+		mvc.perform(patch("/api/users/{id}/userStatus", missingUserId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+		mvc.perform(patch("/api/users/{id}/userStatus", missingUserId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"newLastActiveAt\":\"2025-01-03T00:00:00Z\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
 	}
 
 	@Test

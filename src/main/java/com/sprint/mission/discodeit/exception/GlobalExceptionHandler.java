@@ -35,6 +35,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), exception);
     }
 
+    @ExceptionHandler(UserStatusAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleUserStatusAlreadyExists(UserStatusAlreadyExistsException exception) {
+        return error(HttpStatus.CONFLICT, "USER_STATUS_ALREADY_EXISTS", exception.getMessage(), exception);
+    }
+
     @ExceptionHandler(PrivateChannelMinimumParticipantsException.class)
     public ResponseEntity<ErrorResponse> handlePrivateChannelMinimumParticipants(
             PrivateChannelMinimumParticipantsException exception) {
