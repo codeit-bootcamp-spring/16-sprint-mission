@@ -25,11 +25,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicMessageService implements MessageService {
@@ -49,6 +51,7 @@ public class BasicMessageService implements MessageService {
       List<BinaryContentCreateRequest> binaryContentCreateRequests) {
     UUID channelId = messageCreateRequest.channelId();
     UUID authorId = messageCreateRequest.authorId();
+    log.debug("메시지 생성 시작: channelId={}, authorId={}", channelId, authorId);
 
     Channel channel = channelRepository.findById(channelId)
         .orElseThrow(() -> new ChannelNotFoundException(channelId));
@@ -78,6 +81,7 @@ public class BasicMessageService implements MessageService {
     );
 
     messageRepository.save(message);
+    log.info("메시지 생성 완료: messageId={}, 첨부파일 수={}", message.getId(), attachments.size());
     return messageMapper.toDto(message);
   }
 
@@ -111,19 +115,23 @@ public class BasicMessageService implements MessageService {
   @Override
   public MessageDto update(UUID messageId, MessageUpdateRequest request) {
     String newContent = request.newContent();
+    log.debug("메시지 수정 시작: messageId={}", messageId);
     Message message = messageRepository.findById(messageId)
         .orElseThrow(() -> new MessageNotFoundException(messageId));
     message.update(newContent);
+    log.info("메시지 수정 완료: messageId={}", messageId);
     return messageMapper.toDto(message);
   }
 
   @Transactional
   @Override
   public void delete(UUID messageId) {
+    log.debug("메시지 삭제 시작: messageId={}", messageId);
     if (!messageRepository.existsById(messageId)) {
       throw new MessageNotFoundException(messageId);
     }
 
     messageRepository.deleteById(messageId);
+    log.info("메시지 삭제 완료: messageId={}", messageId);
   }
 }
