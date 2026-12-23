@@ -9,6 +9,6 @@ import java.util.UUID;
 public record PrivateChannelCreateRequest(
 
         @NotEmpty(message = "참여자 ID가 필요합니다.")
-        List<@NotNull UUID> participantIds
+        List<@NotNull(message = "참여자 ID는 null일 수 없습니다.") UUID> participantIds
 ) {
 }
