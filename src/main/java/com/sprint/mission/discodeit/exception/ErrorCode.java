@@ -24,6 +24,11 @@ public enum ErrorCode {
   // ReadStatus
   READ_STATUS_NOT_FOUND("읽음 상태를 찾을 수 없습니다."),
 
+  // BinaryContent
+  BINARY_CONTENT_NOT_FOUND("파일을 찾을 수 없습니다."),
+  DUPLICATE_BINARY_CONTENT("이미 존재하는 파일입니다."),
+  BINARY_CONTENT_PROCESSING_FAILED("파일 처리 중 오류가 발생했습니다."),
+
   // 공통
   INVALID_REQUEST("잘못된 요청입니다."),
   INTERNAL_SERVER_ERROR("서버 내부 오류가 발생했습니다.");
