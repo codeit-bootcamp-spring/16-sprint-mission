@@ -1,5 +1,11 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.binarycontent.AttachmentReadFailedException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.message.DeleteMessageNotFoundException;
+import com.sprint.mission.discodeit.exception.message.MessageAccessDeniedException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.ReferencedUserNotFoundException;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.request.message.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.message.MessageUpdateRequest;
@@ -8,9 +14,6 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.FileProcessingException;
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -71,14 +74,14 @@ public class BasicMessageService implements MessageService {
         User author = userRepository.findById(request.authorId())
                 .orElseThrow(() -> {
                     log.debug("메시지 생성 거절: 찾을 수 없는 작성자, authorId={}", request.authorId());
-                    return new ResourceNotFoundException("사용자를 찾을 수 없습니다.");
+                    return new ReferencedUserNotFoundException(request.authorId());
                 });
 
         // 2. 메시지가 작성될 채널이 존재하는지 확인한다.
         Channel channel = channelRepository.findById(request.channelId())
                 .orElseThrow(() -> {
                     log.debug("메시지 생성 거절: 찾을 수 없는 채널, channelId={}", request.channelId());
-                    return new ResourceNotFoundException("채널을 찾을 수 없습니다.");
+                    return new ChannelNotFoundException(request.channelId());
                 });
 
         // 3. PRIVATE 채널은 참여자만 메시지를 보낼 수 있도록 제한한다.
@@ -88,8 +91,7 @@ public class BasicMessageService implements MessageService {
 
             log.warn("메시지 생성 거절: 비공개 채널 미참여, channelId={}, authorId={}",
                     channel.getId(), author.getId());
-            throw new ForbiddenOperationException(
-                    "비공개 채널 참여자만 메시지를 보낼 수 있습니다.");
+            throw new MessageAccessDeniedException(request.channelId());
         }
 
         // 4. 첨부파일의 BinaryContent 엔티티 목록을 생성한다.
@@ -172,10 +174,7 @@ public class BasicMessageService implements MessageService {
             return savedBinaryContent;
 
         } catch (IOException ioException) {
-            throw new FileProcessingException(
-                    "첨부파일을 읽을 수 없습니다.",
-                    ioException
-            );
+            throw new AttachmentReadFailedException(ioException);
         }
     }
 
@@ -187,8 +186,7 @@ public class BasicMessageService implements MessageService {
         // ID에 해당하는 메시지를 조회한다.
         Message message = messageRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "메시지를 찾을 수 없습니다."));
+                        new MessageNotFoundException(id));
 
         // 조회한 메시지를 Mapper를 통해 DTO로 변환하여 반환한다.
         return messageMapper.toDto(message);
@@ -216,8 +214,7 @@ public class BasicMessageService implements MessageService {
 
         // 1. 조회 대상 채널이 존재하는지 확인한다.
         if (!channelRepository.existsById(channelId)) {
-            throw new ResourceNotFoundException(
-                    "채널을 찾을 수 없습니다.");
+            throw new ChannelNotFoundException(channelId);
         }
 
         // 2. 페이징 정보가 존재하는지 확인한다.
@@ -343,7 +340,7 @@ public class BasicMessageService implements MessageService {
         Message targetMessage = messageRepository.findById(messageId)
                 .orElseThrow(() -> {
                     log.debug("메시지 수정 거절: 찾을 수 없는 메시지, messageId={}", messageId);
-                    return new ResourceNotFoundException("메시지를 찾을 수 없습니다.");
+                    return new MessageNotFoundException(messageId);
                 });
 
         // 2. 기존 메시지 내용과 동일하다면 기존 정보를 반환한다.
@@ -376,7 +373,7 @@ public class BasicMessageService implements MessageService {
         Message targetMessage = messageRepository.findById(id)
                 .orElseThrow(() -> {
                     log.debug("메시지 삭제 거절: 찾을 수 없는 메시지, messageId={}", id);
-                    return new ResourceNotFoundException("삭제할 메시지를 찾을 수 없습니다.");
+                    return new DeleteMessageNotFoundException(id);
                 });
 
         // 2. 조회한 메시지 엔티티를 삭제한다.

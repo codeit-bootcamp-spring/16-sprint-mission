@@ -1,8 +1,9 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoundException;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentsNotFoundException;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.dto.request.binary.BinaryContentCreateRequest;
@@ -90,9 +91,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         // 3. 요청한 UUID 중 조회되지 않은 콘텐츠가 있는지 확인한다.
         if (!foundIds.containsAll(ids)) {
-            throw new ResourceNotFoundException(
-                    "일부 바이너리 콘텐츠를 찾을 수 없습니다."
-            );
+            throw new BinaryContentsNotFoundException();
         }
 
         // 4. 조회한 엔티티 목록을 DTO 목록으로 변환하여 반환한다.
@@ -120,7 +119,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         return binaryContentRepository.findById(id)
                 .orElseThrow(() -> {
                     log.warn("등록된 파일 메타데이터 없음: binaryContentId={}", id);
-                    return new ResourceNotFoundException("바이너리 콘텐츠를 찾을 수 없습니다.");
+                    return new BinaryContentNotFoundException(id);
                 });
     }
 }

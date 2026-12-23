@@ -1,12 +1,15 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.DuplicateChannelException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelJoinException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.ReferencedUserNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -62,8 +65,7 @@ public class BasicChannelService implements ChannelService {
                 ChannelType.PUBLIC, request.name())) {
 
             log.debug("공개 채널 생성 거절: 채널 이름 중복");
-            throw new DuplicateResourceException(
-                    "중복된 채널 이름입니다.");
+            throw new DuplicateChannelException();
         }
 
         // 2. PUBLIC 채널 생성
@@ -105,7 +107,7 @@ public class BasicChannelService implements ChannelService {
                     .distinct()
                     .map(this::findUser)
                     .toList();
-        } catch (ResourceNotFoundException e) {
+        } catch (UserNotFoundException e) {
             log.debug("비공개 채널 생성 거절: 찾을 수 없는 참여자");
             throw e;
         }
@@ -174,8 +176,7 @@ public class BasicChannelService implements ChannelService {
 
         // 1. 엔티티를 조회하지 않고 사용자의 존재 여부만 확인한다.
         if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException(
-                    "사용자를 찾을 수 없습니다.");
+            throw new ReferencedUserNotFoundException(userId);
         }
 
         // 2. 모든 PUBLIC 채널을 조회한다.
@@ -277,7 +278,7 @@ public class BasicChannelService implements ChannelService {
         Channel targetChannel;
         try {
             targetChannel = findChannel(channelId);
-        } catch (ResourceNotFoundException e) {
+        } catch (ChannelNotFoundException e) {
             log.debug("채널 수정 거절: 찾을 수 없는 채널, channelId={}", channelId);
             throw e;
         }
@@ -285,8 +286,7 @@ public class BasicChannelService implements ChannelService {
         // 2. PRIVATE 채널 수정을 제한한다.
         if (targetChannel.getType() == ChannelType.PRIVATE) {
             log.debug("채널 수정 거절: 비공개 채널, channelId={}", channelId);
-            throw new IllegalArgumentException(
-                    "PRIVATE 채널은 수정할 수 없습니다.");
+            throw new PrivateChannelUpdateException(channelId);
         }
 
         // 3. 수정할 채널 이름과 설명을 결정한다.
@@ -305,8 +305,7 @@ public class BasicChannelService implements ChannelService {
                 channelId)) {
 
             log.debug("채널 수정 거절: 채널 이름 중복, channelId={}", channelId);
-            throw new DuplicateResourceException(
-                    "중복된 채널 이름입니다.");
+            throw new DuplicateChannelException();
         }
 
         // 5. 변경 사항이 없다면 기존 채널 정보를 반환한다.
@@ -351,7 +350,7 @@ public class BasicChannelService implements ChannelService {
         Channel channel;
         try {
             channel = findChannel(id);
-        } catch (ResourceNotFoundException e) {
+        } catch (ChannelNotFoundException e) {
             log.debug("채널 삭제 거절: 찾을 수 없는 채널, channelId={}", id);
             throw e;
         }
@@ -390,8 +389,7 @@ public class BasicChannelService implements ChannelService {
         if (channel.getType() == ChannelType.PRIVATE
                 && !alreadyMember) {
 
-            throw new ForbiddenOperationException(
-                    "PRIVATE 채널에 참여할 수 없습니다.");
+            throw new PrivateChannelJoinException(channelId);
         }
 
         // 4. 이미 참여 중인 사용자는 별도 처리하지 않는다.
@@ -442,15 +440,14 @@ public class BasicChannelService implements ChannelService {
 
         return userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "유저를 찾을 수 없습니다."));
+                        new UserNotFoundException(id));
     }
 
     // ID에 해당하는 Channel 객체를 조회한다.
     private Channel findChannel(UUID id) {
         return channelRepository.findById(id)
                 .orElseThrow(
-                        () -> new ResourceNotFoundException("채널을 찾을 수 없습니다."));
+                        () -> new ChannelNotFoundException(id));
     }
 
     // PRIVATE 채널의 참여자 정보를 조회하여 DTO 목록으로 변환한다.

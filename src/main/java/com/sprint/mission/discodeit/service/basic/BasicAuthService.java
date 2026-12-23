@@ -1,10 +1,10 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.auth.AuthenticationFailedException;
+import com.sprint.mission.discodeit.exception.auth.AuthenticationUserNotFoundException;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.request.auth.LoginRequest;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.AuthenticationFailedException;
-import com.sprint.mission.discodeit.exceptions.AuthenticationUserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.AuthService;
@@ -36,13 +36,10 @@ public class BasicAuthService implements AuthService {
         // 전달받은 username과 일치하는 유저를 조회한다.
         User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() ->
-                        new AuthenticationUserNotFoundException(
-                                "아이디 또는 비밀번호가 일치하지 않습니다."));
+                        new AuthenticationUserNotFoundException());
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new AuthenticationFailedException(
-                    "아이디 또는 비밀번호가 일치하지 않습니다."
-            );
+            throw new AuthenticationFailedException();
         }
 
         // 로그인에 성공한 유저 정보를 Mapper를 통해 DTO로 변환하여 반환한다.

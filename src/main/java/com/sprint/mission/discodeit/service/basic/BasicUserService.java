@@ -1,11 +1,13 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.binarycontent.ProfileReadFailedException;
+import com.sprint.mission.discodeit.exception.user.DuplicateEmailException;
+import com.sprint.mission.discodeit.exception.user.DuplicateUserException;
+import com.sprint.mission.discodeit.exception.user.DuplicateUsernameException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
-import com.sprint.mission.discodeit.exceptions.FileProcessingException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -52,13 +54,13 @@ public class BasicUserService implements UserService {
         // 1. 사용자 이름 중복 검사
         if (userRepository.existsByUsername(request.username())) {
             log.debug("사용자 생성 거절: 사용자 이름 중복");
-            throw new DuplicateResourceException("중복된 이름입니다.");
+            throw new DuplicateUserException();
         }
 
         // 2. 이메일 중복 검사
         if (userRepository.existsByEmail(request.email())) {
             log.debug("사용자 생성 거절: 이메일 중복");
-            throw new DuplicateResourceException("중복된 이메일입니다.");
+            throw new DuplicateEmailException();
         }
 
         // 3. 프로필 이미지가 전달된 경우
@@ -123,10 +125,7 @@ public class BasicUserService implements UserService {
             return savedBinaryContent;
 
         } catch (IOException ioException) {
-            throw new FileProcessingException(
-                    "프로필 파일을 읽을 수 없습니다.",
-                    ioException
-            );
+            throw new ProfileReadFailedException(ioException);
         }
     }
 
@@ -138,7 +137,7 @@ public class BasicUserService implements UserService {
         // 1. 사용자 조회
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("유저를 찾을 수 없습니다."));
+                        new UserNotFoundException(id));
 
         // 2. Mapper를 통해 사용자 및 연관 객체의 정보를 DTO로 변환한다.
         return userMapper.toDto(user);
@@ -168,7 +167,7 @@ public class BasicUserService implements UserService {
         User targetUser = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.debug("사용자 수정 거절: 찾을 수 없는 사용자");
-                    return new ResourceNotFoundException("유저를 찾을 수 없습니다.");
+                    return new UserNotFoundException(userId);
                 });
 
         // 전달되지 않은 항목은 기존 값을 유지한다.
@@ -181,13 +180,13 @@ public class BasicUserService implements UserService {
         // 2. 사용자 이름 중복 검사 (본인 제외)
         if (userRepository.existsByUsernameAndIdNot(username, userId)) {
             log.debug("사용자 수정 거절: 사용자 이름 중복");
-            throw new DuplicateResourceException("중복된 사용자 이름입니다.");
+            throw new DuplicateUsernameException();
         }
 
         // 3. 이메일 중복 검사 (본인 제외)
         if (userRepository.existsByEmailAndIdNot(email, userId)) {
             log.debug("사용자 수정 거절: 이메일 중복");
-            throw new DuplicateResourceException("중복된 이메일입니다.");
+            throw new DuplicateEmailException();
         }
 
         // 새 비밀번호가 전달된 경우 암호화하고,
@@ -240,7 +239,7 @@ public class BasicUserService implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> {
                     log.debug("사용자 삭제 거절: 찾을 수 없는 사용자");
-                    return new ResourceNotFoundException("유저를 찾을 수 없습니다.");
+                    return new UserNotFoundException(id);
                 });
 
         // 2. 삭제 전에 프로필 이미지 객체를 확인한다.

@@ -1,8 +1,8 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
@@ -33,7 +33,7 @@ public class BasicUserStatusService implements UserStatusService {
         // 1. 사용자 ID를 기준으로 사용자 상태를 조회한다.
         UserStatus userStatus = userStatusRepository.findByUser_Id(userId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("유저 상태를 찾을 수 없습니다."));
+                        new UserStatusNotFoundException(userId));
 
         // 2. 영속 상태의 사용자 상태 객체에서 마지막 접속 시각을 변경한다.
         userStatus.updateLastActiveAt(lastActiveAt);

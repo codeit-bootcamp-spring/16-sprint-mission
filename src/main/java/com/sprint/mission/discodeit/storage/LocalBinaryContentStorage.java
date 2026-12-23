@@ -1,8 +1,11 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
-import com.sprint.mission.discodeit.exceptions.FileProcessingException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileDeleteFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileReadFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileSaveFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.StorageInitFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.StoredFileNotFoundException;
 
 import jakarta.annotation.PostConstruct;
 
@@ -51,10 +54,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
         } catch (IOException ioException) {
             // 저장 디렉터리 생성 실패 시 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "파일 저장 디렉터리를 생성할 수 없습니다.",
-                    ioException
-            );
+            throw new StorageInitFailedException(ioException);
         }
     }
 
@@ -122,10 +122,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             }
 
             // 최초 파일 저장 실패 원인을 포함한 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 저장할 수 없습니다.",
-                    ioException
-            );
+            throw new FileSaveFailedException(binaryContentId, ioException);
 
         } catch (RuntimeException exception) {
 
@@ -159,18 +156,13 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
             // 해당 UUID의 실제 바이너리 파일이 존재하지 않는 경우
             // 리소스 미존재 예외를 발생시킨다.
-            throw new ResourceNotFoundException(
-                    "저장된 바이너리 파일을 찾을 수 없습니다."
-            );
+            throw new StoredFileNotFoundException(binaryContentId);
 
         } catch (IOException ioException) {
 
             // 파일을 여는 과정에서 기타 I/O 오류가 발생한 경우
             // 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 읽을 수 없습니다.",
-                    ioException
-            );
+            throw new FileReadFailedException(binaryContentId, ioException);
         }
     }
 
@@ -236,10 +228,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
             // 실제 파일 삭제 과정에서 I/O 오류가 발생한 경우
             // 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 삭제할 수 없습니다.",
-                    ioException
-            );
+            throw new FileDeleteFailedException(binaryContentId, ioException);
         }
     }
 

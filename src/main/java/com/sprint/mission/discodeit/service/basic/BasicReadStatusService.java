@@ -1,15 +1,17 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.readstatus.DuplicateReadStatusException;
+import com.sprint.mission.discodeit.exception.readstatus.PrivateChannelReadStatusException;
+import com.sprint.mission.discodeit.exception.readstatus.ReadStatusNotFoundException;
+import com.sprint.mission.discodeit.exception.user.ReferencedUserNotFoundException;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -45,28 +47,24 @@ public class BasicReadStatusService implements ReadStatusService {
         // 1. 사용자가 실제로 존재하는지 확인한다.
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "사용자를 찾을 수 없습니다."));
+                        new ReferencedUserNotFoundException(request.userId()));
 
         // 2. 채널이 실제로 존재하는지 확인한다.
         Channel channel = channelRepository.findById(request.channelId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "채널을 찾을 수 없습니다."));
+                        new ChannelNotFoundException(request.channelId()));
 
         // 3. 동일한 사용자와 채널의 읽음 상태가 존재하는지 확인한다.
         readStatusRepository.findByUser_IdAndChannel_Id(
                 user.getId(), channel.getId()
         ).ifPresent(readStatus -> {
-            throw new DuplicateResourceException(
-                    "이미 존재하는 읽음 상태입니다.");
+            throw new DuplicateReadStatusException(request.userId(), request.channelId());
         });
 
         // 4. PRIVATE 채널의 읽음 상태를 임의로 생성하지 못하도록 제한한다.
         // PRIVATE 채널의 읽음 상태는 채널 생성 과정에서 함께 생성된다.
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new ForbiddenOperationException(
-                    "비공개 채널의 읽음 상태를 생성할 수 없습니다.");
+            throw new PrivateChannelReadStatusException(request.channelId());
         }
 
         // 5. 요청받은 마지막 읽은 시각을 확인한다.
@@ -95,8 +93,7 @@ public class BasicReadStatusService implements ReadStatusService {
     public ReadStatus find(UUID id) {
         return readStatusRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "읽음 상태를 찾을 수 없습니다."));
+                        new ReadStatusNotFoundException(id));
     }
 
     // 특정 사용자의 읽음 상태 목록을 읽기 전용 트랜잭션으로 조회한다.
@@ -106,8 +103,7 @@ public class BasicReadStatusService implements ReadStatusService {
 
         // 1. 사용자가 실제로 존재하는지 확인한다.
         if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException(
-                    "사용자를 찾을 수 없습니다.");
+            throw new ReferencedUserNotFoundException(userId);
         }
 
         // 2. 해당 사용자의 읽음 상태 목록을 조회한다.

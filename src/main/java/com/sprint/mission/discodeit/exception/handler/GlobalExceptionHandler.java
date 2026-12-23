@@ -1,6 +1,6 @@
-package com.sprint.mission.discodeit.exceptions.handler;
+package com.sprint.mission.discodeit.exception.handler;
 
-import com.sprint.mission.discodeit.exceptions.*;
+import com.sprint.mission.discodeit.exception.DiscodeitException;
 import com.sprint.mission.discodeit.dto.response.ErrorResponse;
 
 import org.springframework.http.HttpStatus;
@@ -30,66 +30,26 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(exception.getMessage()));
     }
 
-    // 인증 실패 처리(상태코드 : 400)
-    @ExceptionHandler(AuthenticationFailedException.class)
-    public ResponseEntity<ErrorResponse> handleAuthenticationFailedException(
-            AuthenticationFailedException exception) {
+    // 도메인 오류를 기존 HTTP 상태로 변환하고 내부 식별자와 원인 예외는 응답에서 제외한다.
+    @ExceptionHandler(DiscodeitException.class)
+    public ResponseEntity<ErrorResponse> handleDiscodeitException(DiscodeitException exception) {
+        HttpStatus status = switch (exception.getErrorCode()) {
+            case AUTHENTICATION_FAILED, PRIVATE_CHANNEL_UPDATE -> HttpStatus.BAD_REQUEST;
+            case PRIVATE_CHANNEL_JOIN, MESSAGE_ACCESS_DENIED, PRIVATE_CHANNEL_READ_STATUS -> HttpStatus.FORBIDDEN;
+            case USER_NOT_FOUND, REFERENCED_USER_NOT_FOUND, USER_STATUS_NOT_FOUND, CHANNEL_NOT_FOUND,
+                    MESSAGE_NOT_FOUND, DELETE_MESSAGE_NOT_FOUND, AUTHENTICATION_USER_NOT_FOUND,
+                    READ_STATUS_NOT_FOUND, BINARY_CONTENT_NOT_FOUND, BINARY_CONTENTS_NOT_FOUND,
+                    STORED_FILE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case DUPLICATE_USER, DUPLICATE_USERNAME, DUPLICATE_EMAIL, DUPLICATE_CHANNEL,
+                    DUPLICATE_READ_STATUS -> HttpStatus.CONFLICT;
+            case STORAGE_INIT_FAILED, FILE_SAVE_FAILED, FILE_READ_FAILED, FILE_DELETE_FAILED,
+                    PROFILE_READ_FAILED, ATTACHMENT_READ_FAILED -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(exception.getMessage()));
-    }
-
-    // 접근 권한이 없어 요청이 거부됨(상태코드 : 403)
-    @ExceptionHandler(ForbiddenOperationException.class)
-    public ResponseEntity<ErrorResponse> handleForbiddenOperationException(
-            ForbiddenOperationException exception) {
-
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(new ErrorResponse(exception.getMessage()));
-    }
-
-    // 데이터를 찾을 수 없을 때 처리(상태코드 : 404)
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleResourceNotFoundException(
-            ResourceNotFoundException exception) {
-
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(exception.getMessage()));
-    }
-
-    // 로그인 사용자를 찾을 수 없을 때 처리(상태코드 : 404)
-    @ExceptionHandler(AuthenticationUserNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleAuthenticationUserNotFoundException(
-            AuthenticationUserNotFoundException exception) {
-
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(exception.getMessage()));
-    }
-
-    // 데이터가 중복될 때 처리(상태코드 : 409)
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ErrorResponse> handleDuplicateResourceException(
-            DuplicateResourceException exception) {
-
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(exception.getMessage()));
-    }
-
-    // 파일 읽는 과정에서 서버 내부 문제가 발생했을 때 처리(상태코드 : 500)
-    @ExceptionHandler(FileProcessingException.class)
-    public ResponseEntity<ErrorResponse> handleFileProcessingException(
-            FileProcessingException exception) {
-
-        log.error("파일 처리 실패: {}", exception.getMessage(), exception);
-
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse(exception.getMessage()));
+        if (status.is5xxServerError()) {
+            log.error("파일 처리 실패: {}", exception.getMessage(), exception);
+        }
+        return ResponseEntity.status(status).body(new ErrorResponse(exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
