@@ -7,6 +7,12 @@ server:
   port: ${DEV_SERVER_PORT:8080}
 
 spring:
+  # 개발 환경에서는 로컬에서 실행 중인 Admin 서버에 등록한다.
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+
   # 개발용 PostgreSQL 데이터베이스 연결 정보
   datasource:
     url: ${DEV_DB_URL}
