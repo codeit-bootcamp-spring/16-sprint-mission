@@ -165,6 +165,23 @@ class DiscodeitApplicationTests {
 
 	@Test
 	@Transactional
+	void channelDetailReturnsTheLatestMessageTimestampOrNull() {
+		var channel = channels.createPublic(new PublicChannelCreateRequest("channel with messages", null));
+		var emptyChannel = channels.createPublic(new PublicChannelCreateRequest("empty channel", null));
+		OffsetDateTime latest = OffsetDateTime.parse("2026-01-02T12:00:00Z");
+		entityManager.flush();
+
+		String insertMessage = "insert into messages (id, created_at, content, channel_id) values (?, ?, ?, ?)";
+		jdbc.update(insertMessage, UUID.randomUUID(), latest, "latest", channel.id());
+		jdbc.update(insertMessage, UUID.randomUUID(), latest.minusSeconds(1), "older", channel.id());
+		entityManager.clear();
+
+		assertEquals(latest.toInstant(), channels.findById(channel.id()).lastMessageAt());
+		assertNull(channels.findById(emptyChannel.id()).lastMessageAt());
+	}
+
+	@Test
+	@Transactional
 	void auditingSetsTimestampsWhenPersistingAndUpdating() {
 		Channel channel = new Channel("audit test", "before update");
 		assertNotNull(channel.getId());
