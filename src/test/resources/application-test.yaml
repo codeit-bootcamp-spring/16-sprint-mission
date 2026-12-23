@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:discodeit_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:h2-postgresql-types.sql
+        - classpath:schema.sql
+
+discodeit:
+  storage:
+    local:
+      root-path: build/test-binary-storage

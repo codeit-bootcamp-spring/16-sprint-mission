@@ -38,9 +38,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,6 +72,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 @SpringBootTest
+@ActiveProfiles("test")
 class DiscodeitApplicationTests {
 
 	@PersistenceContext
@@ -116,6 +119,9 @@ class DiscodeitApplicationTests {
 
 	@Test
 	void contextLoads() {
+		String jdbcUrl = jdbc.execute((ConnectionCallback<String>) connection -> connection.getMetaData().getURL());
+		assertNotNull(jdbcUrl);
+		assertTrue(jdbcUrl.startsWith("jdbc:h2:mem:"));
 	}
 
 	@Test
