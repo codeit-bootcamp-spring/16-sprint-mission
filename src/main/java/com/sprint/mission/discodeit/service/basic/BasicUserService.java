@@ -5,8 +5,9 @@ import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.user.EmailAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UsernameAlreadyExistsException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -23,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -159,10 +159,7 @@ public class BasicUserService implements UserService {
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_NOT_FOUND,
-                        Map.of("userId", userId),
-                        userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
     private void validateUsernameDuplicate(
@@ -174,11 +171,7 @@ public class BasicUserService implements UserService {
                 : userRepository.existsByUsernameAndIdNot(username, excludeUserId);
 
         if (duplicated) {
-            throw new BusinessLogicException(
-                    ExceptionCode.USERNAME_ALREADY_EXISTS,
-                    excludeUserId == null
-                            ? Map.of()
-                            : Map.of("userId", excludeUserId));
+            throw new UsernameAlreadyExistsException(excludeUserId);
         }
     }
 
@@ -195,11 +188,7 @@ public class BasicUserService implements UserService {
                 : userRepository.existsByEmailAndIdNot(email, excludeUserId);
 
         if (duplicated) {
-            throw new BusinessLogicException(
-                    ExceptionCode.EMAIL_ALREADY_EXISTS,
-                    excludeUserId == null
-                            ? Map.of()
-                            : Map.of("userId", excludeUserId));
+            throw new EmailAlreadyExistsException(excludeUserId);
         }
     }
 }
