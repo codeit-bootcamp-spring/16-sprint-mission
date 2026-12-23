@@ -1,5 +1,10 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.message.CursorTimestampRequiredException;
+import com.sprint.mission.discodeit.exception.message.EmptyMessageException;
+import com.sprint.mission.discodeit.exception.message.InvalidCursorPageException;
+import com.sprint.mission.discodeit.exception.message.InvalidMessageSortException;
+import com.sprint.mission.discodeit.exception.message.PageableRequiredException;
 import com.sprint.mission.discodeit.exception.binarycontent.AttachmentReadFailedException;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.message.DeleteMessageNotFoundException;
@@ -119,8 +124,7 @@ public class BasicMessageService implements MessageService {
                 && binaryContents.isEmpty()) {
 
             log.debug("메시지 생성 거절: 본문과 첨부파일 모두 없음, channelId={}", channel.getId());
-            throw new IllegalArgumentException(
-                    "메시지 내용 또는 첨부파일 중 하나는 필수입니다.");
+            throw new EmptyMessageException();
         }
 
         // 7. 작성자, 채널, 첨부파일 객체를 전달하여 메시지를 생성한다.
@@ -219,22 +223,19 @@ public class BasicMessageService implements MessageService {
 
         // 2. 페이징 정보가 존재하는지 확인한다.
         if (pageable == null || pageable.isUnpaged()) {
-            throw new IllegalArgumentException(
-                    "페이징 정보는 필수입니다.");
+            throw new PageableRequiredException();
         }
 
         // 3. 커서 정보의 유효성을 검사한다.
         // API v1.2의 날짜형 커서를 지원하므로 메시지 ID는 선택 사항이다.
         if (cursor != null && cursor.createdAt() == null) {
-            throw new IllegalArgumentException(
-                    "커서의 생성 시각은 필수입니다.");
+            throw new CursorTimestampRequiredException();
         }
 
         // 4. 커서와 페이지 번호를 동시에 사용하여
         // 조회 위치가 중복 적용되는 것을 방지한다.
         if (cursor != null && pageable.getPageNumber() != 0) {
-            throw new IllegalArgumentException(
-                    "커서 사용 시 페이지 번호는 0이어야 합니다.");
+            throw new InvalidCursorPageException();
         }
 
         // 5. 생성 시각과 메시지 ID를 기준으로 내림차순 정렬한다.
@@ -251,8 +252,7 @@ public class BasicMessageService implements MessageService {
                 Sort.by(Sort.Direction.DESC, "createdAt"))
                 && !requestedSort.equals(defaultSort)) {
 
-            throw new IllegalArgumentException(
-                    "메시지는 생성 시각 기준 내림차순으로 조회해야 합니다.");
+            throw new InvalidMessageSortException();
         }
 
         // 6. 요청한 페이지 번호와 크기를 반영하여 페이징 정보를 생성한다.

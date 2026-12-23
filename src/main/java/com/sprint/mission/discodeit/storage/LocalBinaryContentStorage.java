@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.storage;
 
+import com.sprint.mission.discodeit.exception.binarycontent.StorageSynchronizationRequiredException;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.exception.binarycontent.FileDeleteFailedException;
 import com.sprint.mission.discodeit.exception.binarycontent.FileReadFailedException;
@@ -75,9 +76,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         // 실제 파일을 생성하기 전에 예외를 발생시킨다.
         if (transactionActive
                 && !TransactionSynchronizationManager.isSynchronizationActive()) {
-            throw new IllegalStateException(
-                    "트랜잭션 동기화가 활성화되어 있지 않습니다."
-            );
+            throw new StorageSynchronizationRequiredException();
         }
 
         // 4. 이번 요청에서 실제 파일을 생성했는지 관리한다.

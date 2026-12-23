@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.mapper;
 
+import com.sprint.mission.discodeit.exception.message.CursorTimestampRequiredException;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.cursor.MessageCursor;
 
@@ -26,8 +27,7 @@ public class MessageCursorMapper {
 
         // 2. 메시지 ID만 전달한 경우 예외를 발생시킨다.
         if (cursor == null) {
-            throw new IllegalArgumentException(
-                    "커서의 생성 시각은 필수입니다.");
+            throw new CursorTimestampRequiredException();
         }
 
         // 3. 생성 시각 및 선택적인 메시지 ID를 커서 객체로 변환한다.

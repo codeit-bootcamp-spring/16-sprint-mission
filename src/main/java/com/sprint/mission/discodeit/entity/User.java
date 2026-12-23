@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.exception.user.UsernameRequiredException;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
 import java.time.Instant;
@@ -56,7 +57,7 @@ public class User extends BaseUpdatableEntity {
 
         // 사용자 이름이 null이거나 공백이면 예외를 발생시킨다.
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("사용자 이름은 필수입니다.");
+            throw new UsernameRequiredException();
         }
 
         this.username = username;
@@ -72,7 +73,7 @@ public class User extends BaseUpdatableEntity {
     public void changeName(String username) {
 
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("사용자 이름은 필수입니다.");
+            throw new UsernameRequiredException();
         }
 
         this.username = username;

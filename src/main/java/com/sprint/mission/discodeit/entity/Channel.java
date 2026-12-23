@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.exception.channel.ChannelNameRequiredException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import com.sprint.mission.discodeit.entity.type.ChannelType;
 
@@ -37,7 +39,7 @@ public class Channel extends BaseUpdatableEntity {
 
         // 채널 이름을 생성할 때 null값 이거나 공백일때 예외 처리하는 검사입니다.
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("채널 이름은 필수입니다.");
+            throw new ChannelNameRequiredException();
         }
 
         this.type = ChannelType.PUBLIC;
@@ -60,12 +62,12 @@ public class Channel extends BaseUpdatableEntity {
     // 전달받은 채널 이름으로 현재 객체의 이름을 변경한다.
     public void changeName(String name) {
         if (type == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException("PRIVATE 채널은 수정할 수 없습니다.");
+            throw new PrivateChannelUpdateException(getId());
         }
 
         // 이름이 null 이거나 공백이면 예외 처리한다.
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("채널 이름은 필수입니다.");
+            throw new ChannelNameRequiredException();
         }
 
         this.name = name;
@@ -74,7 +76,7 @@ public class Channel extends BaseUpdatableEntity {
     // 전달받은 설명으로 현재 객체의 설명을 변경한다.
     public void changeDescription(String description) {
         if (type == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException("PRIVATE 채널은 수정할 수 없습니다.");
+            throw new PrivateChannelUpdateException(getId());
         }
 
         this.description = description;

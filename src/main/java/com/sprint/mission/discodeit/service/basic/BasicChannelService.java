@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.channel.ChannelNameRequiredException;
+import com.sprint.mission.discodeit.exception.channel.ChannelParticipantsRequiredException;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.channel.DuplicateChannelException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelJoinException;
@@ -97,7 +99,7 @@ public class BasicChannelService implements ChannelService {
         // 1. 참여자 목록 유효성 검사
         if (participantIds == null || participantIds.isEmpty()) {
             log.debug("비공개 채널 생성 거절: 참여자 목록 비어 있음");
-            throw new IllegalArgumentException("참여자가 필요합니다.");
+            throw new ChannelParticipantsRequiredException();
         }
 
         // 2. 중복된 참여자 ID를 제거하고 사용자 엔티티를 조회한다.
@@ -324,7 +326,7 @@ public class BasicChannelService implements ChannelService {
         // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
         try {
             targetChannel.changeName(newChannelName);
-        } catch (IllegalArgumentException e) {
+        } catch (ChannelNameRequiredException e) {
             log.debug("채널 수정 거절: 유효하지 않은 채널 이름, channelId={}", channelId);
             throw e;
         }
