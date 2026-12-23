@@ -8,8 +8,10 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelCannotBeJoinedException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelCannotBeUpdatedException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -25,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -41,9 +42,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto createPublicChannel(
-            PublicChannelCreateRequest dto
-    ) {
+    public ChannelDto createPublicChannel(PublicChannelCreateRequest dto) {
         Channel channel = new Channel(
                 ChannelType.PUBLIC,
                 dto.name(),
@@ -62,9 +61,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto createPrivateChannel(
-            PrivateChannelCreateRequest dto
-    ) {
+    public ChannelDto createPrivateChannel(PrivateChannelCreateRequest dto) {
         Channel channel = new Channel(
                 ChannelType.PRIVATE,
                 null,
@@ -97,10 +94,7 @@ public class BasicChannelService implements ChannelService {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new BusinessLogicException(
-                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_JOINED,
-                    Map.of("userId", userId, "channelId", channelId)
-            );
+            throw new PrivateChannelCannotBeJoinedException(channelId, userId);
         }
 
         ChannelDto channelDto =
@@ -179,17 +173,11 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto updateChannel(
-            UUID channelId,
-            PublicChannelUpdateRequest dto
-    ) {
+    public ChannelDto updateChannel(UUID channelId, PublicChannelUpdateRequest dto) {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new BusinessLogicException(
-                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_UPDATED,
-                    Map.of("channelId", channelId)
-            );
+            throw new PrivateChannelCannotBeUpdatedException(channelId);
         }
 
         if (dto.newName() != null) {
@@ -218,24 +206,15 @@ public class BasicChannelService implements ChannelService {
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.CHANNEL_NOT_FOUND,
-                        Map.of("channelId", channelId),
-                        channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_NOT_FOUND,
-                        Map.of("userId", userId),
-                        userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
-    private void createReadStatusIfAbsent(
-            User user,
-            Channel channel
-    ) {
+    private void createReadStatusIfAbsent(User user, Channel channel) {
         readStatusRepository
                 .findByUserIdAndChannelId(user.getId(), channel.getId())
                 .orElseGet(() -> {
