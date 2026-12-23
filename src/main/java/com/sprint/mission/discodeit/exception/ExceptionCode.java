@@ -40,6 +40,9 @@ public enum ExceptionCode {
     PRIVATE_CHANNEL_CANNOT_BE_UPDATED(
             HttpStatus.BAD_REQUEST, "비공개 채널은 수정할 수 없습니다."
     ),
+    PRIVATE_CHANNEL_CANNOT_BE_JOINED(
+            HttpStatus.BAD_REQUEST, "비공개 채널에는 임의로 참여할 수 없습니다."
+    ),
     USER_NOT_PARTICIPANT(
             HttpStatus.BAD_REQUEST, "사용자가 해당 채널에 참여하고 있지 않습니다."
     ),

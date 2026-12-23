@@ -11,7 +11,9 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.BusinessLogicException;
 import com.sprint.mission.discodeit.exception.ExceptionCode;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
-import com.sprint.mission.discodeit.repository.*;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.DataCleanupService;
 
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -80,7 +83,7 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
-        log.info("비공개 채널 생성 성공 - channeld={}, participantCount={}",
+        log.info("비공개 채널 생성 성공 - channelId={}, requestedParticipantCount={}",
                 channelDto.id(),
                 dto.participantIds() == null ? 0 : dto.participantIds().size());
 
@@ -94,18 +97,16 @@ public class BasicChannelService implements ChannelService {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            log.warn("채널 참여 실패 - 비공개 채널 참여 불가, userId={}, channelId={}",
-                    userId, channelId);
-
-            throw new IllegalArgumentException(
-                    "비공개 채널에는 임의로 참여할 수 없습니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_JOINED,
+                    Map.of("userId", userId, "channelId", channelId)
             );
         }
 
         ChannelDto channelDto =
                 channelMapper.channelToChannelDto(channel);
 
-        log.info("채널 참여 성공 - userId={}, channelId={}",
+        log.info("채널 참여 가능 확인 - userId={}, channelId={}",
                 userId, channelId);
 
         return channelDto;
@@ -123,7 +124,7 @@ public class BasicChannelService implements ChannelService {
                     .ifPresent(readStatusRepository::delete);
         }
 
-        log.info("채널 퇴장 성공 - userId={}, channelId={}",
+        log.info("채널 퇴장 처리 완료 - userId={}, channelId={}",
                 userId, channelId);
     }
 
@@ -163,7 +164,9 @@ public class BasicChannelService implements ChannelService {
         }
 
         log.debug("접근 가능 채널 조회 상세 - userId={}, publicCount={}, privateCount={}",
-                userId, publicChannels.size(), accessibleChannels.size() - publicChannels.size());
+                userId,
+                publicChannels.size(),
+                accessibleChannels.size() - publicChannels.size());
 
         List<ChannelDto> channelDtos =
                 channelMapper.channelsToChannelDtos(accessibleChannels);
@@ -183,11 +186,9 @@ public class BasicChannelService implements ChannelService {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            log.warn("채널 수정 실패 - 비공개 채널은 수정 불가, channelId={}",
-                    channelId);
-
             throw new BusinessLogicException(
-                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_UPDATED
+                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_UPDATED,
+                    Map.of("channelId", channelId)
             );
         }
 
@@ -211,28 +212,24 @@ public class BasicChannelService implements ChannelService {
     @Transactional
     public void deleteChannel(UUID channelId) {
         dataCleanupService.deleteChannelData(channelId);
+
+        log.info("채널 삭제 성공 - channelId={}", channelId);
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> {
-                    log.warn("채널 조회 실패 - 존재하지 않는 채널, channelId={}",
-                            channelId);
-
-                    return new BusinessLogicException(
-                            ExceptionCode.CHANNEL_NOT_FOUND, channelId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.CHANNEL_NOT_FOUND,
+                        Map.of("channelId", channelId),
+                        channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    log.warn("사용자 조회 실패 - 존재하지 않는 사용자, userId={}",
-                            userId);
-
-                    return new BusinessLogicException(
-                            ExceptionCode.USER_NOT_FOUND, userId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_NOT_FOUND,
+                        Map.of("userId", userId),
+                        userId));
     }
 
     private void createReadStatusIfAbsent(
