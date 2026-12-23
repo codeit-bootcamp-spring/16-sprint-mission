@@ -97,6 +97,21 @@ class ChannelIntegrationTest {
   }
 
   @Test
+  @DisplayName("비공개 채널 생성 실패 - 참여자가 없으면 400이고 저장되지 않는다")
+  void createPrivate_fail_validation() throws Exception {
+    // given
+    PrivateChannelCreateRequest request = new PrivateChannelCreateRequest(List.of());
+
+    // when & then
+    mockMvc.perform(post("/api/channels/private")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(request)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    assertThat(channelRepository.count()).isZero();
+  }
+
+  @Test
   @DisplayName("채널 수정 성공")
   void update_success() throws Exception {
     // given
