@@ -3,7 +3,9 @@ package com.sprint.mission.discodeit.repository;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+
 import jakarta.persistence.EntityManager;
+
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,7 +48,9 @@ class UserRepositoryTest {
     @MockitoBean
     private BinaryContentStorage storage;
 
-    /** 사용자를 다시 조회했을 때 JPA Auditing이 기록한 생성 시각도 남아 있는지 확인합니다. */
+    /**
+     * 사용자를 다시 조회했을 때 JPA Auditing이 기록한 생성 시각도 남아 있는지 확인합니다.
+     */
     @Test
     @DisplayName("이름으로 사용자를 조회하면 저장한 ID와 생성 시각을 읽을 수 있다")
     void findByUsername_returnsPersistedUser() {
@@ -63,7 +67,9 @@ class UserRepositoryTest {
         assertThat(found.getCreatedAt()).isNotNull();
     }
 
-    /** 다른 사용자가 있어도 요청한 이름과 일치하지 않으면 결과가 없어야 합니다. */
+    /**
+     * 다른 사용자가 있어도 요청한 이름과 일치하지 않으면 결과가 없어야 합니다.
+     */
     @Test
     @DisplayName("등록되지 않은 이름을 조회하면 빈 Optional을 반환한다")
     void findByUsername_returnsEmptyForUnknownName() {
@@ -77,7 +83,9 @@ class UserRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    /** 가입 시 사용하는 이름 중복 검사를 확인합니다. */
+    /**
+     * 가입 시 사용하는 이름 중복 검사를 확인합니다.
+     */
     @Test
     @DisplayName("이미 등록된 이름이면 true를 반환한다")
     void existsByUsername_returnsTrueForRegisteredName() {
@@ -91,7 +99,9 @@ class UserRepositoryTest {
         assertThat(exists).isTrue();
     }
 
-    /** 이름이 비슷해도 정확히 일치하지 않으면 사용할 수 있습니다. */
+    /**
+     * 이름이 비슷해도 정확히 일치하지 않으면 사용할 수 있습니다.
+     */
     @Test
     @DisplayName("등록되지 않은 이름이면 false를 반환한다")
     void existsByUsername_returnsFalseForNewName() {
@@ -105,7 +115,9 @@ class UserRepositoryTest {
         assertThat(exists).isFalse();
     }
 
-    /** 사용자 이름과 별도로 이메일의 존재 여부를 검사합니다. */
+    /**
+     * 사용자 이름과 별도로 이메일의 존재 여부를 검사합니다.
+     */
     @Test
     @DisplayName("이미 등록된 이메일이면 true를 반환한다")
     void existsByEmail_returnsTrueForRegisteredEmail() {
@@ -119,7 +131,9 @@ class UserRepositoryTest {
         assertThat(exists).isTrue();
     }
 
-    /** 이메일 주소의 도메인까지 일치해야 중복입니다. */
+    /**
+     * 이메일 주소의 도메인까지 일치해야 중복입니다.
+     */
     @Test
     @DisplayName("도메인이 다른 이메일이면 false를 반환한다")
     void existsByEmail_returnsFalseForNewEmail() {
@@ -133,7 +147,9 @@ class UserRepositoryTest {
         assertThat(exists).isFalse();
     }
 
-    /** 수정 대상 이외의 사용자가 같은 이름을 쓰는지 검사합니다. */
+    /**
+     * 수정 대상 이외의 사용자가 같은 이름을 쓰는지 검사합니다.
+     */
     @Test
     @DisplayName("다른 사용자가 쓰는 이름은 중복으로 판정한다")
     void existsByUsernameAndIdNot_detectsAnotherUser() {
@@ -148,7 +164,9 @@ class UserRepositoryTest {
         assertThat(duplicate).isTrue();
     }
 
-    /** 이름을 변경하지 않는 수정 요청에서 본인과 충돌하지 않아야 합니다. */
+    /**
+     * 이름을 변경하지 않는 수정 요청에서 본인과 충돌하지 않아야 합니다.
+     */
     @Test
     @DisplayName("본인이 쓰는 이름은 중복에서 제외한다")
     void existsByUsernameAndIdNot_excludesCurrentUser() {
@@ -162,7 +180,9 @@ class UserRepositoryTest {
         assertThat(duplicate).isFalse();
     }
 
-    /** 본인 제외 조건이 다른 사용자의 이메일까지 제외하지 않는지 확인합니다. */
+    /**
+     * 본인 제외 조건이 다른 사용자의 이메일까지 제외하지 않는지 확인합니다.
+     */
     @Test
     @DisplayName("다른 사용자의 이메일은 중복으로 판정한다")
     void existsByEmailAndIdNot_detectsAnotherUser() {
@@ -177,7 +197,9 @@ class UserRepositoryTest {
         assertThat(duplicate).isTrue();
     }
 
-    /** 다른 필드만 수정할 때 기존 이메일을 계속 사용할 수 있어야 합니다. */
+    /**
+     * 다른 필드만 수정할 때 기존 이메일을 계속 사용할 수 있어야 합니다.
+     */
     @Test
     @DisplayName("본인의 이메일은 중복에서 제외한다")
     void existsByEmailAndIdNot_excludesCurrentUser() {
@@ -191,7 +213,9 @@ class UserRepositoryTest {
         assertThat(duplicate).isFalse();
     }
 
-    /** LEFT JOIN FETCH가 프로필이 없는 사용자도 포함하고 연관 객체를 초기화하는지 확인합니다. */
+    /**
+     * LEFT JOIN FETCH가 프로필이 없는 사용자도 포함하고 연관 객체를 초기화하는지 확인합니다.
+     */
     @Test
     @DisplayName("프로필 유무와 관계없이 사용자와 상태를 함께 조회한다")
     void findAllWithProfileAndStatus_loadsAssociations() {
@@ -221,7 +245,9 @@ class UserRepositoryTest {
         }
     }
 
-    /** 조회 대상이 없을 때 호출자가 별도 null 검사를 하지 않아도 됩니다. */
+    /**
+     * 조회 대상이 없을 때 호출자가 별도 null 검사를 하지 않아도 됩니다.
+     */
     @Test
     @DisplayName("등록된 사용자가 없으면 빈 목록을 반환한다")
     void findAllWithProfileAndStatus_returnsEmptyList() {
@@ -233,7 +259,9 @@ class UserRepositoryTest {
         assertThat(result).isEmpty();
     }
 
-    /** 입력 순서와 정렬 순서가 다를 때 두 번째 페이지에 올 사용자와 전체 건수를 검증합니다. */
+    /**
+     * 입력 순서와 정렬 순서가 다를 때 두 번째 페이지에 올 사용자와 전체 건수를 검증합니다.
+     */
     @Test
     @DisplayName("이름 오름차순으로 정렬한 뒤 두 번째 페이지를 조회한다")
     void findAll_returnsSortedSecondPage() {
@@ -252,7 +280,9 @@ class UserRepositoryTest {
         assertThat(page.hasNext()).isFalse();
     }
 
-    /** 마지막 페이지를 벗어나도 전체 사용자 수는 유지됩니다. */
+    /**
+     * 마지막 페이지를 벗어나도 전체 사용자 수는 유지됩니다.
+     */
     @Test
     @DisplayName("조회 범위를 벗어난 페이지는 내용이 비어 있다")
     void findAll_returnsEmptyPagePastEnd() {
@@ -268,7 +298,9 @@ class UserRepositoryTest {
         assertThat(page.getTotalElements()).isEqualTo(1);
     }
 
-    /** 이메일이 달라도 사용자 이름이 같으면 DB의 UNIQUE 제약이 저장을 거부하는지 확인합니다. */
+    /**
+     * 이메일이 달라도 사용자 이름이 같으면 DB의 UNIQUE 제약이 저장을 거부하는지 확인합니다.
+     */
     @Test
     @DisplayName("사용자 이름이 중복되면 이메일이 달라도 저장할 수 없다")
     void saveAndFlush_rejectsDuplicateUsername() {
@@ -283,7 +315,9 @@ class UserRepositoryTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    /** 사용자 이름이 달라도 이메일이 같으면 DB의 UNIQUE 제약이 저장을 거부하는지 확인합니다. */
+    /**
+     * 사용자 이름이 달라도 이메일이 같으면 DB의 UNIQUE 제약이 저장을 거부하는지 확인합니다.
+     */
     @Test
     @DisplayName("이메일이 중복되면 사용자 이름이 달라도 저장할 수 없다")
     void saveAndFlush_rejectsDuplicateEmail() {
@@ -298,7 +332,25 @@ class UserRepositoryTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    /** 테스트마다 고유한 이름에 대응하는 이메일을 만들어 사용자를 저장합니다. */
+    @Test
+    @DisplayName("이름과 이메일이 다르면 저장할 수 있다")
+    void saveAndFlush_savesDistinctUser() {
+        // Given
+        saveUser("mina");
+        users.flush();
+
+        // When
+        User saved = users.saveAndFlush(
+                new User("june", "june@example.org", "hash", null));
+
+        // Then
+        assertThat(saved.getId()).isNotNull();
+        assertThat(users.count()).isEqualTo(2);
+    }
+
+    /**
+     * 테스트마다 고유한 이름에 대응하는 이메일을 만들어 사용자를 저장합니다.
+     */
     private User saveUser(String username) {
         return users.save(new User(username, username + "@example.org", "hash", null));
     }
