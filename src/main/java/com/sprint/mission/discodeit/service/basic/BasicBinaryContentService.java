@@ -18,7 +18,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
@@ -59,13 +61,16 @@ public class BasicBinaryContentService implements BinaryContentService {
         return binaryContentMapper.toDto(savedBinaryContent);
     }
 
-    // 바이너리 콘텐츠 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
+    // 단건 조회와 다운로드에서 공통으로 사용하는 파일 메타데이터를 조회한다.
     @Transactional(readOnly = true)
     @Override
     public BinaryContentDto find(UUID id) {
 
-        // 조회한 엔티티를 Mapper를 통해 DTO로 변환하여 반환한다.
-        return binaryContentMapper.toDto(findEntity(id));
+        BinaryContentDto result = binaryContentMapper.toDto(findEntity(id));
+
+        // 실제 파일 읽기는 다운로드 요청 시 Storage에서 처리한다.
+        log.debug("파일 메타데이터 조회 완료: binaryContentId={}, size={}", id, result.size());
+        return result;
     }
 
     // 바이너리 콘텐츠 목록 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -109,12 +114,13 @@ public class BasicBinaryContentService implements BinaryContentService {
         binaryContentRepository.delete(binaryContent);
     }
 
-    // 서비스 내부에서 사용할 바이너리 콘텐츠 엔티티를 조회한다.
+    // DB에 등록되지 않은 ID와 저장소에서 실제 파일이 누락된 경우를 구분한다.
     private BinaryContent findEntity(UUID id) {
 
         return binaryContentRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "바이너리 콘텐츠를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    log.warn("등록된 파일 메타데이터 없음: binaryContentId={}", id);
+                    return new ResourceNotFoundException("바이너리 콘텐츠를 찾을 수 없습니다.");
+                });
     }
 }
