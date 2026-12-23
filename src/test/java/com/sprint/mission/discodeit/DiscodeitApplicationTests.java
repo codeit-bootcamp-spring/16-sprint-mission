@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.AuthController;
+import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.ReadStatusController;
 import com.sprint.mission.discodeit.controller.UserController;
@@ -93,6 +94,9 @@ class DiscodeitApplicationTests {
 
 	@Autowired
 	private BinaryContentService binaryContents;
+
+	@Autowired
+	private BinaryContentController binaryContentController;
 
 	@Value("${discodeit.storage.local.root-path}")
 	private Path storageRoot;
@@ -338,6 +342,23 @@ class DiscodeitApplicationTests {
 			binaryContents.delete(metadata.getId());
 		}
 		assertFalse(Files.exists(path));
+	}
+
+	@Test
+	void downloadReturns404WhenMetadataExistsButFileIsMissing() throws Exception {
+		var content = binaryContents.create(new BinaryContentCreateRequest("missing.txt", "text/plain", new byte[]{1}));
+		try {
+			Files.delete(storageRoot.resolve(content.getId().toString()));
+			assertEquals(content.getId(), binaryContents.findMetadataById(content.getId()).id());
+
+			standaloneSetup(binaryContentController)
+					.setControllerAdvice(new com.sprint.mission.discodeit.exception.GlobalExceptionHandler())
+					.build().perform(get("/api/binaryContents/{id}/download", content.getId()))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+		} finally {
+			binaryContents.delete(content.getId());
+		}
 	}
 
 	@Test

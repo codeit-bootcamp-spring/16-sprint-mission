@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -54,14 +56,16 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         }
 
         try {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    if (status == STATUS_ROLLED_BACK) {
-                        delete(file);
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) {
+                            delete(file);
+                        }
                     }
-                }
-            });
+                });
+            }
             Files.write(file, data);
             return id;
         } catch (IOException | RuntimeException exception) {
@@ -74,6 +78,8 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     public InputStream get(UUID id) {
         try {
             return Files.newInputStream(resolvePath(id));
+        } catch (NoSuchFileException exception) {
+            throw new ResourceNotFoundException("바이너리 파일을 찾을 수 없습니다: " + id);
         } catch (IOException exception) {
             throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
         }
@@ -98,6 +104,10 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     @Override
     public void deleteAfterCommit(List<UUID> ids) {
         if (ids.isEmpty()) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            ids.forEach(id -> delete(resolvePath(id)));
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

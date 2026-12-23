@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -28,6 +30,20 @@ class BinaryContentStreamingTest {
     private final BinaryContentRepository repository = mock(BinaryContentRepository.class);
     @TempDir
     Path directory;
+
+    @Test
+    void storesAndDeletesFileWithoutTransaction() throws Exception {
+        var storage = new LocalBinaryContentStorage(directory);
+        var id = UUID.randomUUID();
+        byte[] bytes = {1, 2, 3};
+        Path path = directory.resolve(id.toString());
+
+        assertEquals(id, storage.put(id, bytes));
+        assertArrayEquals(bytes, Files.readAllBytes(path));
+
+        storage.deleteAfterCommit(List.of(id));
+        assertFalse(Files.exists(path));
+    }
 
     @Test
     void metadataUsesProjectionAndPreservesRequestedOrder() {
