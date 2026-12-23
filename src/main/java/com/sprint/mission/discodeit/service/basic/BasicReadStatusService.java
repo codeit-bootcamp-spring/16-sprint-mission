@@ -16,13 +16,16 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicReadStatusService implements ReadStatusService {
@@ -49,13 +52,15 @@ public class BasicReadStatusService implements ReadStatusService {
 
         if (channel.getType() == ChannelType.PRIVATE && !exists) {
             throw new BusinessLogicException(
-                    ExceptionCode.USER_NOT_PARTICIPANT
+                    ExceptionCode.USER_NOT_PARTICIPANT,
+                    Map.of("userId", userId, "channelId", channelId)
             );
         }
 
         if (exists) {
             throw new BusinessLogicException(
-                    ExceptionCode.READ_STATUS_ALREADY_EXISTS
+                    ExceptionCode.READ_STATUS_ALREADY_EXISTS,
+                    Map.of("userId", userId, "channelId", channelId)
             );
         }
 
@@ -68,7 +73,12 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus savedReadStatus =
                 readStatusRepository.save(readStatus);
 
-        return readStatusMapper.readStatusToReadStatusDto(savedReadStatus);
+        ReadStatusDto readStatusDto = readStatusMapper.readStatusToReadStatusDto(savedReadStatus);
+
+        log.info("읽음 상태 생성 성공 - readStatusId={}, userId={}, channelId={}",
+                readStatusDto.id(), userId, channelId);
+
+        return readStatusDto;
     }
 
     @Override
@@ -76,7 +86,12 @@ public class BasicReadStatusService implements ReadStatusService {
     public ReadStatusDto findReadStatus(UUID readStatusId) {
         ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
-        return readStatusMapper.readStatusToReadStatusDto(readStatus);
+        ReadStatusDto readStatusDto =
+                readStatusMapper.readStatusToReadStatusDto(readStatus);
+
+        log.info("읽음 상태 조회 성공 - readStatusId={}", readStatusDto.id());
+
+        return readStatusDto;
     }
 
     @Override
@@ -86,9 +101,15 @@ public class BasicReadStatusService implements ReadStatusService {
     ) {
         findUserEntity(userId);
 
-        return readStatusMapper.readStatusesToReadStatusDtos(
-                readStatusRepository.findByUserId(userId)
-        );
+        List<ReadStatusDto> readStatusDtos =
+                readStatusMapper.readStatusesToReadStatusDtos(
+                        readStatusRepository.findByUserId(userId)
+                );
+
+        log.info("사용자 읽음 상태 목록 조회 성공 - userId={}, count={}",
+                userId, readStatusDtos.size());
+
+        return readStatusDtos;
     }
 
     @Override
@@ -101,7 +122,12 @@ public class BasicReadStatusService implements ReadStatusService {
 
         readStatus.updateLastReadAt(dto.newLastReadAt());
 
-        return readStatusMapper.readStatusToReadStatusDto(readStatus);
+        ReadStatusDto readStatusDto =
+                readStatusMapper.readStatusToReadStatusDto(readStatus);
+
+        log.info("읽음 상태 수정 성공 - readStatusId={}", readStatusDto.id());
+
+        return readStatusDto;
     }
 
     @Override
@@ -110,31 +136,30 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatus readStatus = findReadStatusEntity(readStatusId);
 
         readStatusRepository.delete(readStatus);
+
+        log.info("읽음 상태 삭제 성공 - readStatusId={}", readStatusId);
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.USER_NOT_FOUND,
-                                userId
-                        ));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_NOT_FOUND,
+                        Map.of("userId", userId),
+                        userId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.CHANNEL_NOT_FOUND,
-                                channelId
-                        ));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.CHANNEL_NOT_FOUND,
+                        Map.of("channelId", channelId),
+                        channelId));
     }
 
     private ReadStatus findReadStatusEntity(UUID readStatusId) {
         return readStatusRepository.findById(readStatusId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.READ_STATUS_NOT_FOUND
-                        ));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.READ_STATUS_NOT_FOUND,
+                        Map.of("readStatusId", readStatusId)));
     }
 }
