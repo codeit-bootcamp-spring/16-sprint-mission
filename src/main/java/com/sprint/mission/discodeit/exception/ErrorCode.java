@@ -18,6 +18,9 @@ public enum ErrorCode {
   CHANNEL_NOT_FOUND("채널을 찾을 수 없습니다."),
   PRIVATE_CHANNEL_UPDATE("비공개 채널은 수정할 수 없습니다."),
 
+  // Message
+  MESSAGE_NOT_FOUND("메시지를 찾을 수 없습니다."),
+
   // 공통
   INVALID_REQUEST("잘못된 요청입니다."),
   INTERNAL_SERVER_ERROR("서버 내부 오류가 발생했습니다.");
