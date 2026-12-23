@@ -27,7 +27,6 @@ public class ReadStatusController implements ReadStatusApi {
   private final ReadStatusService readStatusService;
 
   @PostMapping
-  @Override
   public ResponseEntity<ReadStatusDto> create(@RequestBody ReadStatusCreateRequest request) {
     ReadStatusDto createdReadStatus = readStatusService.create(request);
     return ResponseEntity
@@ -36,7 +35,6 @@ public class ReadStatusController implements ReadStatusApi {
   }
 
   @PatchMapping(path = "{readStatusId}")
-  @Override
   public ResponseEntity<ReadStatusDto> update(@PathVariable("readStatusId") UUID readStatusId,
       @RequestBody ReadStatusUpdateRequest request) {
     ReadStatusDto updatedReadStatus = readStatusService.update(readStatusId, request);
@@ -46,7 +44,6 @@ public class ReadStatusController implements ReadStatusApi {
   }
 
   @GetMapping
-  @Override
   public ResponseEntity<List<ReadStatusDto>> findAllByUserId(@RequestParam("userId") UUID userId) {
     List<ReadStatusDto> readStatuses = readStatusService.findAllByUserId(userId);
     return ResponseEntity

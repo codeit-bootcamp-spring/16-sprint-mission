@@ -20,7 +20,6 @@ public class AuthController implements AuthApi {
   private final AuthService authService;
 
   @PostMapping(path = "login")
-  @Override
   public ResponseEntity<UserDto> login(@RequestBody LoginRequest loginRequest) {
     UserDto user = authService.login(loginRequest);
     return ResponseEntity

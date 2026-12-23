@@ -29,7 +29,6 @@ public class ChannelController implements ChannelApi {
   private final ChannelService channelService;
 
   @PostMapping(path = "public")
-  @Override
   public ResponseEntity<ChannelDto> create(@RequestBody PublicChannelCreateRequest request) {
     ChannelDto createdChannel = channelService.create(request);
     return ResponseEntity
@@ -38,7 +37,6 @@ public class ChannelController implements ChannelApi {
   }
 
   @PostMapping(path = "private")
-  @Override
   public ResponseEntity<ChannelDto> create(@RequestBody PrivateChannelCreateRequest request) {
     ChannelDto createdChannel = channelService.create(request);
     return ResponseEntity
@@ -47,7 +45,6 @@ public class ChannelController implements ChannelApi {
   }
 
   @PatchMapping(path = "{channelId}")
-  @Override
   public ResponseEntity<ChannelDto> update(@PathVariable("channelId") UUID channelId,
       @RequestBody PublicChannelUpdateRequest request) {
     ChannelDto updatedChannel = channelService.update(channelId, request);
@@ -57,7 +54,6 @@ public class ChannelController implements ChannelApi {
   }
 
   @DeleteMapping(path = "{channelId}")
-  @Override
   public ResponseEntity<Void> delete(@PathVariable("channelId") UUID channelId) {
     channelService.delete(channelId);
     return ResponseEntity
@@ -66,7 +62,6 @@ public class ChannelController implements ChannelApi {
   }
 
   @GetMapping
-  @Override
   public ResponseEntity<List<ChannelDto>> findAll(@RequestParam("userId") UUID userId) {
     List<ChannelDto> channels = channelService.findAllByUserId(userId);
     return ResponseEntity
