@@ -395,8 +395,8 @@ class DiscodeitApplicationTests {
 		var cursorRequest = get("/api/messages").param("channelId", channelId.toString());
 		mvc.perform(cursorRequest)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.content", hasSize(49)))
-				.andExpect(jsonPath("$.nextCursor.id").value(ids[3].toString()))
+				.andExpect(jsonPath("$.content", hasSize(50)))
+				.andExpect(jsonPath("$.nextCursor.id").value(boundaryId))
 				.andExpect(jsonPath("$.hasNext").value(true))
 				.andExpect(jsonPath("$.number").doesNotHaveJsonPath());
 
@@ -434,10 +434,29 @@ class DiscodeitApplicationTests {
 
 		jdbc.update("update messages set created_at = ? where channel_id = ?", baseTime, channelId);
 		entityManager.clear();
+		var orderedIds = jdbc.queryForList(
+				"select id from messages where channel_id = ? order by created_at desc, id desc", UUID.class, channelId)
+				.stream().map(UUID::toString).toList();
+		assertEquals(53, orderedIds.size());
+		String nextCursorId = orderedIds.get(49);
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.content", hasSize(53)))
-				.andExpect(jsonPath("$.hasNext").value(false));
+				.andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(orderedIds.subList(0, 50).toArray(String[]::new))))
+				.andExpect(jsonPath("$.nextCursor.id").value(nextCursorId))
+				.andExpect(jsonPath("$.hasNext").value(true));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor[createdAt]", baseTime.toInstant().toString()).param("cursor[id]", nextCursorId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(orderedIds.subList(50, 53).toArray(String[]::new))))
+				.andExpect(jsonPath("$.hasNext").value(false))
+				.andExpect(jsonPath("$.nextCursor").value(nullValue()));
+
+		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
+						.param("cursor", baseTime.toInstant().toString()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value(
+						"같은 작성 시각의 메시지가 여러 건입니다. 다음 페이지를 조회하려면 cursorId를 함께 보내주세요."));
 
 		mvc.perform(get("/api/messages").param("channelId", channelId.toString())
 						.param("cursorId", boundaryId))
