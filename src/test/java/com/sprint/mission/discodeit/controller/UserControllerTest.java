@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.BDDMockito.*;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
  * UserService를 모의하여 요청 바인딩, 검증, 상태 코드, JSON 응답을 검증합니다.
@@ -155,6 +157,42 @@ class UserControllerTest {
         mockMvc.perform(delete("/api/users/{userId}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("전체 사용자 목록을 JSON 배열로 반환한다")
+    void findAllUser_returnsUsers() throws Exception {
+        given(userService.readAllUser()).willReturn(
+                List.of(new UserDto(id, "mina", "mina@example.org", null, true)));
+
+        mockMvc.perform(get("/api/users"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].username").value("mina"));
+    }
+
+    @Test
+    @DisplayName("수정할 이름에 공백이 있으면 400을 반환한다")
+    void updateUser_rejectsUsernameWithSpace() throws Exception {
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/users/{userId}", id)
+                        .file(jsonPart("userUpdateRequest", """
+                                {"newUsername":"mi na"}
+                                """)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.newUsername")
+                        .value("사용자 이름에는 공백을 포함할 수 없습니다."));
+
+        then(userService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("사용자 ID가 UUID 형식이 아니면 400을 반환한다")
+    void deleteUser_rejectsInvalidId() throws Exception {
+        mockMvc.perform(delete("/api/users/{userId}", "wrong-id"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        then(userService).shouldHaveNoInteractions();
     }
 
     private MockMultipartFile jsonPart(String name, String json) {
