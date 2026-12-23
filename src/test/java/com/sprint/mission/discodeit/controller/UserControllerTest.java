@@ -50,6 +50,47 @@ class UserControllerTest {
 
     private final UUID id = UUID.randomUUID();
 
+    /** 같은 입력이 가입과 부분 수정에서 동일하게 거절되는지 확인합니다. */
+    @Test
+    @DisplayName("가입과 수정 모두 이름, 이메일, 비밀번호에 공백을 허용하지 않는다")
+    void createAndUpdate_rejectWhitespace() throws Exception {
+        // Given - 세 항목 모두 중간에 공백이 있는 요청을 준비한다.
+        String create = """
+                {"username":"mi na","email":"mi na@example.org","password":"sec ret"}
+                """;
+        String update = """
+                {"newUsername":"mi na","newEmail":"mi na@example.org","newPassword":"sec ret"}
+                """;
+
+        // When & Then - 이메일은 형식 오류도 발생할 수 있어 공백 오류의 포함 여부를 확인한다.
+        mockMvc.perform(multipart("/api/users").file(jsonPart("userCreateRequest", create)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.username").value("사용자 이름에는 공백을 포함할 수 없습니다."))
+                .andExpect(jsonPath("$.details.email").value(org.hamcrest.Matchers.containsString("이메일에는 공백을 포함할 수 없습니다.")))
+                .andExpect(jsonPath("$.details.password").value("비밀번호는 공백을 포함할 수 없습니다."));
+
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/users/{userId}", id)
+                        .file(jsonPart("userUpdateRequest", update)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.newUsername").value("사용자 이름에는 공백을 포함할 수 없습니다."))
+                .andExpect(jsonPath("$.details.newEmail").value(org.hamcrest.Matchers.containsString("이메일에는 공백을 포함할 수 없습니다.")))
+                .andExpect(jsonPath("$.details.newPassword").value("비밀번호는 공백을 포함할 수 없습니다."));
+
+        then(userService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("가입 시 이름, 이메일, 비밀번호를 생략하면 필수 오류를 반환한다")
+    void createUser_requiresAllFields() throws Exception {
+        mockMvc.perform(multipart("/api/users").file(jsonPart("userCreateRequest", "{}")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.username").value("사용자 이름은 필수입니다."))
+                .andExpect(jsonPath("$.details.email").value("이메일은 필수입니다."))
+                .andExpect(jsonPath("$.details.password").value("비밀번호는 필수입니다."));
+
+        then(userService).shouldHaveNoInteractions();
+    }
+
     @Test
     @DisplayName("사용자를 생성하면 201과 사용자 JSON을 반환한다")
     void createUser_returnsCreatedUser() throws Exception {
