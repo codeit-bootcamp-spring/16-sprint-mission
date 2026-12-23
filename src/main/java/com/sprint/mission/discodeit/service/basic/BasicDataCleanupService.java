@@ -14,13 +14,15 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.DataCleanupService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicDataCleanupService implements DataCleanupService {
@@ -31,11 +33,12 @@ public class BasicDataCleanupService implements DataCleanupService {
     private final ReadStatusRepository readStatusRepository;
 
     @Override
-    @Transactional
     public void deleteUserData(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.USER_NOT_FOUND, userId));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_NOT_FOUND,
+                        Map.of("userId", userId),
+                        userId));
 
         List<ReadStatus> readStatuses =
                 readStatusRepository.findByUserId(userId);
@@ -47,31 +50,40 @@ public class BasicDataCleanupService implements DataCleanupService {
 
             if (channel.getType() == ChannelType.PRIVATE
                     && readStatusRepository.findByChannelId(channel.getId()).isEmpty()) {
+
                 deleteChannel(channel);
             }
         }
 
         userRepository.delete(user);
+
+        log.debug("사용자 데이터 정리 완료 - userId={}", userId);
     }
 
     @Override
-    @Transactional
     public void deleteMessageData(UUID messageId) {
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.MESSAGE_NOT_FOUND, messageId));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.MESSAGE_NOT_FOUND,
+                        Map.of("messageId", messageId),
+                        messageId));
 
         messageRepository.delete(message);
+
+        log.debug("메시지 데이터 정리 완료 - messageId={}", messageId);
     }
 
     @Override
-    @Transactional
     public void deleteChannelData(UUID channelId) {
         Channel channel = channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.CHANNEL_NOT_FOUND, channelId));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.CHANNEL_NOT_FOUND,
+                        Map.of("channelId", channelId),
+                        channelId));
 
         deleteChannel(channel);
+
+        log.debug("채널 데이터 정리 완료 - channelId={}", channelId);
     }
 
     private void deleteChannel(Channel channel) {
@@ -83,5 +95,8 @@ public class BasicDataCleanupService implements DataCleanupService {
         readStatusRepository.deleteByChannelId(channel.getId());
 
         channelRepository.delete(channel);
+
+        log.debug("채널 및 연관 데이터 삭제 처리 완료 - channelId={}, messageCount={}",
+                channel.getId(), messages.size());
     }
 }
