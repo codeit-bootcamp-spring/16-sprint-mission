@@ -31,7 +31,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Files;
@@ -48,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -68,6 +69,9 @@ class DiscodeitApplicationTests {
 
 	@Autowired
 	private ChannelService channels;
+
+	@Autowired
+	private ChannelRepository channelRepository;
 
 	@Autowired
 	private MessageService messages;
@@ -159,24 +163,29 @@ class DiscodeitApplicationTests {
 	@Transactional
 	void auditingSetsTimestampsWhenPersistingAndUpdating() {
 		Channel channel = new Channel("audit test", "before update");
-		// Clear the fallback values to verify that JPA supplies both timestamps.
-		ReflectionTestUtils.setField(channel, "createdAt", null);
-		ReflectionTestUtils.setField(channel, "updatedAt", null);
-		entityManager.persist(channel);
-		entityManager.flush();
-		entityManager.refresh(channel);
+		assertNotNull(channel.getId());
+		assertTrue(channel.isNew());
+		assertNull(channel.getCreatedAt());
+		assertNull(channel.getUpdatedAt());
+
+		assertSame(channel, channelRepository.saveAndFlush(channel));
+		assertFalse(channel.isNew());
+		entityManager.clear();
+		channel = channelRepository.findById(channel.getId()).orElseThrow();
+		assertFalse(channel.isNew());
 
 		Instant createdAt = channel.getCreatedAt();
 		assertNotNull(createdAt);
 		assertEquals(createdAt, channel.getUpdatedAt());
 
+		Instant previousUpdatedAt = channel.getUpdatedAt();
 		channel.update("audit test", "after update");
-		ReflectionTestUtils.setField(channel, "updatedAt", null);
+		assertEquals(previousUpdatedAt, channel.getUpdatedAt());
 		entityManager.flush();
 		entityManager.refresh(channel);
 
 		assertEquals(createdAt, channel.getCreatedAt());
-		assertNotNull(channel.getUpdatedAt());
+		assertTrue(channel.getUpdatedAt().isAfter(previousUpdatedAt));
 	}
 
 	@Test

@@ -50,6 +50,5 @@ public class UserStatus extends BaseUpdatableEntity {
 
     public void updateLastActiveAt(Instant lastActiveAt) {
         this.lastActiveAt = lastActiveAt;
-        updateUpdatedAt();
     }
 }
