@@ -17,9 +17,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicUserStatusService implements UserStatusService {
@@ -43,6 +45,7 @@ public class BasicUserStatusService implements UserStatusService {
     Instant lastActiveAt = request.lastActiveAt();
     UserStatus userStatus = new UserStatus(user, lastActiveAt);
     userStatusRepository.save(userStatus);
+    log.info("사용자 상태 생성 완료: userStatusId={}, userId={}", userStatus.getId(), userId);
     return userStatusMapper.toDto(userStatus);
   }
 
@@ -69,6 +72,7 @@ public class BasicUserStatusService implements UserStatusService {
         .orElseThrow(() -> new UserStatusNotFoundException("userStatusId", userStatusId));
     userStatus.update(newLastActiveAt);
 
+    log.debug("사용자 상태 수정 완료: userStatusId={}", userStatus.getId());
     return userStatusMapper.toDto(userStatus);
   }
 
@@ -81,6 +85,7 @@ public class BasicUserStatusService implements UserStatusService {
         .orElseThrow(() -> new UserStatusNotFoundException("userId", userId));
     userStatus.update(newLastActiveAt);
 
+    log.debug("사용자 상태 수정 완료: userStatusId={}", userStatus.getId());
     return userStatusMapper.toDto(userStatus);
   }
 
@@ -91,5 +96,6 @@ public class BasicUserStatusService implements UserStatusService {
       throw new UserStatusNotFoundException("userStatusId", userStatusId);
     }
     userStatusRepository.deleteById(userStatusId);
+    log.info("사용자 상태 삭제 완료: userStatusId={}", userStatusId);
   }
 }
