@@ -20,9 +20,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicUserService implements UserService {
@@ -39,6 +41,7 @@ public class BasicUserService implements UserService {
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     String username = userCreateRequest.username();
     String email = userCreateRequest.email();
+    log.debug("사용자 생성 시작: username={}", username);
 
     if (userRepository.existsByEmail(email)) {
       throw new UserAlreadyExistsException("email", email);
@@ -66,6 +69,7 @@ public class BasicUserService implements UserService {
     UserStatus userStatus = new UserStatus(user, now);
 
     userRepository.save(user);
+    log.info("사용자 생성 완료: userId={}, username={}", user.getId(), username);
     return userMapper.toDto(user);
   }
 
@@ -88,6 +92,7 @@ public class BasicUserService implements UserService {
   @Override
   public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
+    log.debug("사용자 수정 시작: userId={}", userId);
     User user = userRepository.findById(userId)
         .orElseThrow(() -> new UserNotFoundException(userId));
 
@@ -117,16 +122,19 @@ public class BasicUserService implements UserService {
     String newPassword = userUpdateRequest.newPassword();
     user.update(newUsername, newEmail, newPassword, nullableProfile);
 
+    log.info("사용자 수정 완료: userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional
   @Override
   public void delete(UUID userId) {
+    log.debug("사용자 삭제 시작: userId={}", userId);
     if (!userRepository.existsById(userId)) {
       throw new UserNotFoundException(userId);
     }
 
     userRepository.deleteById(userId);
+    log.info("사용자 삭제 완료: userId={}", userId);
   }
 }
