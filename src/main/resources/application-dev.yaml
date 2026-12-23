@@ -12,6 +12,11 @@ spring:
     admin:
       client:
         url: http://localhost:9090
+        # 같은 컴퓨터에서 실행하는 Admin 서버가 개발 서버의 실제 설정 포트로 접근하도록 한다.
+        instance:
+          service-base-url: http://localhost:${server.port}
+          management-base-url: http://localhost:${server.port}
+          health-url: http://localhost:${server.port}/actuator/health
 
   # 개발용 PostgreSQL 데이터베이스 연결 정보
   datasource:
