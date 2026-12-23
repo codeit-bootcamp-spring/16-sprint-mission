@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <property name="LOG_PATTERN" value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} - %msg%n"/>
+    <!-- 콘솔과 파일에 요청 ID, HTTP 메서드, URL을 같은 순서로 출력한다. -->
+    <!-- 서버 시작 등 요청 정보가 없는 경우 각 항목을 하이픈으로 표시한다. -->
+    <property name="LOG_PATTERN"
+              value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} [%X{requestId:--} %X{requestMethod:--} %X{requestUrl:--}] - %msg%n"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
