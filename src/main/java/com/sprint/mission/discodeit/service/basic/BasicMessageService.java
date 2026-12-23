@@ -279,27 +279,22 @@ public class BasicMessageService implements MessageService {
 
     // 마지막 메시지와 생성 시각이 같은 나머지 메시지를 추가하므로 응답 건수는 요청한 size를 초과할 수 있다.
     private Slice<Message> includeBoundaryMessages(UUID channelId, Slice<Message> page) {
-        List<Message> messages = new ArrayList<>(page.getContent());
-        Pageable batch = PageRequest.of(0, 100, page.getSort());
+        Message last = page.getContent().get(page.getNumberOfElements() - 1);
+        List<Message> remaining = messageRepository.findRemainingAtBoundary(
+                channelId, last.getCreatedAt(), last.getId());
 
-        // 같은 시각의 메시지가 100건을 넘어도 마지막으로 추가한 메시지의 복합 커서로 이어 읽는다.
-        while (true) {
-            Message last = messages.get(messages.size() - 1);
-            Slice<Message> remaining = messageRepository.findAllByChannelIdWithCursor(
-                    channelId, last.getCreatedAt(), last.getId(), batch);
-
-            for (Message message : remaining) {
-                // 내림차순이므로 시각이 처음 달라진 메시지부터 다음 페이지에 남긴다.
-                if (!message.getCreatedAt().equals(last.getCreatedAt())) {
-                    return new SliceImpl<>(messages, page.getPageable(), true);
-                }
-                messages.add(message);
-            }
-            // 남은 메시지를 모두 현재 페이지에 포함했으므로 다음 페이지가 없다.
-            if (!remaining.hasNext()) {
-                return new SliceImpl<>(messages, page.getPageable(), false);
-            }
+        // hasNext가 참인 페이지에서만 호출된다. 동시각 메시지가 없으면 다음 건은 더 오래된 메시지다.
+        if (remaining.isEmpty()) {
+            return page;
         }
+
+        List<Message> messages = new ArrayList<>(page.getContent());
+        messages.addAll(remaining);
+
+        // 기존 hasNext가 가리키던 메시지를 이번 응답에 포함했으므로 다음 페이지 여부를 다시 확인한다.
+        boolean hasNext = messageRepository.existsByChannel_IdAndCreatedAtLessThan(
+                channelId, last.getCreatedAt());
+        return new SliceImpl<>(messages, page.getPageable(), hasNext);
     }
 
     // 메시지 수정 작업을 하나의 트랜잭션으로 관리한다.

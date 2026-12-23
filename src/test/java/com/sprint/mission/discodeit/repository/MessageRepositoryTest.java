@@ -139,6 +139,31 @@ class MessageRepositoryTest {
                 .containsExactly(ordered.get(1).getId(), ordered.get(2).getId());
     }
 
+    /**
+     * 경계 시각에 남은 메시지와 다음 페이지에 속한 메시지를 구분합니다.
+     */
+    @Test
+    @DisplayName("경계 조회는 같은 시각의 나머지만 ID 내림차순으로 반환하고 이전 시각은 제외한다")
+    void findRemainingAtBoundary_returnsOnlyTiesInDescendingOrder() {
+        // Given — 같은 시각 세 건과 더 오래된 한 건을 저장하고 DB 정렬 순서로 커서를 정한다.
+        saveMessage(T1);
+        saveMessage(T2);
+        saveMessage(T2);
+        saveMessage(T2);
+        clear();
+        List<Message> ordered = messages.findAllByChannel_Id(channel.getId(), page(4)).getContent();
+
+        // When — 첫 번째 메시지 다음의 동시각 메시지만 조회한다.
+        List<Message> result = messages.findRemainingAtBoundary(channel.getId(), T2, ordered.get(0).getId());
+
+        // Then — 이전 시각 메시지는 다음 페이지 존재 여부에만 반영된다.
+        assertThat(result).extracting(Message::getId)
+                .containsExactly(ordered.get(1).getId(), ordered.get(2).getId());
+        assertThat(messages.existsByChannel_IdAndCreatedAtLessThan(channel.getId(), T2)).isTrue();
+        assertThat(messages.existsByChannel_IdAndCreatedAtLessThan(channel.getId(), T1)).isFalse();
+        assertThat(messages.findRemainingAtBoundary(channel.getId(), T2, ordered.get(2).getId())).isEmpty();
+    }
+
     @Test
     @DisplayName("가장 오래된 메시지가 커서이면 빈 Slice를 반환한다")
     void findAllByChannelIdWithCursor_returnsEmptyAtEnd() {

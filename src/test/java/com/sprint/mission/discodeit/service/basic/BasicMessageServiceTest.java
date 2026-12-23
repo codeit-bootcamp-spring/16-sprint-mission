@@ -23,6 +23,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
@@ -231,9 +233,10 @@ class BasicMessageServiceTest {
      * 날짜만으로 다음 페이지를 요청하면 같은 시각의 메시지를 건너뛸 수 있습니다.
      * 한 건을 요청해도 경계에 걸친 두 건을 모두 반환하는지 확인합니다.
      */
-    @Test
+    @ParameterizedTest(name = "더 오래된 메시지 존재 여부 = {0}")
+    @ValueSource(booleans = {true, false})
     @DisplayName("첫 페이지의 마지막 메시지와 생성 시각이 같은 메시지도 함께 반환한다")
-    void findAllByChannelId_includesAllMessagesAtFirstPageBoundary() {
+    void findAllByChannelId_includesAllMessagesAtFirstPageBoundary(boolean hasOlderMessages) {
         // Given — 생성 시각이 같은 두 메시지를 준비한다. 한 건씩 조회하면 두 번째 메시지가 페이지 경계에 걸린다.
         Message next = new Message("next", author, channel, List.of());
         ReflectionTestUtils.setField(message, "id", messageId);
@@ -244,8 +247,9 @@ class BasicMessageServiceTest {
         given(messages.findAllByChannel_Id(channelId, sorted))
                 .willReturn(new SliceImpl<>(List.of(message), sorted, true));
         // 첫 조회에서 남은 한 건은 마지막 시각과 ID를 함께 사용하는 추가 조회에서 반환하도록 설정한다.
-        given(messages.findAllByChannelIdWithCursor(eq(channelId), eq(time), eq(messageId), any()))
-                .willReturn(new SliceImpl<>(List.of(next)));
+        given(messages.findRemainingAtBoundary(channelId, time, messageId))
+                .willReturn(List.of(next));
+        given(messages.existsByChannel_IdAndCreatedAtLessThan(channelId, time)).willReturn(hasOlderMessages);
         MessageDto firstDto = dto(messageId, "hello");
         MessageDto nextDto = dto(UUID.randomUUID(), "next");
         given(mapper.toDto(message)).willReturn(firstDto);
@@ -254,9 +258,32 @@ class BasicMessageServiceTest {
         // When — 커서 없이 첫 페이지를 한 건만 요청한다.
         Slice<MessageDto> result = service.findAllByChannelId(channelId, null, PageRequest.of(0, 1));
 
-        // Then — 다음 날짜형 커서가 같은 시각을 건너뛰므로 이번 응답에 두 건을 모두 담고 다음 페이지는 없다고 표시한다.
+        // Then — 다음 날짜형 커서가 같은 시각을 건너뛰므로 두 건을 모두 담고 더 오래된 메시지가 있을 때만 다음 페이지를 표시한다.
         assertThat(result.getContent()).containsExactly(firstDto, nextDto);
-        assertThat(result.hasNext()).isFalse();
+        assertThat(result.hasNext()).isEqualTo(hasOlderMessages);
+    }
+
+    /** 경계에 중복이 없으면 기존 Slice의 다음 페이지 정보를 그대로 사용합니다. */
+    @Test
+    @DisplayName("경계 시각에 남은 메시지가 없으면 별도 존재 조회 없이 다음 페이지를 유지한다")
+    void findAllByChannelId_preservesNextPageWithoutTies() {
+        // Given — 다음 메시지는 현재 페이지의 마지막 메시지보다 오래됐다.
+        ReflectionTestUtils.setField(message, "id", messageId);
+        ReflectionTestUtils.setField(message, "createdAt", time);
+        PageRequest sorted = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        given(channels.existsById(channelId)).willReturn(true);
+        given(messages.findAllByChannel_Id(channelId, sorted))
+                .willReturn(new SliceImpl<>(List.of(message), sorted, true));
+        given(messages.findRemainingAtBoundary(channelId, time, messageId)).willReturn(List.of());
+        given(mapper.toDto(message)).willReturn(dto(messageId, "hello"));
+
+        // When — 첫 페이지를 조회한다.
+        Slice<MessageDto> result = service.findAllByChannelId(channelId, null, PageRequest.of(0, 1));
+
+        // Then — 다음 페이지에 속한 메시지를 추가로 읽지 않는다.
+        assertThat(result.getNumberOfElements()).isOne();
+        assertThat(result.hasNext()).isTrue();
+        then(messages).should(never()).existsByChannel_IdAndCreatedAtLessThan(any(), any());
     }
 
     /**
