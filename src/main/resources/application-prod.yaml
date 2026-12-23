@@ -35,3 +35,9 @@ logging:
     # 기본 로그 레벨을 변경해도 SQL과 바인딩 값은 출력하지 않도록 명시적으로 끈다.
     org.hibernate.SQL: "OFF"
     org.hibernate.orm.jdbc.bind: "OFF"
+
+# 운영 서버에서는 관리 정보를 애플리케이션의 외부 공개 포트와 분리한다.
+management:
+  server:
+    address: 127.0.0.1
+    port: ${PROD_MANAGEMENT_PORT:9090}

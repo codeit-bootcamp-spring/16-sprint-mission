@@ -1,11 +1,11 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.2'
+    id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.sprint.mission'
-version = '1.0-SNAPSHOT'
+version = '1.7.0'
 
 java {
     toolchain {
@@ -19,6 +19,7 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework:spring-tx'
 
     // Spring Data JPA 의존성을 추가해 JPA 기반의 엔티티 매핑 및 DB 연동 기능을 사용할 수 있도록 했습니다.
@@ -58,4 +59,9 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// Actuator에서 Gradle 프로젝트 버전을 읽을 수 있도록 빌드 정보를 생성한다.
+springBoot {
+    buildInfo()
 }

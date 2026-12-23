@@ -26,3 +26,30 @@ discodeit:
 logging:
   level:
     root: INFO
+
+# 서버 상태와 설정 조회에 필요한 관리 엔드포인트만 공개한다.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+  endpoint:
+    loggers:
+      access: read-only
+  info:
+    # 빌드 버전은 info.app에 포함하므로 별도의 build 항목은 생략한다.
+    build:
+      enabled: false
+    env:
+      enabled: true
+
+# 프로파일별 실제 설정값을 참조해 설정 변경 시에도 같은 값을 표시한다.
+info:
+  jpa:
+    ddl-auto: ${spring.jpa.hibernate.ddl-auto}
+  storage:
+    type: ${discodeit.storage.type}
+    path: ${discodeit.storage.local.root-path}
+  multipart:
+    max-file-size: ${spring.servlet.multipart.max-file-size}
+    max-request-size: ${spring.servlet.multipart.max-request-size}
