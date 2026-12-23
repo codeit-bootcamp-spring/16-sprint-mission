@@ -37,7 +37,7 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
 
-    // 비밀번호 암호화 및 검증을 위한 객체
+    // 사용자 생성과 비밀번호 변경 시 사용할 해시 생성기
     private final PasswordEncoder passwordEncoder;
 
     // 사용자 정보의 DTO 변환을 담당하는 Mapper
@@ -71,7 +71,7 @@ public class BasicUserService implements UserService {
             profileContent = createBinaryContent(profile);
         }
 
-        // 4. 비밀번호를 BCrypt 방식으로 암호화하고 사용자 생성
+        // 4. 사용자 엔티티에는 원문 대신 BCrypt 해시를 전달한다.
         String encodedPassword = passwordEncoder.encode(request.password());
 
         // 5. 사용자 객체를 생성한다.
@@ -125,6 +125,7 @@ public class BasicUserService implements UserService {
             return savedBinaryContent;
 
         } catch (IOException ioException) {
+            // 업로드 요청에서 파일을 읽지 못한 경우다. 저장소 쓰기 실패는 FileSaveFailedException으로 전파된다.
             throw new ProfileReadFailedException(ioException);
         }
     }
@@ -189,8 +190,7 @@ public class BasicUserService implements UserService {
             throw new DuplicateEmailException();
         }
 
-        // 새 비밀번호가 전달된 경우 암호화하고,
-        // 전달되지 않은 경우 기존 비밀번호를 유지한다.
+        // 새 비밀번호만 해시한다. 변경 요청이 없으면 기존 해시를 다시 인코딩하지 않는다.
         String password = request.newPassword() != null
                 ? passwordEncoder.encode(request.newPassword())
                 : targetUser.getPassword();
@@ -214,7 +214,8 @@ public class BasicUserService implements UserService {
             // 기존 프로필 이미지가 존재하면 메타 정보를 삭제한다.
             if (oldProfile != null) {
 
-                // 기존 프로필을 삭제하기 전에 변경된 외래 키를 DB에 반영한다.
+                // 기존 프로필을 참조하는 외래 키가 남지 않도록 새 프로필 연결을 먼저 flush한다.
+                // 이 시점에는 아직 커밋되지 않아 이후 작업이 실패하면 참조 변경도 롤백된다.
                 userRepository.flush();
 
                 binaryContentRepository.delete(oldProfile);
@@ -252,7 +253,7 @@ public class BasicUserService implements UserService {
         userRepository.delete(user);
 
         // 4. 프로필 이미지가 존재하면 메타 정보를 별도로 삭제한다.
-        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 파일도 삭제된다.
+        // 실제 파일은 커밋 후에 삭제를 시도하므로 사용자 삭제가 롤백되면 기존 파일이 유지된다.
         if (profile != null) {
 
             // 사용자 삭제를 먼저 데이터베이스에 반영한다.

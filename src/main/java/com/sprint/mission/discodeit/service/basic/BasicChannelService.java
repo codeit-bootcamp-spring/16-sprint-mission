@@ -102,7 +102,8 @@ public class BasicChannelService implements ChannelService {
             throw new ChannelParticipantsRequiredException();
         }
 
-        // 2. 중복된 참여자 ID를 제거하고 사용자 엔티티를 조회한다.
+        // 2. 한 사용자에게 읽음 상태가 중복 생성되지 않도록 ID 중복을 제거한다.
+        // 존재하지 않는 참여자가 있으면 채널을 저장하기 전에 생성을 중단한다.
         List<User> participants;
         try {
             participants = participantIds.stream()
@@ -118,7 +119,7 @@ public class BasicChannelService implements ChannelService {
         Channel channel = Channel.createPrivateChannel();
         Channel savedChannel = channelRepository.save(channel);
 
-        // 4. 참여자의 초기 읽음 시각을 설정한다.
+        // 4. 반복문 밖에서 시각을 한 번만 구해 모든 참여자에게 같은 초기 읽음 시각을 적용한다.
         Instant lastReadAt = Instant.now();
 
         // 5. 각 참여자의 ReadStatus를 생성하여 참여 관계를 설정한다.
@@ -310,7 +311,7 @@ public class BasicChannelService implements ChannelService {
             throw new DuplicateChannelException();
         }
 
-        // 5. 변경 사항이 없다면 기존 채널 정보를 반환한다.
+        // 5. 채널 정보가 그대로여도 새 메시지가 있을 수 있어 최근 메시지 시각은 다시 조회한다.
         if (Objects.equals(targetChannel.getName(), newChannelName)
                 && Objects.equals(
                 targetChannel.getDescription(), newDescription)) {
@@ -359,7 +360,7 @@ public class BasicChannelService implements ChannelService {
 
         // 2. 해당 채널의 모든 메시지를 삭제한다.
         // 메시지에 연결된 첨부파일의 메타 정보도 영속성 전이를 통해 함께 삭제된다.
-        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
+        // 실제 파일 삭제는 EntityListener가 커밋 후 실행하도록 예약해 롤백 시 파일을 보존한다.
         messageRepository.deleteByChannel_Id(id);
 
         // 3. 채널에 연결된 읽음 상태를 삭제한다.
@@ -465,7 +466,8 @@ public class BasicChannelService implements ChannelService {
                 : List.of();
     }
 
-    // 해당 채널의 가장 최근 메시지 생성 시각을 조회한다.
+    // 메시지 엔티티 전체를 불러오지 않고 MAX(createdAt)으로 최근 시각만 조회한다.
+    // 메시지가 없는 채널은 null을 그대로 Mapper에 전달한다.
     private Instant findLastMessageAt(UUID channelId) {
 
         return messageRepository

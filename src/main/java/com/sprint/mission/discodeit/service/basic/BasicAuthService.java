@@ -22,7 +22,7 @@ public class BasicAuthService implements AuthService {
     // 로그인에 필요한 유저 정보를 조회하기 위해 UserRepository를 주입받는다.
     private final UserRepository userRepository;
 
-    // 사용자가 입력한 비밀번호와 암호화된 비밀번호를 비교한다.
+    // 입력한 비밀번호가 저장된 BCrypt 해시와 일치하는지 검증한다.
     private final PasswordEncoder passwordEncoder;
 
     // 사용자 정보를 DTO로 변환하기 위해 Mapper를 주입받는다.
@@ -33,11 +33,13 @@ public class BasicAuthService implements AuthService {
     @Override
     public UserDto login(LoginRequest request) {
 
-        // 전달받은 username과 일치하는 유저를 조회한다.
+        // 사용자 조회 실패와 비밀번호 불일치는 서로 다른 인증 예외로 구분한다.
+        // 두 예외의 응답 메시지는 같지만 오류 코드와 HTTP 상태는 다르다.
         User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() ->
                         new AuthenticationUserNotFoundException());
 
+        // BCrypt는 해시를 생성할 때마다 솔트가 달라지므로 matches로 검증한다.
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new AuthenticationFailedException();
         }

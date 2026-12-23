@@ -89,7 +89,8 @@ public class BasicMessageService implements MessageService {
                     return new ChannelNotFoundException(request.channelId());
                 });
 
-        // 3. PRIVATE 채널은 참여자만 메시지를 보낼 수 있도록 제한한다.
+        // 3. PRIVATE 채널에서는 작성자와 채널에 대응하는 ReadStatus로 참여 여부를 확인한다.
+        // 권한이 없으면 첨부파일을 읽거나 저장하기 전에 요청을 거절한다.
         if (channel.getType() == ChannelType.PRIVATE
                 && readStatusRepository.findByUser_IdAndChannel_Id(
                 author.getId(), channel.getId()).isEmpty()) {
@@ -119,7 +120,7 @@ public class BasicMessageService implements MessageService {
             }
         }
 
-        // 6. 메시지 본문과 첨부파일이 모두 없는 경우 예외를 발생시킨다.
+        // 6. 비어 있는 첨부파일을 제외한 뒤 본문과 실제 저장된 파일이 모두 없으면 생성을 거절한다.
         if ((request.content() == null || request.content().isBlank())
                 && binaryContents.isEmpty()) {
 
@@ -178,6 +179,7 @@ public class BasicMessageService implements MessageService {
             return savedBinaryContent;
 
         } catch (IOException ioException) {
+            // 요청 파일 읽기 실패와 저장소 쓰기 실패를 구분하고 원인 예외를 보존한다.
             throw new AttachmentReadFailedException(ioException);
         }
     }
@@ -232,8 +234,8 @@ public class BasicMessageService implements MessageService {
             throw new CursorTimestampRequiredException();
         }
 
-        // 4. 커서와 페이지 번호를 동시에 사용하여
-        // 조회 위치가 중복 적용되는 것을 방지한다.
+        // 4. 커서가 이미 조회 시작점을 정하므로 페이지 번호는 0만 허용한다.
+        // 추가로 오프셋을 적용하면 커서 바로 다음 메시지를 건너뛸 수 있다.
         if (cursor != null && pageable.getPageNumber() != 0) {
             throw new InvalidCursorPageException();
         }
@@ -378,10 +380,10 @@ public class BasicMessageService implements MessageService {
 
         // 2. 조회한 메시지 엔티티를 삭제한다.
         // 영속성 전이를 통해 연결된 첨부파일의 메타 정보도 함께 삭제된다.
-        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
+        // EntityListener는 커밋이 성공한 뒤에만 실제 첨부파일 삭제를 시도한다.
         messageRepository.delete(targetMessage);
 
-        // 롤백된 삭제가 완료로 기록되지 않도록 커밋 이후에만 로그를 남긴다.
+        // 이 로그는 메시지의 DB 삭제가 커밋됐음을 뜻한다. 파일 삭제 결과는 EntityListener가 따로 기록한다.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {

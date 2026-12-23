@@ -30,18 +30,17 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     public UserStatusDto updateByUserId(UUID userId, Instant lastActiveAt) {
 
-        // 1. 사용자 ID를 기준으로 사용자 상태를 조회한다.
+        // 1. 요청의 ID는 User의 기본 키이므로 UserStatus의 연관 사용자 ID로 조회한다.
+        // 조회 결과가 없으면 해당 userId를 예외의 details에 남긴다.
         UserStatus userStatus = userStatusRepository.findByUser_Id(userId)
                 .orElseThrow(() ->
                         new UserStatusNotFoundException(userId));
 
-        // 2. 영속 상태의 사용자 상태 객체에서 마지막 접속 시각을 변경한다.
+        // 2. 요청에서 전달한 마지막 활동 시각을 저장한다.
+        // 온라인 여부는 UserStatus.isOnline()이 이 시각과 현재 시각을 기준으로 판단한다.
         userStatus.updateLastActiveAt(lastActiveAt);
 
-        // 3. 영속 상태의 엔티티이므로 별도의 save()를 호출하지 않는다.
-        // 변경 감지를 통해 수정 사항이 데이터베이스에 반영된다.
-
-        // 4. Mapper를 통해 사용자 상태 정보를 DTO로 변환하여 반환한다.
+        // 3. 변경된 엔티티에서 바로 DTO를 만든다. DB 반영은 JPA의 변경 감지에 맡긴다.
         return userStatusMapper.toDto(userStatus);
     }
 }

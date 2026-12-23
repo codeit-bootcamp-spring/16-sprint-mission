@@ -54,15 +54,16 @@ public class BasicReadStatusService implements ReadStatusService {
                 .orElseThrow(() ->
                         new ChannelNotFoundException(request.channelId()));
 
-        // 3. 동일한 사용자와 채널의 읽음 상태가 존재하는지 확인한다.
+        // 3. 중복 검사를 먼저 수행하므로 PRIVATE 채널의 기존 참여자도 중복 요청으로 처리된다.
+        // 어떤 조합이 중복됐는지 확인할 수 있도록 예외에 userId와 channelId를 함께 전달한다.
         readStatusRepository.findByUser_IdAndChannel_Id(
                 user.getId(), channel.getId()
         ).ifPresent(readStatus -> {
             throw new DuplicateReadStatusException(request.userId(), request.channelId());
         });
 
-        // 4. PRIVATE 채널의 읽음 상태를 임의로 생성하지 못하도록 제한한다.
-        // PRIVATE 채널의 읽음 상태는 채널 생성 과정에서 함께 생성된다.
+        // 4. PRIVATE 채널에서는 읽음 상태가 참여 자격의 근거가 된다.
+        // 비참여자가 이 API로 참여 권한을 얻지 못하도록 채널 생성 시에만 읽음 상태를 만든다.
         if (channel.getType() == ChannelType.PRIVATE) {
             throw new PrivateChannelReadStatusException(request.channelId());
         }
