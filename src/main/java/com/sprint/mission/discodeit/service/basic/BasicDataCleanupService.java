@@ -5,8 +5,10 @@ import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -35,10 +37,7 @@ public class BasicDataCleanupService implements DataCleanupService {
     @Override
     public void deleteUserData(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.USER_NOT_FOUND,
-                        Map.of("userId", userId),
-                        userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
 
         List<ReadStatus> readStatuses =
                 readStatusRepository.findByUserId(userId);
@@ -63,10 +62,7 @@ public class BasicDataCleanupService implements DataCleanupService {
     @Override
     public void deleteMessageData(UUID messageId) {
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.MESSAGE_NOT_FOUND,
-                        Map.of("messageId", messageId),
-                        messageId));
+                .orElseThrow(() -> new MessageNotFoundException(messageId));
 
         messageRepository.delete(message);
 
@@ -76,10 +72,7 @@ public class BasicDataCleanupService implements DataCleanupService {
     @Override
     public void deleteChannelData(UUID channelId) {
         Channel channel = channelRepository.findById(channelId)
-                .orElseThrow(() -> new BusinessLogicException(
-                        ExceptionCode.CHANNEL_NOT_FOUND,
-                        Map.of("channelId", channelId),
-                        channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
 
         deleteChannel(channel);
 
