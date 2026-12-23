@@ -3,6 +3,16 @@
 # =============================================
 
 spring:
+  application:
+    name: discodeit
+
+  # Admin 대시보드에 표시할 인스턴스 이름은 모든 환경에서 동일하게 사용한다.
+  boot:
+    admin:
+      client:
+        instance:
+          name: discodeit
+
   servlet:
     multipart:
       max-file-size: 10MB
