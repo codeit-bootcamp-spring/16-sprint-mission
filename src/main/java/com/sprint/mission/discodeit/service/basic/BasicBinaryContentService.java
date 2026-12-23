@@ -11,9 +11,11 @@ import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicBinaryContentService implements BinaryContentService {
@@ -28,6 +30,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     String fileName = request.fileName();
     byte[] bytes = request.bytes();
     String contentType = request.contentType();
+    log.debug("파일 업로드 시작: fileName={}, size={}", fileName, bytes.length);
     BinaryContent binaryContent = new BinaryContent(
         fileName,
         (long) bytes.length,
@@ -36,6 +39,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     binaryContentRepository.save(binaryContent);
     binaryContentStorage.put(binaryContent.getId(), bytes);
 
+    log.info("파일 업로드 완료: binaryContentId={}", binaryContent.getId());
     return binaryContentMapper.toDto(binaryContent);
   }
 
@@ -60,5 +64,6 @@ public class BasicBinaryContentService implements BinaryContentService {
       throw new BinaryContentNotFoundException(binaryContentId);
     }
     binaryContentRepository.deleteById(binaryContentId);
+    log.info("파일 삭제 완료: binaryContentId={}", binaryContentId);
   }
 }

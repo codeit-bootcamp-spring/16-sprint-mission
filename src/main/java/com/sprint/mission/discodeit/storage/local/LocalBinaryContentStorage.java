@@ -12,6 +12,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.InputStreamResource;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @ConditionalOnProperty(name = "discodeit.storage.type", havingValue = "local")
 @Component
 public class LocalBinaryContentStorage implements BinaryContentStorage {
@@ -54,6 +56,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     } catch (IOException e) {
       throw new BinaryContentProcessingException("binaryContentId", binaryContentId, e);
     }
+    log.info("파일 저장 완료: binaryContentId={}, size={}", binaryContentId, bytes.length);
     return binaryContentId;
   }
 
@@ -75,6 +78,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
   @Override
   public ResponseEntity<Resource> download(BinaryContentDto metaData) {
+    log.debug("파일 다운로드 준비: binaryContentId={}, size={}", metaData.id(), metaData.size());
     InputStream inputStream = get(metaData.id());
     Resource resource = new InputStreamResource(inputStream);
 
