@@ -10,12 +10,15 @@ import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicUserStatusService implements UserStatusService {
@@ -30,13 +33,17 @@ public class BasicUserStatusService implements UserStatusService {
             UserStatusUpdateRequest dto
     ) {
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.USER_STATUS_NOT_FOUND
-                        ));
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_STATUS_NOT_FOUND,
+                        Map.of("userId", userId)));
 
         userStatus.updateLastActiveAt(dto.newLastActiveAt());
 
-        return userStatusMapper.userStatusToUserStatusDto(userStatus);
+        UserStatusDto userStatusDto =
+                userStatusMapper.userStatusToUserStatusDto(userStatus);
+        
+        log.info("사용자 상태 수정 성공 - userId={}", userId);
+
+        return userStatusDto;
     }
 }
