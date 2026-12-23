@@ -32,6 +32,8 @@ import com.sprint.mission.discodeit.service.UserStatusService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -157,21 +159,49 @@ class DiscodeitApplicationTests {
 		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, "new-password")).id());
 	}
 
-	@Test
+	@ParameterizedTest
+	@ValueSource(ints = {15, 75})
 	@Transactional
-	void upgradesLegacyPasswordOnSuccessfulLogin() {
+	void upgradesLegacyPasswordOnSuccessfulLogin(int length) {
 		String username = "legacy-" + UUID.randomUUID();
-		var user = new User(username, username + "@example.com", "legacy-password");
+		String legacyPassword = "가".repeat(length);
+		var user = new User(username, username + "@example.com", legacyPassword);
 		new UserStatus(user, Instant.now());
 		entityManager.persist(user);
 		entityManager.flush();
 		entityManager.clear();
 
-		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, legacyPassword)).id());
 		String stored = jdbc.queryForObject("select password from users where id = ?", String.class, user.getId());
 		assertTrue(stored.startsWith("{pbkdf2@SpringSecurity_v5_8}"));
 		entityManager.clear();
-		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, "legacy-password")).id());
+		assertEquals(user.getId(), auth.login(new AuthLoginRequest(username, legacyPassword)).id());
+	}
+
+	@Test
+	@Transactional
+	void unregisteredPasswordEncoderReturnsExistingLoginFailure() throws Exception {
+		String username = "unknown-" + UUID.randomUUID();
+		String storedPassword = "{unregistered}fixture";
+		var user = new User(username, username + "@example.com", storedPassword);
+		new UserStatus(user, Instant.now());
+		entityManager.persist(user);
+		entityManager.flush();
+		entityManager.clear();
+
+		standaloneSetup(authController)
+				.setControllerAdvice(new GlobalExceptionHandler()).build()
+				.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"%s","password":"%s"}
+								""".formatted(username, storedPassword)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+				.andExpect(jsonPath("$.message").value("Wrong password"));
+
+		assertEquals(storedPassword,
+				jdbc.queryForObject("select password from users where id = ?", String.class, user.getId()));
 	}
 
 	@Test
