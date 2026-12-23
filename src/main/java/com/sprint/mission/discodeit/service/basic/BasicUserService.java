@@ -15,6 +15,7 @@ import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +23,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicUserService implements UserService {
@@ -57,7 +60,11 @@ public class BasicUserService implements UserService {
 
         User savedUser = userRepository.save(user);
 
-        return userMapper.userToUserDto(savedUser);
+        UserDto userDto = userMapper.userToUserDto(savedUser);
+
+        log.info("사용자 생성 성공 - userId={}", userDto.id());
+
+        return userDto;
     }
 
     @Override
@@ -65,15 +72,22 @@ public class BasicUserService implements UserService {
     public UserDto findUser(UUID userId) {
         User user = findUserEntity(userId);
 
-        return userMapper.userToUserDto(user);
+        UserDto userDto = userMapper.userToUserDto(user);
+
+        log.info("사용자 조회 성공 - userId={}", userDto.id());
+
+        return userDto;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> findAllUsers() {
-        return userMapper.usersToUserDtos(
-                userRepository.findAll()
-        );
+        List<UserDto> userDtos =
+                userMapper.usersToUserDtos(userRepository.findAll());
+
+        log.info("사용자 목록 조회 성공 - count={}", userDtos.size());
+
+        return userDtos;
     }
 
     @Override
@@ -105,13 +119,19 @@ public class BasicUserService implements UserService {
             user.changeProfile(newProfile);
         }
 
-        return userMapper.userToUserDto(user);
+        UserDto userDto = userMapper.userToUserDto(user);
+
+        log.info("사용자 수정 성공 - userId={}", userDto.id());
+
+        return userDto;
     }
 
     @Override
     @Transactional
     public void deleteUser(UUID userId) {
         dataCleanupService.deleteUserData(userId);
+
+        log.info("사용자 삭제 성공 - userId={}", userId);
     }
 
     private BinaryContent saveProfile(
@@ -131,14 +151,18 @@ public class BasicUserService implements UserService {
                 profile.getBytes()
         );
 
+        log.debug("프로필 이미지 저장 성공 - binaryContentId={}, size={}",
+                savedBinaryContent.getId(), profile.getSize());
+
         return savedBinaryContent;
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.USER_NOT_FOUND, userId)
-                );
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_NOT_FOUND,
+                        Map.of("userId", userId),
+                        userId));
     }
 
     private void validateUsernameDuplicate(
@@ -150,7 +174,11 @@ public class BasicUserService implements UserService {
                 : userRepository.existsByUsernameAndIdNot(username, excludeUserId);
 
         if (duplicated) {
-            throw new BusinessLogicException(ExceptionCode.USERNAME_ALREADY_EXISTS);
+            throw new BusinessLogicException(
+                    ExceptionCode.USERNAME_ALREADY_EXISTS,
+                    excludeUserId == null
+                            ? Map.of()
+                            : Map.of("userId", excludeUserId));
         }
     }
 
@@ -167,7 +195,11 @@ public class BasicUserService implements UserService {
                 : userRepository.existsByEmailAndIdNot(email, excludeUserId);
 
         if (duplicated) {
-            throw new BusinessLogicException(ExceptionCode.EMAIL_ALREADY_EXISTS);
+            throw new BusinessLogicException(
+                    ExceptionCode.EMAIL_ALREADY_EXISTS,
+                    excludeUserId == null
+                            ? Map.of()
+                            : Map.of("userId", excludeUserId));
         }
     }
 }
