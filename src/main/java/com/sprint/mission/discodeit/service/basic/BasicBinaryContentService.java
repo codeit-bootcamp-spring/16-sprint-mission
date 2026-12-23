@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -29,12 +30,10 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Transactional(readOnly = true)
     public BinaryContentDto find(UUID binaryContentId) {
         BinaryContent binaryContent = binaryContentRepository.findById(binaryContentId)
-                .orElseThrow(() -> {
-                    log.warn("파일 정보 조회 실패 - 존재하지 않는 파일, binaryContentId={}",
-                            binaryContentId);
-                    return new BusinessLogicException(
-                            ExceptionCode.BINARY_CONTENT_NOT_FOUND, binaryContentId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.BINARY_CONTENT_NOT_FOUND,
+                        Map.of("binaryContentId", binaryContentId),
+                        binaryContentId));
 
         BinaryContentDto binaryContentDto =
                 binaryContentMapper.binaryContentToBinaryContentDto(binaryContent);
