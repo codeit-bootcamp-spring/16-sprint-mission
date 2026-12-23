@@ -11,4 +11,18 @@ public record ErrorResponse(
         String exceptionType,
         int status
 ) {
+    public static ErrorResponse of(
+            ErrorCode errorCode,
+            Map<String, Object> details,
+            Exception e
+    ) {
+        return new ErrorResponse(
+                Instant.now(),
+                errorCode.name(),
+                errorCode.getMessage(),
+                Map.copyOf(details),
+                e.getClass().getSimpleName(),
+                errorCode.getStatus().value()
+        );
+    }
 }
