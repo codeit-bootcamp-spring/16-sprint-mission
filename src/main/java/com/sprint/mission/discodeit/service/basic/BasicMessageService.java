@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -58,6 +59,7 @@ public class BasicMessageService implements MessageService {
             MessageCreateRequest dto,
             List<MultipartFile> attachments
     ) throws IOException {
+
         User user = findUserEntity(dto.authorId());
         Channel channel = findChannelEntity(dto.channelId());
 
@@ -65,11 +67,9 @@ public class BasicMessageService implements MessageService {
                 && readStatusRepository.findByUserIdAndChannelId(
                 user.getId(), channel.getId()).isEmpty()) {
 
-            log.warn("메시지 생성 실패 - 비공개 채널 참여 권한 없음, userId={}, channelId={}",
-                    user.getId(), channel.getId());
-
             throw new BusinessLogicException(
-                    ExceptionCode.USER_NOT_PARTICIPANT
+                    ExceptionCode.USER_NOT_PARTICIPANT,
+                    Map.of("userId", user.getId(), "channelId", channel.getId())
             );
         }
 
@@ -80,12 +80,9 @@ public class BasicMessageService implements MessageService {
                 && attachments.stream().anyMatch(file -> !file.isEmpty());
 
         if (!hasContent && !hasAttachments) {
-
-            log.warn("메시지 생성 실패 - 메시지 내용 및 첨부파일 미존재, userId={}, channelId={}",
-                    user.getId(), channel.getId());
-
-            throw new IllegalArgumentException(
-                    "메시지 내용 또는 첨부 파일은 필수입니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.MESSAGE_CONTENT_OR_ATTACHMENT_REQUIRED,
+                    Map.of("userId", user.getId(), "channelId", channel.getId())
             );
         }
 
@@ -129,8 +126,7 @@ public class BasicMessageService implements MessageService {
                 messageMapper.messageToMessageDto(savedMessage);
 
         log.info("메시지 생성 성공 - messageId={}, channelId={}, userId={}, attachmentCount={}",
-                messageDto.id(), messageDto.channelId(),
-                messageDto.author().id(), messageDto.attachments().size());
+                messageDto.id(), channel.getId(), user.getId(), binaryContents.size());
 
         return messageDto;
     }
@@ -187,10 +183,13 @@ public class BasicMessageService implements MessageService {
         Slice<MessageDto> messageDtos =
                 messages.map(messageMapper::messageToMessageDto);
 
+        PageResponse<MessageDto> pageResponse =
+                pageResponseMapper.fromSlice(messageDtos, nextCursor);
+
         log.info("채널 메시지 목록 조회 성공 - channelId={}, count={}",
                 channelId, messageDtos.getNumberOfElements());
 
-        return pageResponseMapper.fromSlice(messageDtos, nextCursor);
+        return pageResponse;
     }
 
     @Override
@@ -221,34 +220,25 @@ public class BasicMessageService implements MessageService {
 
     private Message findMessageEntity(UUID messageId) {
         return messageRepository.findById(messageId)
-                .orElseThrow(() -> {
-                    log.warn("메시지 조회 실패 - 존재하지 않는 메시지, messageId={}",
-                            messageId);
-
-                    return new BusinessLogicException(
-                            ExceptionCode.MESSAGE_NOT_FOUND, messageId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.MESSAGE_NOT_FOUND,
+                        Map.of("messageId", messageId),
+                        messageId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> {
-                    log.warn("채널 조회 실패 - 존재하지 않는 채널, channelId={}",
-                            channelId);
-
-                    return new BusinessLogicException(
-                            ExceptionCode.CHANNEL_NOT_FOUND, channelId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.CHANNEL_NOT_FOUND,
+                        Map.of("channelId", channelId),
+                        channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    log.warn("사용자 조회 실패 - 존재하지 않는 사용자, userId={}",
-                            userId);
-
-                    return new BusinessLogicException(
-                            ExceptionCode.USER_NOT_FOUND, userId);
-                });
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.USER_NOT_FOUND,
+                        Map.of("userId", userId),
+                        userId));
     }
 }

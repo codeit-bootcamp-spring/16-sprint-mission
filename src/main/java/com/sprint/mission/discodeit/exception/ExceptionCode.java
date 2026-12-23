@@ -51,6 +51,9 @@ public enum ExceptionCode {
     MESSAGE_NOT_FOUND(
             HttpStatus.NOT_FOUND, "메시지를 찾을 수 없습니다. %s"
     ),
+    MESSAGE_CONTENT_OR_ATTACHMENT_REQUIRED(
+            HttpStatus.BAD_REQUEST, "메시지 내용 또는 첨부 파일은 필수입니다."
+    ),
 
     // ReadStatus
     READ_STATUS_NOT_FOUND(
