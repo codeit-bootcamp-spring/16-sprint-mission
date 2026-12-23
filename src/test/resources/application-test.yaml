@@ -1,0 +1,26 @@
+# 테스트 전용 인메모리 DB를 PostgreSQL 호환 모드로 실행한다.
+spring:
+  datasource:
+    url: jdbc:h2:mem:discodeit;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  # PostgreSQL용 schema.sql 대신 엔티티 매핑으로 테스트 스키마를 생성한다.
+  sql:
+    init:
+      mode: never
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+
+# SQL은 로거로만 출력해 중복을 피하고 바인딩 값은 기본적으로 숨긴다.
+logging:
+  level:
+    root: INFO
+    com.sprint.mission.discodeit: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: "OFF"
