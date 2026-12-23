@@ -1,12 +1,14 @@
 package com.sprint.mission.discodeit.exception;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
+import java.time.Instant;
+import java.util.Map;
 
-@Getter
-@AllArgsConstructor
-public class ErrorResponse {
-
-    private int status;
-    private String message;
+public record ErrorResponse(
+        Instant timestamp,
+        String code,
+        String message,
+        Map<String, Object> details,
+        String exceptionType,
+        int status
+) {
 }
