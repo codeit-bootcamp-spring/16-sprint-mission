@@ -1,8 +1,17 @@
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
 ### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
-.kotlin
 
 ### Eclipse ###
 .apt_generated
@@ -28,21 +37,10 @@ bin/
 
 ### Mac OS ###
 .DS_Store
-.idea/
 
-# Gradle cache and build output
-.gradle/
-**/.gradle/
-build/
-**/build/
+### Discodeit ###
+.discodeit
 
-# Local and IDE-specific files
-1-sprint-mission.iml
-app.txt
-
-# Local application data and backups
-.discodeit/
-data/
-data-backup/
-backup/
-Task
+### 숨김 파일 ###
+.*
+!.gitignore

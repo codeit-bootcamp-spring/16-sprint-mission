@@ -1,15 +1,37 @@
 package com.sprint.mission.discodeit.exception;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.Map;
 
-@Schema(description = "에러 응답")
 public record ErrorResponse(
-
-        @Schema(description = "에러 종류", example = "Bad Request")
-        String error,
-
-        @Schema(description = "에러 상세 메시지", example = "잘못된 요청입니다.")
-        String message
-
+        Instant timestamp,
+        String code,
+        String message,
+        Map<String, Object> details,
+        String exceptionType, // 발생한 예외의 클래스 이름
+        int status // HTTP 상태코드
 ) {
+
+    public static ErrorResponse of(DiscodeitException e, int status) {
+        return new ErrorResponse(
+                e.getTimestamp(),
+                e.getErrorCode().name(),
+                e.getErrorCode().getMessage(),
+                e.getDetails(),
+                e.getClass().getSimpleName(),
+                status
+        );
+    }
+
+    public static ErrorResponse of(Exception e, ErrorCode errorCode, Map<String, Object> details,
+                                   int status) {
+        return new ErrorResponse(
+                Instant.now(),
+                errorCode.name(),
+                errorCode.getMessage(),
+                details,
+                e.getClass().getSimpleName(),
+                status
+        );
+    }
 }

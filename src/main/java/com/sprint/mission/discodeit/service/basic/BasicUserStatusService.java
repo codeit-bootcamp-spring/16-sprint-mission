@@ -1,16 +1,18 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.userstatus.UserStatusCreateRequest;
-import com.sprint.mission.discodeit.dto.request.userstatus.UserStatusUpdateRequest;
-import com.sprint.mission.discodeit.dto.response.userstatus.UserStatusDto;
+import com.sprint.mission.discodeit.dto.data.UserStatusDto;
+import com.sprint.mission.discodeit.dto.request.UserStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.request.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exception.DuplicateResourceException;
-import com.sprint.mission.discodeit.exception.UserNotFoundException;
-import com.sprint.mission.discodeit.exception.UserStatusNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusAlreadyExistException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,140 +20,76 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
 @RequiredArgsConstructor
-@Transactional
+@Service
 public class BasicUserStatusService implements UserStatusService {
 
-    private final UserStatusRepository userStatusRepository;
-    private final UserRepository userRepository;
+  private final UserStatusRepository userStatusRepository;
+  private final UserRepository userRepository;
+  private final UserStatusMapper userStatusMapper;
 
-    @Override
-    public UserStatusDto create(UserStatusCreateRequest request) {
-        if (request == null || request.userId() == null) {
-            throw new IllegalArgumentException(
-                    "사용자 접속 상태 생성 정보는 필수입니다."
-            );
-        }
+  @Transactional
+  @Override
+  public UserStatusDto create(UserStatusCreateRequest request) {
+    UUID userId = request.userId();
 
-        User user = userRepository.findById(request.userId())
-                .orElseThrow(() ->
-                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
-                );
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> UserNotFoundException.withId(userId));
+    Optional.ofNullable(user.getStatus())
+            .ifPresent(status -> {
+              throw new UserStatusAlreadyExistException(userId);
+            });
 
-        Optional<UserStatus> existingStatus =
-                userStatusRepository.findByUser_Id(user.getId());
+    Instant lastActiveAt = request.lastActiveAt();
+    UserStatus userStatus = new UserStatus(user, lastActiveAt);
+    userStatusRepository.save(userStatus);
+    return userStatusMapper.toDto(userStatus);
+  }
 
-        if (existingStatus.isPresent()) {
-            throw new DuplicateResourceException(
-                    "이미 해당 사용자의 접속 상태가 존재합니다."
-            );
-        }
+  @Override
+  public UserStatusDto find(UUID userStatusId) {
+    return userStatusRepository.findById(userStatusId)
+            .map(userStatusMapper::toDto)
+            .orElseThrow(() -> UserStatusNotFoundException.withId(userStatusId));
+  }
 
-        UserStatus userStatus = new UserStatus(user);
+  @Override
+  public List<UserStatusDto> findAll() {
+    return userStatusRepository.findAll().stream()
+            .map(userStatusMapper::toDto)
+            .toList();
+  }
 
-        UserStatus savedUserStatus = userStatusRepository.save(userStatus);
+  @Transactional
+  @Override
+  public UserStatusDto update(UUID userStatusId, UserStatusUpdateRequest request) {
+    Instant newLastActiveAt = request.newLastActiveAt();
 
-        return toDto(savedUserStatus);
+    UserStatus userStatus = userStatusRepository.findById(userStatusId)
+            .orElseThrow(() -> UserStatusNotFoundException.withId(userStatusId));
+    userStatus.update(newLastActiveAt);
+
+    return userStatusMapper.toDto(userStatus);
+  }
+
+  @Transactional
+  @Override
+  public UserStatusDto updateByUserId(UUID userId, UserStatusUpdateRequest request) {
+    Instant newLastActiveAt = request.newLastActiveAt();
+
+    UserStatus userStatus = userStatusRepository.findByUserId(userId)
+            .orElseThrow(() -> UserStatusNotFoundException.withUserId(userId));
+    userStatus.update(newLastActiveAt);
+
+    return userStatusMapper.toDto(userStatus);
+  }
+
+  @Transactional
+  @Override
+  public void delete(UUID userStatusId) {
+    if (!userStatusRepository.existsById(userStatusId)) {
+      throw UserStatusNotFoundException.withId(userStatusId);
     }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<UserStatusDto> findById(UUID id) {
-        return userStatusRepository.findById(id)
-                .map(this::toDto);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<UserStatusDto> findAll() {
-        return userStatusRepository.findAll()
-                .stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    @Override
-    public UserStatusDto update(
-            UUID id,
-            UserStatusUpdateRequest request
-    ) {
-        if (id == null || request == null) {
-            throw new IllegalArgumentException(
-                    "사용자 접속 상태 수정 정보는 필수입니다."
-            );
-        }
-
-        if (request.newLastActiveAt() == null) {
-            throw new IllegalArgumentException(
-                    "수정할 접속 시간은 필수입니다."
-            );
-        }
-
-        UserStatus userStatus = userStatusRepository.findById(id)
-                .orElseThrow(() ->
-                        new UserStatusNotFoundException(
-                                "사용자 접속 상태를 찾을 수 없습니다."
-                        )
-                );
-
-        userStatus.updateLastActiveAt(request.newLastActiveAt());
-
-        return toDto(userStatus);
-    }
-
-    @Override
-    public UserStatusDto updateByUserId(
-            UUID userId,
-            UserStatusUpdateRequest request
-    ) {
-        if (userId == null) {
-            throw new IllegalArgumentException("사용자 ID는 필수입니다.");
-        }
-
-        if (request == null || request.newLastActiveAt() == null) {
-            throw new IllegalArgumentException(
-                    "수정할 접속 시간은 필수입니다."
-            );
-        }
-
-        userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new UserNotFoundException("사용자를 찾을 수 없습니다.")
-                );
-
-        UserStatus userStatus = userStatusRepository.findByUser_Id(userId)
-                .orElseThrow(() ->
-                        new UserStatusNotFoundException(
-                                "사용자 접속 상태를 찾을 수 없습니다."
-                        )
-                );
-
-        userStatus.updateLastActiveAt(request.newLastActiveAt());
-
-        return toDto(userStatus);
-    }
-
-    @Override
-    public void delete(UUID id) {
-        userStatusRepository.findById(id)
-                .orElseThrow(() ->
-                        new UserStatusNotFoundException(
-                                "사용자 접속 상태를 찾을 수 없습니다."
-                        )
-                );
-
-        userStatusRepository.deleteById(id);
-    }
-
-    private UserStatusDto toDto(UserStatus userStatus) {
-        return new UserStatusDto(
-                userStatus.getId(),
-                userStatus.getCreatedAt(),
-                userStatus.getUpdatedAt(),
-                userStatus.getUser().getId(),
-                userStatus.getLastActiveAt(),
-                userStatus.isOnline()
-        );
-    }
+    userStatusRepository.deleteById(userStatusId);
+  }
 }

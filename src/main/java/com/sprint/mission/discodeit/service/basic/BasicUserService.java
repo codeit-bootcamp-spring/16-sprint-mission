@@ -1,247 +1,136 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import com.sprint.mission.discodeit.dto.request.user.UserCreateRequest;
-import com.sprint.mission.discodeit.dto.request.user.UserUpdateRequest;
-import com.sprint.mission.discodeit.dto.response.binarycontent.BinaryContentDto;
-import com.sprint.mission.discodeit.dto.response.user.UserDto;
+import com.sprint.mission.discodeit.dto.data.UserDto;
+import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
+import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
+import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.entity.Message;
-import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.repository.ChannelRepository;
-import com.sprint.mission.discodeit.repository.MessageRepository;
-import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
-import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.UserService;
+import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-@Service
+@Slf4j
 @RequiredArgsConstructor
-@Transactional
+@Service
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
-    private final MessageRepository messageRepository;
-    private final BinaryContentService binaryContentService;
     private final UserStatusRepository userStatusRepository;
-    private final ChannelRepository channelRepository;
-    private final ReadStatusRepository readStatusRepository;
     private final UserMapper userMapper;
+    private final BinaryContentRepository binaryContentRepository;
+    private final BinaryContentStorage binaryContentStorage;
 
+    @Transactional
     @Override
-    public UserDto create(UserCreateRequest request) {
-        return create(request, null);
-    }
+    public UserDto create(UserCreateRequest userCreateRequest,
+                          Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
+        String username = userCreateRequest.username();
+        String email = userCreateRequest.email();
 
-    @Override
-    public UserDto create(UserCreateRequest request, MultipartFile profile) {
-        if (request == null) {
-            throw new IllegalArgumentException("사용자 생성 정보는 필수입니다.");
+        if (userRepository.existsByEmail(email)) {
+            throw UserAlreadyExistsException.withEmail(email);
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw UserAlreadyExistsException.withUsername(username);
         }
 
-        validateUnique(request.username(), request.email(), null);
+        BinaryContent nullableProfile = optionalProfileCreateRequest
+                .map(profileRequest -> {
+                    String fileName = profileRequest.fileName();
+                    String contentType = profileRequest.contentType();
+                    byte[] bytes = profileRequest.bytes();
+                    BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length,
+                            contentType);
+                    binaryContentRepository.save(binaryContent);
+                    binaryContentStorage.put(binaryContent.getId(), bytes);
+                    return binaryContent;
+                })
+                .orElse(null);
+        String password = userCreateRequest.password();
 
-        User user = new User(
-                request.username(),
-                request.email(),
-                request.password()
-        );
-
-        if (profile != null && !profile.isEmpty()) {
-            BinaryContentDto image = binaryContentService.create(profile);
-
-            BinaryContent binaryContent = binaryContentService
-                    .findEntityById(image.id())
-                    .orElseThrow(() ->
-                            new IllegalArgumentException("프로필 파일을 찾을 수 없습니다.")
-                    );
-
-            user.updateProfile(binaryContent);
-        }
+        User user = new User(username, email, password, nullableProfile);
+        Instant now = Instant.now();
+        UserStatus userStatus = new UserStatus(user, now);
 
         userRepository.save(user);
-        userStatusRepository.save(new UserStatus(user));
-
-        return userMapper.toDto(user, isOnline(user));
+        log.info("사용자 생성 완료: userId={}, username={}", user.getId(), username);
+        return userMapper.toDto(user);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Optional<UserDto> findById(UUID id) {
-        return userRepository.findById(id)
-                .map(user -> userMapper.toDto(user, isOnline(user)));
+    public UserDto find(UUID userId) {
+        return userRepository.findById(userId)
+                .map(userMapper::toDto)
+                .orElseThrow(() -> UserNotFoundException.withId(userId));
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<UserDto> findAll() {
-        return userRepository.findAll()
+        return userRepository.findAllWithProfileAndStatus()
                 .stream()
-                .map(user -> userMapper.toDto(user, isOnline(user)))
+                .map(userMapper::toDto)
                 .toList();
     }
 
+    @Transactional
     @Override
-    public UserDto update(
-            UUID userId,
-            UserUpdateRequest request,
-            MultipartFile profile
-    ) {
+    public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
+                          Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("사용자를 찾을 수 없습니다.")
-                );
+                .orElseThrow(() -> UserNotFoundException.withId(userId));
 
-        validateUnique(
-                request.newUsername(),
-                request.newEmail(),
-                userId
-        );
-
-        BinaryContent oldProfile = user.getProfile();
-        BinaryContent newProfile = oldProfile;
-
-        if (profile != null && !profile.isEmpty()) {
-            BinaryContentDto image = binaryContentService.create(profile);
-
-            newProfile = binaryContentService
-                    .findEntityById(image.id())
-                    .orElseThrow(() ->
-                            new IllegalArgumentException("프로필 파일을 찾을 수 없습니다.")
-                    );
+        String newUsername = userUpdateRequest.newUsername();
+        String newEmail = userUpdateRequest.newEmail();
+        if (userRepository.existsByEmail(newEmail)) {
+            throw UserAlreadyExistsException.withEmail(newEmail);
+        }
+        if (userRepository.existsByUsername(newUsername)) {
+            throw UserAlreadyExistsException.withUsername(newUsername);
         }
 
-        user.update(
-                request.newUsername(),
-                request.newEmail(),
-                request.newPassword(),
-                newProfile
-        );
+        BinaryContent nullableProfile = optionalProfileCreateRequest
+                .map(profileRequest -> {
+                    String fileName = profileRequest.fileName();
+                    String contentType = profileRequest.contentType();
+                    byte[] bytes = profileRequest.bytes();
+                    BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length,
+                            contentType);
+                    binaryContentRepository.save(binaryContent);
+                    binaryContentStorage.put(binaryContent.getId(), bytes);
+                    return binaryContent;
+                })
+                .orElse(null);
 
-        if (oldProfile != null && oldProfile != newProfile) {
-            binaryContentService.deleteById(oldProfile.getId());
-        }
+        String newPassword = userUpdateRequest.newPassword();
+        user.update(newUsername, newEmail, newPassword, nullableProfile);
+        log.info("사용자 수정 완료: userId={}", userId);
 
-        return userMapper.toDto(user, isOnline(user));
+        return userMapper.toDto(user);
     }
 
+    @Transactional
     @Override
-    public void deleteById(UUID id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("사용자를 찾을 수 없습니다.")
-                );
-
-        for (Message message : messageRepository.findAll()) {
-            if (message.getAuthor() != null
-                    && id.equals(message.getAuthor().getId())) {
-
-                for (BinaryContent attachment : message.getAttachments()) {
-                    binaryContentService.deleteStorageById(attachment.getId());
-                }
-
-                messageRepository.delete(message);
-            }
+    public void delete(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw UserNotFoundException.withId(userId);
         }
 
-        for (ReadStatus readStatus : readStatusRepository.findAllByUser_Id(id)) {
-            readStatusRepository.deleteById(readStatus.getId());
-        }
-
-        BinaryContent profile = user.getProfile();
-
-        if (profile != null) {
-            user.updateProfile(null);
-            binaryContentService.deleteById(profile.getId());
-        }
-
-        userStatusRepository.findByUser_Id(id)
-                .ifPresent(status ->
-                        userStatusRepository.deleteById(status.getId())
-                );
-
-        userRepository.delete(user);
-    }
-
-    @Override
-    public void addChannel(UUID userId, UUID channelId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("사용자를 찾을 수 없습니다.")
-                );
-
-        var channel = channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("채널을 찾을 수 없습니다.")
-                );
-
-        Optional<ReadStatus> existingReadStatus =
-                readStatusRepository.findByUser_IdAndChannel_Id(userId, channelId);
-
-        if (existingReadStatus.isPresent()) {
-            throw new IllegalArgumentException("이미 참여 중인 채널입니다.");
-        }
-
-        readStatusRepository.save(new ReadStatus(user, channel));
-    }
-
-    @Override
-    public void removeChannel(UUID userId, UUID channelId) {
-        userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("사용자를 찾을 수 없습니다.")
-                );
-
-        ReadStatus readStatus = readStatusRepository
-                .findByUser_IdAndChannel_Id(userId, channelId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("참여 중인 채널이 아닙니다.")
-                );
-
-        readStatusRepository.deleteById(readStatus.getId());
-    }
-
-    private boolean isOnline(User user) {
-        return userStatusRepository.findByUser_Id(user.getId())
-                .map(UserStatus::isOnline)
-                .orElse(false);
-    }
-
-    private void validateUnique(
-            String username,
-            String email,
-            UUID excludeUserId
-    ) {
-        boolean usernameExists = userRepository.findAll()
-                .stream()
-                .anyMatch(user ->
-                        user.getUsername().equals(username)
-                                && !user.getId().equals(excludeUserId)
-                );
-
-        if (usernameExists) {
-            throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
-        }
-
-        boolean emailExists = userRepository.findAll()
-                .stream()
-                .anyMatch(user ->
-                        user.getEmail().equals(email)
-                                && !user.getId().equals(excludeUserId)
-                );
-
-        if (emailExists) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
-        }
+        userRepository.deleteById(userId);
+        log.info("사용자 삭제 완료: userId={}", userId);
     }
 }
