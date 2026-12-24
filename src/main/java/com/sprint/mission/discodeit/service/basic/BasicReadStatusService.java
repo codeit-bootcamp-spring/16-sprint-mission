@@ -1,15 +1,11 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.dto.data.ReadStatusDto;
 import com.sprint.mission.discodeit.dto.request.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.ReadStatusUpdateRequest;
-import com.sprint.mission.discodeit.dto.response.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.ChannelNotFoundException;
-import com.sprint.mission.discodeit.exception.DuplicateReadStatusException;
-import com.sprint.mission.discodeit.exception.ReadStatusNotFoundException;
-import com.sprint.mission.discodeit.exception.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
@@ -17,15 +13,18 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
+@Slf4j
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Service
 public class BasicReadStatusService implements ReadStatusService {
+
   private final ReadStatusRepository readStatusRepository;
   private final UserRepository userRepository;
   private final ChannelRepository channelRepository;
@@ -34,29 +33,32 @@ public class BasicReadStatusService implements ReadStatusService {
   @Transactional
   @Override
   public ReadStatusDto create(ReadStatusCreateRequest request) {
-    User user =
-        userRepository
-            .findById(request.userId())
-            .orElseThrow(() -> new UserNotFoundException("존재하지 않는 사용자입니다."));
-    Channel channel =
-        channelRepository
-            .findById(request.channelId())
-            .orElseThrow(() -> new ChannelNotFoundException("존재하지 않는 채널입니다."));
+    UUID userId = request.userId();
+    UUID channelId = request.channelId();
 
-    if (readStatusRepository.existsByUserIdAndChannelId(request.userId(), request.channelId()))
-      throw new DuplicateReadStatusException("이미 존재하는 읽음 상태입니다.");
+    User user = userRepository.findById(userId)
+        .orElseThrow(
+            () -> new NoSuchElementException("User with id " + userId + " does not exist"));
+    Channel channel = channelRepository.findById(channelId)
+        .orElseThrow(
+            () -> new NoSuchElementException("Channel with id " + channelId + " does not exist")
+        );
 
-    Instant lastReadAt = request.lastReadAt() != null ? request.lastReadAt() : Instant.now();
-
-    ReadStatus readStatus = readStatusRepository.save(new ReadStatus(user, channel, lastReadAt));
+    ReadStatus readStatus = readStatusRepository.findByUserIdAndChannelId(user.getId(), channel.getId())
+        .orElseGet(() -> {
+          Instant lastReadAt = request.lastReadAt();
+          return readStatusRepository.save(new ReadStatus(user, channel, lastReadAt));
+        });
 
     return readStatusMapper.toDto(readStatus);
   }
 
   @Override
-  public ReadStatusDto findById(UUID id) {
-    ReadStatus readStatus = getReadStatusOrThrow(id);
-    return readStatusMapper.toDto(readStatus);
+  public ReadStatusDto find(UUID readStatusId) {
+    return readStatusRepository.findById(readStatusId)
+        .map(readStatusMapper::toDto)
+        .orElseThrow(
+            () -> new NoSuchElementException("ReadStatus with id " + readStatusId + " not found"));
   }
 
   @Override
@@ -68,25 +70,21 @@ public class BasicReadStatusService implements ReadStatusService {
 
   @Transactional
   @Override
-  public ReadStatusDto update(UUID id, ReadStatusUpdateRequest request) {
-    ReadStatus readStatus = getReadStatusOrThrow(id);
-
-    Instant newLastReadAt =
-        request.newLastReadAt() != null ? request.newLastReadAt() : Instant.now();
-    readStatus.updateLastReadAt(newLastReadAt);
-
+  public ReadStatusDto update(UUID readStatusId, ReadStatusUpdateRequest request) {
+    Instant newLastReadAt = request.newLastReadAt();
+    ReadStatus readStatus = readStatusRepository.findById(readStatusId)
+        .orElseThrow(
+            () -> new NoSuchElementException("ReadStatus with id " + readStatusId + " not found"));
+    readStatus.update(newLastReadAt);
     return readStatusMapper.toDto(readStatus);
   }
 
   @Transactional
   @Override
-  public void delete(UUID id) {
-    readStatusRepository.delete(getReadStatusOrThrow(id));
-  }
-
-  private ReadStatus getReadStatusOrThrow(UUID id) {
-    return readStatusRepository
-        .findById(id)
-        .orElseThrow(() -> new ReadStatusNotFoundException("존재하지 않는 읽음 상태입니다."));
+  public void delete(UUID readStatusId) {
+    if (!readStatusRepository.existsById(readStatusId)) {
+      throw new NoSuchElementException("ReadStatus with id " + readStatusId + " not found");
+    }
+    readStatusRepository.deleteById(readStatusId);
   }
 }
