@@ -20,10 +20,12 @@ import java.util.Set;
 
 import lombok.extern.slf4j.Slf4j;
 
+// 컨트롤러에서 발생한 예외를 공통 ErrorResponse 형식으로 반환한다.
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // 도메인 오류 코드에 따라 HTTP 상태 코드를 결정한다.
     @ExceptionHandler(DiscodeitException.class)
     public ResponseEntity<ErrorResponse> handleDiscodeitException(DiscodeitException exception) {
         HttpStatus status = switch (exception.getErrorCode()) {
@@ -57,6 +59,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(ErrorResponse.from(exception, status.value()));
     }
 
+    // page와 size의 타입 변환에 실패하면 올바른 입력 형식을 안내한다.
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handlePageParameterTypeMismatch(
             MethodArgumentTypeMismatchException exception) {
@@ -70,6 +73,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException exception) {
+        // 컨트롤러의 반환값이 제약 조건을 위반하면 서버 오류로 처리한다.
         if (exception.isForReturnValue()) {
             return serverError(exception);
         }
@@ -87,6 +91,7 @@ public class GlobalExceptionHandler {
         return validationError(exception, errors);
     }
 
+    // @Valid로 검증한 요청 DTO의 오류를 필드별로 모은다.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException exception) {
         Map<String, Set<String>> errors = new LinkedHashMap<>();
@@ -112,6 +117,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ErrorResponse.validation(exception, details));
     }
 
+    // 요청 본문을 읽을 수 없으면 파싱 오류의 세부 내용은 응답에서 제외한다.
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException exception) {
         return badRequest(exception, "요청 본문 형식이 올바르지 않습니다.");
@@ -138,6 +144,7 @@ public class GlobalExceptionHandler {
         return serverError(exception);
     }
 
+    // 예상하지 못한 오류는 로그에 상세히 기록하고 응답에는 공통 메시지만 담는다.
     private ResponseEntity<ErrorResponse> serverError(Exception exception) {
         log.error("서버 요청 처리 실패", exception);
         ErrorCode code = ErrorCode.INTERNAL_SERVER_ERROR;
