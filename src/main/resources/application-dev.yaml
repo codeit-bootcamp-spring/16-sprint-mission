@@ -6,3 +6,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    com.sprint.mission.discodeit: DEBUG

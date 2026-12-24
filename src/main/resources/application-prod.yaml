@@ -6,3 +6,7 @@ spring:
 
 server:
   port: ${SERVER_PORT}
+
+logging:
+  level:
+    com.sprint.mission.discodeit: INFO

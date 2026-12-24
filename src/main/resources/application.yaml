@@ -33,7 +33,6 @@ springdoc:
     url: /api-docs_1.2.json
 
 logging:
-  pattern:
-    level: '%5p [traceId=%X{traceId:-SYSTEM}]'
   level:
+    root: INFO
     org.hibernate.orm.jdbc.bind: OFF
