@@ -1,5 +1,9 @@
 plugins {
     id 'java'
+
+    // 테스트 실행 시 코드 커버리지를 측정하기 위한 JaCoCo 플러그인
+    id 'jacoco'
+
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
 }
