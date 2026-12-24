@@ -94,7 +94,10 @@ class ChannelListQueryTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.message").value("비공개 채널은 수정할 수 없습니다."))
                 .andExpect(jsonPath("$.traceId").isNotEmpty())
-                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(jsonPath("$.exceptionType").value("PrivateChannelUpdateException"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.details.channelId").value(channel.getId().toString()))
+                .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(result -> {
                     var exception = assertInstanceOf(PrivateChannelUpdateException.class,
                             result.getResolvedException());
@@ -119,7 +122,9 @@ class ChannelListQueryTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value("채널을 찾을 수 없습니다: " + channelId))
-                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(jsonPath("$.exceptionType").value("ChannelNotFoundException"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.details.channelId").value(channelId.toString()))
                 .andExpect(result -> {
                     var exception = assertInstanceOf(ChannelNotFoundException.class, result.getResolvedException());
                     assertEquals(Map.of("channelId", channelId), exception.getDetails());

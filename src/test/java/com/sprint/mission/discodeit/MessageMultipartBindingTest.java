@@ -161,6 +161,9 @@ class MessageMultipartBindingTest {
                                 new byte[2049])))
                 .andExpect(status().is(413))
                 .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"))
+                .andExpect(jsonPath("$.exceptionType").value("MessageAttachmentTooLargeException"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.details.maxBytes").value(2048))
                 .andExpect(jsonPath("$.message").value("메시지 첨부 파일은 파일당 최대 2048바이트까지 가능합니다."));
         verifyNoInteractions(service);
     }

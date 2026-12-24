@@ -134,7 +134,9 @@ class DiscodeitApplicationTests {
 					.andExpect(status().isNotFound())
 					.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
 					.andExpect(jsonPath("$.message").value("사용자를 찾을 수 없습니다."))
-					.andExpect(jsonPath("$.details").doesNotExist())
+					.andExpect(jsonPath("$.exceptionType").value("UserNotFoundException"))
+					.andExpect(jsonPath("$.status").value(404))
+					.andExpect(jsonPath("$.details.userId").value(userId.toString()))
 					.andExpect(result -> {
 						var exception = assertInstanceOf(UserNotFoundException.class, result.getResolvedException());
 						assertEquals(Map.of("userId", userId), exception.getDetails());
@@ -167,7 +169,9 @@ class DiscodeitApplicationTests {
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("INVALID_INPUT"))
 					.andExpect(jsonPath("$.message").value(message))
-					.andExpect(jsonPath("$.details").doesNotExist())
+					.andExpect(jsonPath("$.exceptionType").value("UserAlreadyExistsException"))
+					.andExpect(jsonPath("$.status").value(400))
+					.andExpect(jsonPath("$.details.field").value(field))
 					.andExpect(result -> {
 						var exception = assertInstanceOf(UserAlreadyExistsException.class, result.getResolvedException());
 						assertEquals(Map.of("field", field), exception.getDetails());

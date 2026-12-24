@@ -18,11 +18,15 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 import java.io.IOException;
 import org.springframework.validation.BindException;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Set<String> PUBLIC_DETAIL_KEYS = Set.of("channelId", "userId", "field", "maxBytes");
 
     @Value("${spring.servlet.multipart.max-file-size:1MB}")
     private String maxFileSize = "1MB";
@@ -116,6 +120,15 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR, exception);
     }
 
+    private Map<String, Object> publicDetails(HttpStatusCode status, Exception exception) {
+        if (!status.is4xxClientError() || !(exception instanceof DiscodeitException custom)) {
+            return Map.of();
+        }
+        return custom.getDetails().entrySet().stream()
+                .filter(entry -> PUBLIC_DETAIL_KEYS.contains(entry.getKey()))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
     private ResponseEntity<ErrorResponse> error(HttpStatusCode status, ErrorCode code, Exception exception) {
         return error(status, code, code.getMessage(), exception);
     }
@@ -132,7 +145,8 @@ public class GlobalExceptionHandler {
             String message,
             Exception exception
     ) {
-        ErrorResponse body = ErrorResponse.of(code, message);
+        ErrorResponse body = ErrorResponse.of(code, message, publicDetails(status, exception),
+                exception.getClass().getSimpleName(), status.value());
         if (status.is5xxServerError()) {
             log.error("code={}, traceId={}, message={}", code, body.traceId(), message, exception);
         } else {
