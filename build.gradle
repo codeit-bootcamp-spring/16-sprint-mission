@@ -64,6 +64,23 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+
+    // 테스트 실행이 끝나면 JaCoCo 커버리지 리포트를 자동으로 생성한다.
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport') {
+
+    // 리포트 생성 작업을 직접 실행해도 테스트가 먼저 실행되도록 설정한다.
+    dependsOn tasks.named('test')
+
+    reports {
+        // CI/CD 및 외부 코드 품질 분석 도구에서 활용하기 위한 XML 리포트
+        xml.required = true
+
+        // 브라우저에서 코드 커버리지를 확인하기 위한 HTML 리포트
+        html.required = true
+    }
 }
 
 // Actuator에서 Gradle 프로젝트 버전을 읽을 수 있도록 빌드 정보를 생성한다.
