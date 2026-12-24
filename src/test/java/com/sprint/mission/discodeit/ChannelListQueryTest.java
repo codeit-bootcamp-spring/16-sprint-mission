@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.ChannelController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateNotAllowedException;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.User;
@@ -20,10 +21,12 @@ import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,6 +75,25 @@ class ChannelListQueryTest {
         verify(users).findAllById(ids);
         verifyNoMoreInteractions(users);
         verifyNoInteractions(channels, statuses);
+    }
+
+    @Test
+    void privateChannelUpdateKeepsBadRequestErrorContract() throws Exception {
+        var channel = new Channel(ChannelType.PRIVATE, null, null);
+        when(channels.findById(channel.getId())).thenReturn(Optional.of(channel));
+
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(patch("/api/channels/{channelId}", channel.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newName\":\"updated\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.message").value("비공개 채널은 수정할 수 없습니다."))
+                .andExpect(jsonPath("$.traceId").isNotEmpty())
+                .andExpect(result -> assertInstanceOf(PrivateChannelUpdateNotAllowedException.class, result.getResolvedException()));
+        verify(channels).findById(channel.getId());
+        verifyNoMoreInteractions(channels);
     }
 
     @Test
