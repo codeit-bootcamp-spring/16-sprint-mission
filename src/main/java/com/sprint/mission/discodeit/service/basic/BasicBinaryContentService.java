@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import org.springframework.http.ResponseEntity;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
@@ -39,6 +41,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         }
 
         BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), data.length);
+        log.debug("파일 업로드 저장 처리 binaryContentId={} sizeBytes={}", binaryContent.getId(), data.length);
         binaryContentStorage.put(binaryContent.getId(), data);
         return binaryContentRepository.save(binaryContent);
     }
@@ -91,6 +94,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     @Transactional(readOnly = true)
     public BinaryContentMetadata findMetadataById(UUID id) {
+        log.debug("파일 메타데이터 조회 binaryContentId={}", id);
         return binaryContentRepository.findMetadataById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "BinaryContent with id " + id + " not found"));
