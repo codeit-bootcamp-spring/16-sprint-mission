@@ -19,6 +19,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicChannelService implements ChannelService {
 
     private final ChannelRepository channelRepository;
@@ -50,6 +52,7 @@ public class BasicChannelService implements ChannelService {
         if (request == null) {
             throw new IllegalArgumentException("공개 채널 생성 요청은 null일 수 없습니다.");
         }
+        log.debug("채널 생성 처리 channelType={}", ChannelType.PUBLIC);
         Channel channel = channelRepository.save(new Channel(ChannelType.PUBLIC, request.name(), request.description()));
         return channelMapper.toDto(channel, null, List.of(), Map.of());
     }
@@ -76,6 +79,7 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
+        log.debug("채널 생성 처리 channelType={} participantCount={}", ChannelType.PRIVATE, participantIds.size());
         Channel channel = channelRepository.save(new Channel(ChannelType.PRIVATE, null, null));
         Instant createdAt = Instant.now();
         for (UUID participantId : participantIds) {
@@ -138,6 +142,7 @@ public class BasicChannelService implements ChannelService {
         if (request == null) {
             throw new IllegalArgumentException("채널 수정 요청은 null일 수 없습니다.");
         }
+        log.debug("채널 수정 처리 channelId={}", request.channelId());
         Channel channel = findChannelOrThrow(request.channelId());
         if (channel.getType() == ChannelType.PRIVATE) {
             throw new IllegalArgumentException("비공개 채널은 수정할 수 없습니다.");
@@ -149,6 +154,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("채널 삭제 처리 channelId={}", id);
         Channel channel = findChannelOrThrow(id);
         messageService.deleteAllByChannelId(id);
         channelRepository.delete(channel);
