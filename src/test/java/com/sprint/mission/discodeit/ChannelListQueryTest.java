@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.ChannelController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.channel.ChannelException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateNotAllowedException;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -96,6 +97,7 @@ class ChannelListQueryTest {
                 .andExpect(result -> {
                     var exception = assertInstanceOf(PrivateChannelUpdateNotAllowedException.class,
                             result.getResolvedException());
+                    assertInstanceOf(ChannelException.class, exception);
                     assertEquals(Map.of("channelId", channel.getId()), exception.getDetails());
                     assertNotNull(exception.getTimestamp());
                 });

@@ -1,8 +1,10 @@
 package com.sprint.mission.discodeit.exception;
 
+import com.sprint.mission.discodeit.exception.message.MessageException;
+
 import java.util.Map;
 
-public final class MessageAttachmentTooLargeException extends DiscodeitException {
+public final class MessageAttachmentTooLargeException extends MessageException {
 
     private final long maxBytes;
 
