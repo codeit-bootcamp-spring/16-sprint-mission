@@ -98,7 +98,7 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         return binaryContentRepository.findById(id)
                 .orElseThrow(() -> {
-                    log.warn("등록된 파일 메타데이터 없음: binaryContentId={}", id);
+                    log.debug("등록된 파일 메타데이터 없음: binaryContentId={}", id);
                     return new BinaryContentNotFoundException(id);
                 });
     }
