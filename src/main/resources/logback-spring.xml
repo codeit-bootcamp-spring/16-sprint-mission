@@ -1,11 +1,23 @@
 <configuration>
+    <property name="DISCODEIT_LOG_PATTERN" value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} - %msg%replace(%X{traceId}){'^(.+)$',' [traceId=$1]'}%n%ex"/>
+
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} - %msg%replace(%X{traceId}){'^(.+)$',' [traceId=$1]'}%n%ex</pattern>
+            <pattern>${DISCODEIT_LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>.logs/discodeit.log</file>
+        <append>true</append>
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>${DISCODEIT_LOG_PATTERN}</pattern>
         </encoder>
     </appender>
 
     <root>
         <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
     </root>
 </configuration>
