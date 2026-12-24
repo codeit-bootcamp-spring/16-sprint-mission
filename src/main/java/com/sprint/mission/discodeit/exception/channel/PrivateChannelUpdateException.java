@@ -5,9 +5,9 @@ import com.sprint.mission.discodeit.exception.ErrorCode;
 import java.util.Map;
 import java.util.UUID;
 
-public final class PrivateChannelUpdateNotAllowedException extends ChannelException {
+public final class PrivateChannelUpdateException extends ChannelException {
 
-    public PrivateChannelUpdateNotAllowedException(UUID channelId) {
+    public PrivateChannelUpdateException(UUID channelId) {
         super(ErrorCode.INVALID_INPUT, "비공개 채널은 수정할 수 없습니다.", Map.of("channelId", channelId));
     }
 }

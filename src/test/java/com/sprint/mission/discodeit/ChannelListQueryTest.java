@@ -3,7 +3,8 @@ package com.sprint.mission.discodeit;
 import com.sprint.mission.discodeit.controller.ChannelController;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.exception.channel.ChannelException;
-import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateNotAllowedException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.User;
@@ -95,13 +96,35 @@ class ChannelListQueryTest {
                 .andExpect(jsonPath("$.traceId").isNotEmpty())
                 .andExpect(jsonPath("$.details").doesNotExist())
                 .andExpect(result -> {
-                    var exception = assertInstanceOf(PrivateChannelUpdateNotAllowedException.class,
+                    var exception = assertInstanceOf(PrivateChannelUpdateException.class,
                             result.getResolvedException());
                     assertInstanceOf(ChannelException.class, exception);
                     assertEquals(Map.of("channelId", channel.getId()), exception.getDetails());
                     assertNotNull(exception.getTimestamp());
                 });
         verify(channels).findById(channel.getId());
+        verifyNoMoreInteractions(channels);
+    }
+
+    @Test
+    void missingChannelUpdateKeepsNotFoundErrorContract() throws Exception {
+        UUID channelId = UUID.randomUUID();
+        when(channels.findById(channelId)).thenReturn(Optional.empty());
+
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(patch("/api/channels/{channelId}", channelId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newName\":\"updated\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("채널을 찾을 수 없습니다: " + channelId))
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(result -> {
+                    var exception = assertInstanceOf(ChannelNotFoundException.class, result.getResolvedException());
+                    assertEquals(Map.of("channelId", channelId), exception.getDetails());
+                });
+        verify(channels).findById(channelId);
         verifyNoMoreInteractions(channels);
     }
 

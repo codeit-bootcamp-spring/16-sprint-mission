@@ -11,7 +11,8 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.PrivateChannelMinimumParticipantsException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
-import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateNotAllowedException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -146,7 +147,7 @@ public class BasicChannelService implements ChannelService {
         log.debug("채널 수정 처리 channelId={}", request.channelId());
         Channel channel = findChannelOrThrow(request.channelId());
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new PrivateChannelUpdateNotAllowedException(channel.getId());
+            throw new PrivateChannelUpdateException(channel.getId());
         }
         String name = request.name() == null ? channel.getName() : request.name();
         String description = request.description() == null ? channel.getDescription() : request.description();
@@ -163,6 +164,6 @@ public class BasicChannelService implements ChannelService {
 
     private Channel findChannelOrThrow(UUID id) {
         return channelRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("채널을 찾을 수 없습니다: " + id));
+                .orElseThrow(() -> new ChannelNotFoundException(id));
     }
 }

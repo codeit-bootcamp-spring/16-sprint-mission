@@ -4,7 +4,8 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,11 +48,11 @@ public class BasicUserService implements UserService {
         validateEmail(request.email());
 
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
+            throw UserAlreadyExistsException.forUsername();
         }
 
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw UserAlreadyExistsException.forEmail();
         }
 
         BinaryContent profile = null;
@@ -93,7 +94,7 @@ public class BasicUserService implements UserService {
 
         log.debug("사용자 수정 처리 userId={} profileProvided={}", request.userId(), request.profileImage() != null);
         User user = userRepository.findById(request.userId())
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new UserNotFoundException(request.userId()));
 
         String username = request.username() == null ? user.getUsername() : request.username();
         String email = request.email() == null ? user.getEmail() : request.email();
@@ -107,11 +108,11 @@ public class BasicUserService implements UserService {
         validateEmail(email);
 
         if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, user.getId())) {
-            throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
+            throw UserAlreadyExistsException.forUsername();
         }
 
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw UserAlreadyExistsException.forEmail();
         }
 
         BinaryContent profile = user.getProfile();
@@ -135,7 +136,7 @@ public class BasicUserService implements UserService {
     public void delete(UUID id) {
         log.debug("사용자 삭제 처리 userId={}", id);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         UUID profileId = user.getProfileId();
         userRepository.delete(user);

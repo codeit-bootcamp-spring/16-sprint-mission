@@ -23,6 +23,8 @@ import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.exception.UserStatusAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.ChannelService;
@@ -52,6 +54,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -59,11 +62,13 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -116,6 +121,58 @@ class DiscodeitApplicationTests {
 
 	@Value("${discodeit.storage.local.root-path}")
 	private Path storageRoot;
+
+	@Test
+	void missingUserUpdatesAndDeletesKeepNotFoundErrorContract() throws Exception {
+		UUID userId = UUID.randomUUID();
+		var mvc = standaloneSetup(userController).setControllerAdvice(new GlobalExceptionHandler()).build();
+		for (var request : List.of(
+				patch("/api/users/{userId}", userId).contentType(MediaType.APPLICATION_JSON).content("{}"),
+				delete("/api/users/{userId}", userId))) {
+			mvc.perform(request)
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+					.andExpect(jsonPath("$.message").value("사용자를 찾을 수 없습니다."))
+					.andExpect(jsonPath("$.details").doesNotExist())
+					.andExpect(result -> {
+						var exception = assertInstanceOf(UserNotFoundException.class, result.getResolvedException());
+						assertEquals(Map.of("userId", userId), exception.getDetails());
+					});
+		}
+	}
+
+	@Test
+	@Transactional
+	void duplicateUserUpdatesKeepBadRequestAndFieldSpecificMessages() throws Exception {
+		String existing = "existing-" + UUID.randomUUID();
+		String target = "target-" + UUID.randomUUID();
+		String existingEmail = existing + "@example.com";
+		users.create(new UserCreateRequest(existing, existingEmail, "test-password", null));
+		var user = users.create(new UserCreateRequest(target, target + "@example.com", "test-password", null));
+
+		var duplicateUsername = assertThrows(UserAlreadyExistsException.class,
+				() -> users.create(new UserCreateRequest(existing, target + "-new@example.com", "test-password", null)));
+		assertEquals("이미 사용 중인 사용자 이름입니다.", duplicateUsername.getMessage());
+		var duplicateEmail = assertThrows(UserAlreadyExistsException.class,
+				() -> users.create(new UserCreateRequest(target + "-new", existingEmail, "test-password", null)));
+		assertEquals("이미 사용 중인 이메일입니다.", duplicateEmail.getMessage());
+
+		var mvc = standaloneSetup(userController).setControllerAdvice(new GlobalExceptionHandler()).build();
+		for (String field : List.of("username", "email")) {
+			String value = field.equals("username") ? existing : existingEmail;
+			String message = field.equals("username") ? "이미 사용 중인 사용자 이름입니다." : "이미 사용 중인 이메일입니다.";
+			mvc.perform(patch("/api/users/{userId}", user.id()).contentType(MediaType.APPLICATION_JSON)
+						.content("{\"%s\":\"%s\"}".formatted(field, value)))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+					.andExpect(jsonPath("$.message").value(message))
+					.andExpect(jsonPath("$.details").doesNotExist())
+					.andExpect(result -> {
+						var exception = assertInstanceOf(UserAlreadyExistsException.class, result.getResolvedException());
+						assertEquals(Map.of("field", field), exception.getDetails());
+					});
+		}
+	}
 
 	@Test
 	void contextLoads() {

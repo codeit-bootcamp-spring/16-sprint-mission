@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.service.*;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.SessionFactory;
@@ -197,7 +198,7 @@ class ChannelLastMessageTest {
 
         users.delete(user.id());
         entityManager.flush();
-        assertThrows(ResourceNotFoundException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> users.findById(user.id()));
         assertThrows(ResourceNotFoundException.class,
                 () -> binaries.findMetadataById(updated.profileId()));
