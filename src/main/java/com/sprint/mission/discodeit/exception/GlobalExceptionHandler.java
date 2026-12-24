@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -92,6 +93,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({IllegalStateException.class, DataAccessException.class})
     public ResponseEntity<ErrorResponse> handleStorageFailure(RuntimeException exception) {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.STORAGE_PROCESSING_FAILED, exception);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRequest(MethodArgumentNotValidException exception) {
+        return handleValidation(exception);
     }
 
     @ExceptionHandler(BindException.class)
