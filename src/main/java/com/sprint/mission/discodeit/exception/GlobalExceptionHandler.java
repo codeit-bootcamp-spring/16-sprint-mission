@@ -32,72 +32,69 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException exception) {
-        return error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), exception);
+        return error(HttpStatus.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(UserStatusAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleUserStatusAlreadyExists(UserStatusAlreadyExistsException exception) {
-        return error(HttpStatus.CONFLICT, "USER_STATUS_ALREADY_EXISTS", exception.getMessage(), exception);
+        return error(HttpStatus.CONFLICT, ErrorCode.USER_STATUS_ALREADY_EXISTS, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(PrivateChannelMinimumParticipantsException.class)
     public ResponseEntity<ErrorResponse> handlePrivateChannelMinimumParticipants(
             PrivateChannelMinimumParticipantsException exception) {
-        return error(HttpStatus.BAD_REQUEST, "PRIVATE_CHANNEL_MIN_PARTICIPANTS", exception.getMessage(), exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.PRIVATE_CHANNEL_MIN_PARTICIPANTS, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", exception.getMessage(), exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_INPUT, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException exception) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_JSON",
-                "요청 본문의 JSON 형식과 필드 값을 확인해주세요.", exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_JSON, exception);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParameter(MissingServletRequestParameterException exception) {
-        return error(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER",
-                "필수 파라미터가 누락되었습니다: " + exception.getParameterName(), exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.MISSING_PARAMETER,
+                ErrorCode.MISSING_PARAMETER.getMessage() + ": " + exception.getParameterName(), exception);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
-        return error(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER_TYPE",
-                "요청 값의 형식이 올바르지 않습니다: " + exception.getName(), exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_PARAMETER_TYPE,
+                ErrorCode.INVALID_PARAMETER_TYPE.getMessage() + ": " + exception.getName(), exception);
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErrorResponse> handleMissingRequestPart(MissingServletRequestPartException exception) {
-        return error(HttpStatus.BAD_REQUEST, "MISSING_REQUEST_PART",
-                "필수 요청 파트가 누락되었습니다: " + exception.getRequestPartName(), exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.MISSING_REQUEST_PART,
+                ErrorCode.MISSING_REQUEST_PART.getMessage() + ": " + exception.getRequestPartName(), exception);
     }
 
     @ExceptionHandler(MessageAttachmentTooLargeException.class)
     public ResponseEntity<ErrorResponse> handleMessageAttachmentTooLarge(MessageAttachmentTooLargeException exception) {
-        return error(HttpStatus.valueOf(413), "UPLOAD_SIZE_EXCEEDED", exception.getMessage(), exception);
+        return error(HttpStatus.valueOf(413), ErrorCode.UPLOAD_SIZE_EXCEEDED, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleUploadSizeExceeded(MaxUploadSizeExceededException exception) {
-        return error(HttpStatus.valueOf(413), "UPLOAD_SIZE_EXCEEDED",
-                "첨부 파일 용량 제한을 초과했습니다. 파일 한 개는 최대 %s, 전체 요청은 최대 %s입니다."
-                        .formatted(maxFileSize, maxRequestSize),
+        return error(HttpStatus.valueOf(413), ErrorCode.UPLOAD_SIZE_EXCEEDED,
+                ErrorCode.UPLOAD_SIZE_EXCEEDED.getMessage()
+                        + " 파일 한 개는 최대 %s, 전체 요청은 최대 %s입니다.".formatted(maxFileSize, maxRequestSize),
                 exception);
     }
 
     @ExceptionHandler(IOException.class)
     public ResponseEntity<ErrorResponse> handleIOException(IOException exception) {
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_READ_FAILED",
-                "업로드된 파일을 읽지 못했습니다.", exception);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.FILE_READ_FAILED, exception);
     }
 
     @ExceptionHandler({IllegalStateException.class, DataAccessException.class})
     public ResponseEntity<ErrorResponse> handleStorageFailure(RuntimeException exception) {
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_PROCESSING_FAILED",
-                "저장소에서 데이터를 처리하지 못했습니다.", exception);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.STORAGE_PROCESSING_FAILED, exception);
     }
 
     @ExceptionHandler(BindException.class)
@@ -107,7 +104,7 @@ public class GlobalExceptionHandler {
                 .distinct()
                 .sorted()
                 .collect(Collectors.joining(", "));
-        return error(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", message, exception);
+        return error(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, message, exception);
     }
 
     @ExceptionHandler(Exception.class)
@@ -115,7 +112,7 @@ public class GlobalExceptionHandler {
         if (exception instanceof org.springframework.web.ErrorResponse httpError) {
             HttpStatusCode status = httpError.getStatusCode();
             String message = status.is5xxServerError()
-                    ? "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
+                    ? ErrorCode.INTERNAL_SERVER_ERROR.getMessage()
                     : "요청을 처리할 수 없습니다. HTTP 상태 코드 " + status.value() + "를 확인해주세요.";
             ResponseEntity<ErrorResponse> result = error(status, "HTTP_" + status.value(), message, exception);
             HttpHeaders headers = new HttpHeaders();
@@ -123,8 +120,17 @@ public class GlobalExceptionHandler {
             headers.putAll(result.getHeaders());
             return new ResponseEntity<>(result.getBody(), headers, status);
         }
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR",
-                "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.", exception);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR, exception);
+    }
+
+    private ResponseEntity<ErrorResponse> error(HttpStatusCode status, ErrorCode code, Exception exception) {
+        return error(status, code, code.getMessage(), exception);
+    }
+
+    private ResponseEntity<ErrorResponse> error(
+            HttpStatusCode status, ErrorCode code, String message, Exception exception
+    ) {
+        return error(status, code.name(), message, exception);
     }
 
     private ResponseEntity<ErrorResponse> error(
