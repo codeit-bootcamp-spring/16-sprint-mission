@@ -39,7 +39,10 @@ import java.util.UUID;
 @Tag(name = "User", description = "User API")
 public class UserController {
 
+    // 사용자 등록, 조회, 수정 및 삭제를 담당하는 Service
     private final UserService userService;
+
+    // 사용자의 마지막 활동 시각을 갱신하는 Service
     private final UserStatusService userStatusService;
 
     @Operation(summary = "전체 User 목록 조회")

@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "ReadStatus", description = "Message 읽음 상태 API")
 public class ReadStatusController {
 
+    // 채널별 메시지 읽음 상태의 생성, 조회 및 수정을 담당하는 Service
     private final ReadStatusService readStatusService;
 
     @ReadStatusCreateDocs

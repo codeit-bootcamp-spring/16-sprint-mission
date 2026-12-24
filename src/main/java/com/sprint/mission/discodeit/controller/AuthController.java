@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Auth", description = "Auth API")
 public class AuthController {
 
+    // 사용자 로그인을 처리하는 Service
     private final AuthService authService;
 
     @AuthLoginDocs

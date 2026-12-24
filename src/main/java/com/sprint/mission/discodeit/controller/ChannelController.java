@@ -31,6 +31,7 @@ import java.util.UUID;
 @Tag(name = "Channel", description = "Channel API")
 public class ChannelController {
 
+    // 채널 생성, 조회, 수정 및 삭제를 담당하는 Service
     private final ChannelService channelService;
 
     @ChannelPublicCreateDocs
