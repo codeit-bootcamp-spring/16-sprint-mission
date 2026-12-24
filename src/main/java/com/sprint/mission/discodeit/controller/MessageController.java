@@ -49,7 +49,7 @@ public class MessageController implements MessageApi {
           @RequestPart("messageCreateRequest") @Valid MessageCreateRequest messageCreateRequest,
           @RequestPart(value = "attachments", required = false) List<MultipartFile> attachments
   ) {
-    log.info("메시지 생성 요청: channelId={}, authorId={}", messageCreateRequest.channelId(),
+    log.debug("메시지 생성 요청: channelId={}, authorId={}", messageCreateRequest.channelId(),
             messageCreateRequest.authorId());
     List<BinaryContentCreateRequest> attachmentRequests = Optional.ofNullable(attachments)
             .map(files -> files.stream()
@@ -76,7 +76,7 @@ public class MessageController implements MessageApi {
   @PatchMapping(path = "{messageId}")
   public ResponseEntity<MessageDto> update(@PathVariable("messageId") UUID messageId,
                                            @RequestBody @Valid MessageUpdateRequest request) {
-    log.info("메시지 수정 요청: messageId={}", messageId);
+    log.debug("메시지 수정 요청: messageId={}", messageId);
     MessageDto updatedMessage = messageService.update(messageId, request);
     return ResponseEntity
             .status(HttpStatus.OK)
@@ -85,7 +85,7 @@ public class MessageController implements MessageApi {
 
   @DeleteMapping(path = "{messageId}")
   public ResponseEntity<Void> delete(@PathVariable("messageId") UUID messageId) {
-    log.info("메시지 삭제 요청: messageId={}", messageId);
+    log.debug("메시지 삭제 요청: messageId={}", messageId);
     messageService.delete(messageId);
     return ResponseEntity
             .status(HttpStatus.NO_CONTENT)

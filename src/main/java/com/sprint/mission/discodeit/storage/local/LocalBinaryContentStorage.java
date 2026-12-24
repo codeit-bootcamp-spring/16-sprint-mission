@@ -82,7 +82,6 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
   @Override
   public ResponseEntity<Resource> download(BinaryContentDto metaData) {
-    log.debug("파일 다운로드 시작: binaryContentId={}", metaData.id());
     InputStream inputStream = get(metaData.id());
     Resource resource = new InputStreamResource(inputStream);
     log.info("파일 다운로드 응답: binaryContentId={}, size={}", metaData.id(), metaData.size());

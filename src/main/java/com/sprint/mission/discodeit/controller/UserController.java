@@ -47,7 +47,7 @@ public class UserController implements UserApi {
           @RequestPart("userCreateRequest") @Valid UserCreateRequest userCreateRequest,
           @RequestPart(value = "profile", required = false) MultipartFile profile
   ) {
-    log.info("사용자 생성 요청: username={}", userCreateRequest.username());
+    log.debug("사용자 생성 요청: username={}", userCreateRequest.username());
     Optional<BinaryContentCreateRequest> profileRequest = Optional.ofNullable(profile)
             .flatMap(this::resolveProfileRequest);
     UserDto createdUser = userService.create(userCreateRequest, profileRequest);
@@ -66,7 +66,7 @@ public class UserController implements UserApi {
           @RequestPart("userUpdateRequest") @Valid UserUpdateRequest userUpdateRequest,
           @RequestPart(value = "profile", required = false) MultipartFile profile
   ) {
-    log.info("사용자 수정 요청: userId={}", userId);
+    log.debug("사용자 수정 요청: userId={}", userId);
     Optional<BinaryContentCreateRequest> profileRequest = Optional.ofNullable(profile)
             .flatMap(this::resolveProfileRequest);
     UserDto updatedUser = userService.update(userId, userUpdateRequest, profileRequest);
@@ -78,7 +78,7 @@ public class UserController implements UserApi {
   @DeleteMapping(path = "{userId}")
   @Override
   public ResponseEntity<Void> delete(@PathVariable("userId") UUID userId) {
-    log.info("사용자 삭제 요청: userId={}", userId);
+    log.debug("사용자 삭제 요청: userId={}", userId);
     userService.delete(userId);
     return ResponseEntity
             .status(HttpStatus.NO_CONTENT)

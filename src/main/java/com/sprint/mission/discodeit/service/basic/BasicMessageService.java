@@ -51,8 +51,6 @@ public class BasicMessageService implements MessageService {
                            List<BinaryContentCreateRequest> binaryContentCreateRequests) {
     UUID channelId = messageCreateRequest.channelId();
     UUID authorId = messageCreateRequest.authorId();
-    log.debug("메시지 생성 시작: channelId={}, authorId={}, 첨부파일 수={}", channelId, authorId,
-            binaryContentCreateRequests.size());
 
     Channel channel = channelRepository.findById(channelId)
             .orElseThrow(() -> new ChannelNotFoundException(channelId));
@@ -115,7 +113,6 @@ public class BasicMessageService implements MessageService {
   @Transactional
   @Override
   public MessageDto update(UUID messageId, MessageUpdateRequest request) {
-    log.debug("메시지 수정 시작: messageId={}", messageId);
     String newContent = request.newContent();
     Message message = messageRepository.findById(messageId)
             .orElseThrow(() -> new MessageNotFoundException(messageId));
@@ -127,7 +124,6 @@ public class BasicMessageService implements MessageService {
   @Transactional
   @Override
   public void delete(UUID messageId) {
-    log.debug("메시지 삭제 시작: messageId={}", messageId);
     if (!messageRepository.existsById(messageId)) {
       throw new MessageNotFoundException(messageId);
     }

@@ -41,7 +41,6 @@ public class BasicUserService implements UserService {
                           Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
         String username = userCreateRequest.username();
         String email = userCreateRequest.email();
-        log.debug("사용자 생성 시작: username={}", username);
 
         if (userRepository.existsByEmail(email)) {
             throw UserAlreadyExistsException.withEmail(email);
@@ -92,7 +91,6 @@ public class BasicUserService implements UserService {
     @Override
     public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
                           Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
-        log.debug("사용자 수정 시작: userId={}", userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> UserNotFoundException.withId(userId));
 
@@ -128,7 +126,6 @@ public class BasicUserService implements UserService {
     @Transactional
     @Override
     public void delete(UUID userId) {
-        log.debug("사용자 삭제 시작: userId={}", userId);
         if (!userRepository.existsById(userId)) {
             throw UserNotFoundException.withId(userId);
         }
