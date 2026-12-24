@@ -1,0 +1,46 @@
+# =============================================
+# 개발 환경 설정 (dev)
+# =============================================
+
+# 개발 서버 포트
+server:
+  port: ${DEV_SERVER_PORT:8080}
+
+spring:
+  # 개발 환경에서는 로컬에서 실행 중인 Admin 서버에 등록한다.
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+        # 같은 컴퓨터에서 실행하는 Admin 서버가 개발 서버의 실제 설정 포트로 접근하도록 한다.
+        instance:
+          service-base-url: http://localhost:${server.port}
+          management-base-url: http://localhost:${server.port}
+          health-url: http://localhost:${server.port}/actuator/health
+
+  # 개발용 PostgreSQL 데이터베이스 연결 정보
+  datasource:
+    url: ${DEV_DB_URL}
+    username: ${DEV_DB_USERNAME}
+    password: ${DEV_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      # 엔티티와 데이터베이스 스키마의 일치 여부를 검증한다.
+      ddl-auto: validate
+
+    show-sql: false
+
+    properties:
+      hibernate:
+        # SQL 로그의 가독성을 높인다.
+        format_sql: true
+
+# 개발 환경 로그 설정
+logging:
+  level:
+    com.sprint.mission.discodeit: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE

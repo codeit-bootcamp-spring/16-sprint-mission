@@ -1,12 +1,17 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.channel.ChannelNameRequiredException;
+import com.sprint.mission.discodeit.exception.channel.ChannelParticipantsRequiredException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.DuplicateChannelException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelJoinException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.ReferencedUserNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exceptions.DuplicateResourceException;
-import com.sprint.mission.discodeit.exceptions.ForbiddenOperationException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -33,7 +38,9 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service // 해당 클래스를 Spring의 Service 계층 Bean으로 등록하여, Spring IoC 컨테이너가 관리하도록 한다.
 @RequiredArgsConstructor // final 필드와 @NonNull 필드를 매개변수로 받는 생성자를 Lombok이 자동으로 생성하도록 한다.
 public class BasicChannelService implements ChannelService {
@@ -59,8 +66,8 @@ public class BasicChannelService implements ChannelService {
         if (channelRepository.existsByTypeAndName(
                 ChannelType.PUBLIC, request.name())) {
 
-            throw new DuplicateResourceException(
-                    "중복된 채널 이름입니다.");
+            log.debug("공개 채널 생성 거절: 채널 이름 중복");
+            throw new DuplicateChannelException();
         }
 
         // 2. PUBLIC 채널 생성
@@ -73,7 +80,13 @@ public class BasicChannelService implements ChannelService {
         Channel savedChannel = channelRepository.save(channel);
 
         // Mapper를 통해 저장된 PUBLIC 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(savedChannel);
+        ChannelDto result = channelMapper.toDto(
+                savedChannel,
+                List.of(),
+                null
+        );
+        log.info("공개 채널 생성 처리 완료: channelId={}", result.id());
+        return result;
     }
 
     // PRIVATE 채널 생성
@@ -85,20 +98,28 @@ public class BasicChannelService implements ChannelService {
 
         // 1. 참여자 목록 유효성 검사
         if (participantIds == null || participantIds.isEmpty()) {
-            throw new IllegalArgumentException("참여자가 필요합니다.");
+            log.debug("비공개 채널 생성 거절: 참여자 목록 비어 있음");
+            throw new ChannelParticipantsRequiredException();
         }
 
-        // 2. 중복된 참여자 ID를 제거하고 사용자 엔티티를 조회한다.
-        List<User> participants = participantIds.stream()
-                .distinct()
-                .map(this::findUser)
-                .toList();
+        // 2. 한 사용자에게 읽음 상태가 중복 생성되지 않도록 ID 중복을 제거한다.
+        // 존재하지 않는 참여자가 있으면 채널을 저장하기 전에 생성을 중단한다.
+        List<User> participants;
+        try {
+            participants = participantIds.stream()
+                    .distinct()
+                    .map(this::findUser)
+                    .toList();
+        } catch (UserNotFoundException e) {
+            log.debug("비공개 채널 생성 거절: 찾을 수 없는 참여자");
+            throw e;
+        }
 
         // 3. PRIVATE 채널을 생성하고 저장한다.
         Channel channel = Channel.createPrivateChannel();
         Channel savedChannel = channelRepository.save(channel);
 
-        // 4. 참여자의 초기 읽음 시각을 설정한다.
+        // 4. 반복문 밖에서 시각을 한 번만 구해 모든 참여자에게 같은 초기 읽음 시각을 적용한다.
         Instant lastReadAt = Instant.now();
 
         // 5. 각 참여자의 ReadStatus를 생성하여 참여 관계를 설정한다.
@@ -113,8 +134,20 @@ public class BasicChannelService implements ChannelService {
             readStatusRepository.save(readStatus);
         }
 
-        // 6. Mapper를 통해 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(savedChannel);
+        // 기존에 조회한 참여자 엔티티를 DTO로 변환한다.
+        List<UserDto> participantsDto = participants.stream()
+                .map(userMapper::toDto)
+                .toList();
+
+        // 생성한 PRIVATE 채널을 DTO로 변환하여 반환한다.
+        ChannelDto result = channelMapper.toDto(
+                savedChannel,
+                participantsDto,
+                null
+        );
+        log.info("비공개 채널 생성 처리 완료: channelId={}, participantCount={}",
+                result.id(), participants.size());
+        return result;
     }
 
     // 채널 단건 조회를 읽기 전용 트랜잭션으로 관리한다.
@@ -122,8 +155,21 @@ public class BasicChannelService implements ChannelService {
     @Override
     public ChannelDto readChannel(UUID id) {
 
-        // 조회한 채널을 Mapper를 통해 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(findChannel(id));
+        // 1. 채널 엔티티를 조회한다.
+        Channel channel = findChannel(id);
+
+        // 2. 채널 참여자 정보를 조회한다.
+        List<UserDto> participants = findParticipants(channel);
+
+        // 3. 가장 최근 메시지 생성 시각을 조회한다.
+        Instant lastMessageAt = findLastMessageAt(channel.getId());
+
+        // 4. 조회한 정보를 DTO로 변환하여 반환한다.
+        return channelMapper.toDto(
+                channel,
+                participants,
+                lastMessageAt
+        );
     }
 
     // 특정 사용자가 조회할 수 있는 채널 목록을 조회한다.
@@ -133,8 +179,7 @@ public class BasicChannelService implements ChannelService {
 
         // 1. 엔티티를 조회하지 않고 사용자의 존재 여부만 확인한다.
         if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException(
-                    "사용자를 찾을 수 없습니다.");
+            throw new ReferencedUserNotFoundException(userId);
         }
 
         // 2. 모든 PUBLIC 채널을 조회한다.
@@ -233,12 +278,18 @@ public class BasicChannelService implements ChannelService {
             UUID channelId, PublicChannelUpdateRequest request) {
 
         // 1. 수정 대상 채널 조회
-        Channel targetChannel = findChannel(channelId);
+        Channel targetChannel;
+        try {
+            targetChannel = findChannel(channelId);
+        } catch (ChannelNotFoundException e) {
+            log.debug("채널 수정 거절: 찾을 수 없는 채널, channelId={}", channelId);
+            throw e;
+        }
 
         // 2. PRIVATE 채널 수정을 제한한다.
         if (targetChannel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException(
-                    "PRIVATE 채널은 수정할 수 없습니다.");
+            log.debug("채널 수정 거절: 비공개 채널, channelId={}", channelId);
+            throw new PrivateChannelUpdateException(channelId);
         }
 
         // 3. 수정할 채널 이름과 설명을 결정한다.
@@ -256,25 +307,41 @@ public class BasicChannelService implements ChannelService {
                 newChannelName,
                 channelId)) {
 
-            throw new DuplicateResourceException(
-                    "중복된 채널 이름입니다.");
+            log.debug("채널 수정 거절: 채널 이름 중복, channelId={}", channelId);
+            throw new DuplicateChannelException();
         }
 
-        // 5. 변경 사항이 없다면 기존 채널 정보를 반환한다.
+        // 5. 채널 정보가 그대로여도 새 메시지가 있을 수 있어 최근 메시지 시각은 다시 조회한다.
         if (Objects.equals(targetChannel.getName(), newChannelName)
                 && Objects.equals(
                 targetChannel.getDescription(), newDescription)) {
 
-            return channelMapper.toDto(targetChannel);
+            log.debug("채널 수정 생략: 변경 사항 없음, channelId={}", channelId);
+            return channelMapper.toDto(
+                    targetChannel,
+                    List.of(),
+                    findLastMessageAt(targetChannel.getId())
+            );
         }
 
         // 6. 영속 상태의 채널 엔티티 정보를 변경한다.
-        targetChannel.changeName(newChannelName);
+        try {
+            targetChannel.changeName(newChannelName);
+        } catch (ChannelNameRequiredException e) {
+            log.debug("채널 수정 거절: 유효하지 않은 채널 이름, channelId={}", channelId);
+            throw e;
+        }
         targetChannel.changeDescription(newDescription);
 
         // 7. 변경 감지를 활용하므로 별도의 save()를 호출하지 않는다.
-        // Mapper를 통해 수정된 채널 정보를 DTO로 변환하여 반환한다.
-        return channelMapper.toDto(targetChannel);
+        // 최근 메시지 생성 시각을 조회한 후 DTO로 변환하여 반환한다.
+        ChannelDto result = channelMapper.toDto(
+                targetChannel,
+                List.of(),
+                findLastMessageAt(targetChannel.getId())
+        );
+        log.info("채널 수정 처리 완료: channelId={}", result.id());
+        return result;
     }
 
     // 채널 삭제 작업을 하나의 트랜잭션으로 관리한다.
@@ -283,11 +350,17 @@ public class BasicChannelService implements ChannelService {
     public void deleteChannel(UUID id) {
 
         // 1. 삭제 대상 채널을 조회한다.
-        Channel channel = findChannel(id);
+        Channel channel;
+        try {
+            channel = findChannel(id);
+        } catch (ChannelNotFoundException e) {
+            log.debug("채널 삭제 거절: 찾을 수 없는 채널, channelId={}", id);
+            throw e;
+        }
 
         // 2. 해당 채널의 모든 메시지를 삭제한다.
         // 메시지에 연결된 첨부파일의 메타 정보도 영속성 전이를 통해 함께 삭제된다.
-        // 트랜잭션 커밋 이후 EntityListener를 통해 실제 첨부파일도 삭제된다.
+        // 실제 파일 삭제는 EntityListener가 커밋 후 실행하도록 예약해 롤백 시 파일을 보존한다.
         messageRepository.deleteByChannel_Id(id);
 
         // 3. 채널에 연결된 읽음 상태를 삭제한다.
@@ -298,6 +371,7 @@ public class BasicChannelService implements ChannelService {
 
         // 5. 조회한 채널 엔티티를 삭제한다.
         channelRepository.delete(channel);
+        log.info("채널 삭제 처리 완료: channelId={}", id);
     }
 
     // 채널 참여 작업을 하나의 트랜잭션으로 관리한다.
@@ -318,8 +392,7 @@ public class BasicChannelService implements ChannelService {
         if (channel.getType() == ChannelType.PRIVATE
                 && !alreadyMember) {
 
-            throw new ForbiddenOperationException(
-                    "PRIVATE 채널에 참여할 수 없습니다.");
+            throw new PrivateChannelJoinException(channelId);
         }
 
         // 4. 이미 참여 중인 사용자는 별도 처리하지 않는다.
@@ -370,14 +443,34 @@ public class BasicChannelService implements ChannelService {
 
         return userRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "유저를 찾을 수 없습니다."));
+                        new UserNotFoundException(id));
     }
 
     // ID에 해당하는 Channel 객체를 조회한다.
     private Channel findChannel(UUID id) {
         return channelRepository.findById(id)
                 .orElseThrow(
-                        () -> new ResourceNotFoundException("채널을 찾을 수 없습니다."));
+                        () -> new ChannelNotFoundException(id));
+    }
+
+    // PRIVATE 채널의 참여자 정보를 조회하여 DTO 목록으로 변환한다.
+    private List<UserDto> findParticipants(Channel channel) {
+
+        return channel.getType() == ChannelType.PRIVATE
+                ? readStatusRepository
+                .findAllByChannel_Id(channel.getId())
+                .stream()
+                .map(ReadStatus::getUser)
+                .map(userMapper::toDto)
+                .toList()
+                : List.of();
+    }
+
+    // 메시지 엔티티 전체를 불러오지 않고 MAX(createdAt)으로 최근 시각만 조회한다.
+    // 메시지가 없는 채널은 null을 그대로 Mapper에 전달한다.
+    private Instant findLastMessageAt(UUID channelId) {
+
+        return messageRepository
+                .findLastMessageAtByChannelId(channelId);
     }
 }

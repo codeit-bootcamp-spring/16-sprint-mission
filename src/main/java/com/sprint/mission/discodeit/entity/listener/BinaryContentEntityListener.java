@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity.listener;
 
+import com.sprint.mission.discodeit.exception.binarycontent.StorageTransactionRequiredException;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
@@ -32,9 +33,7 @@ public class BinaryContentEntityListener {
         // 2. 트랜잭션 및 동기화 활성화 여부를 확인한다.
         if (!TransactionSynchronizationManager.isActualTransactionActive()
                 || !TransactionSynchronizationManager.isSynchronizationActive()) {
-            throw new IllegalStateException(
-                    "활성화된 트랜잭션이 존재하지 않습니다."
-            );
+            throw new StorageTransactionRequiredException();
         }
 
         // 3. 트랜잭션 커밋 이후 실행할 작업을 등록한다.

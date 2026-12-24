@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.Operation; // 개별 API의 기능 설명
 import io.swagger.v3.oas.annotations.Parameter; // PathVariable 등의 파라미터 설명
 import io.swagger.v3.oas.annotations.responses.ApiResponse; // 개별 HTTP 응답 코드 설명
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mission.discodeit.annotation.swagger.user.UserCreateDocs;
 import com.sprint.mission.discodeit.annotation.swagger.user.UserDeleteDocs;
@@ -31,13 +32,17 @@ import com.sprint.mission.discodeit.annotation.swagger.user.UserUpdateDocs;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping({"/api/users"})
 @RequiredArgsConstructor
 @Tag(name = "User", description = "User API")
 public class UserController {
 
+    // 사용자 등록, 조회, 수정 및 삭제를 담당하는 Service
     private final UserService userService;
+
+    // 사용자의 마지막 활동 시각을 갱신하는 Service
     private final UserStatusService userStatusService;
 
     @Operation(summary = "전체 User 목록 조회")
@@ -62,6 +67,7 @@ public class UserController {
             )
             @RequestPart(value = "profile", required = false) MultipartFile profile) {
 
+        log.debug("사용자 생성 요청: hasProfile={}", profile != null && !profile.isEmpty());
         UserDto user = userService.createUser(request, profile);
         return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
@@ -79,6 +85,8 @@ public class UserController {
             @Parameter(description = "수정할 User 프로필 이미지")
             @RequestPart(value = "profile", required = false) MultipartFile profile) {
 
+        log.debug("사용자 수정 요청: userId={}, hasProfile={}",
+                userId, profile != null && !profile.isEmpty());
         return userService.updateUser(userId, request, profile);
     }
 
@@ -88,6 +96,7 @@ public class UserController {
             @Parameter(description = "삭제할 User ID", required = true)
             @PathVariable UUID userId) {
 
+        log.debug("사용자 삭제 요청: userId={}", userId);
         userService.deleteUser(userId);
         return ResponseEntity.noContent().build();
     }

@@ -1,11 +1,15 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.2'
+
+    // 테스트 실행 시 코드 커버리지를 측정하기 위한 JaCoCo 플러그인
+    id 'jacoco'
+
+    id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.sprint.mission'
-version = '1.0-SNAPSHOT'
+version = '1.7.0'
 
 java {
     toolchain {
@@ -19,6 +23,8 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'de.codecentric:spring-boot-admin-starter-client:4.1.1'
     implementation 'org.springframework:spring-tx'
 
     // Spring Data JPA 의존성을 추가해 JPA 기반의 엔티티 매핑 및 DB 연동 기능을 사용할 수 있도록 했습니다.
@@ -47,6 +53,8 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testRuntimeOnly 'com.h2database:h2'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 
     testCompileOnly 'org.projectlombok:lombok'
@@ -56,4 +64,26 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+
+    // 테스트 실행이 끝나면 JaCoCo 커버리지 리포트를 자동으로 생성한다.
+    finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport') {
+
+    // 리포트 생성 작업을 직접 실행해도 테스트가 먼저 실행되도록 설정한다.
+    dependsOn tasks.named('test')
+
+    reports {
+        // CI/CD 및 외부 코드 품질 분석 도구에서 활용하기 위한 XML 리포트
+        xml.required = true
+
+        // 브라우저에서 코드 커버리지를 확인하기 위한 HTML 리포트
+        html.required = true
+    }
+}
+
+// Actuator에서 Gradle 프로젝트 버전을 읽을 수 있도록 빌드 정보를 생성한다.
+springBoot {
+    buildInfo()
 }

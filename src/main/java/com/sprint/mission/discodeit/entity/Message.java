@@ -1,5 +1,8 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.exception.message.MessageAuthorRequiredException;
+import com.sprint.mission.discodeit.exception.message.MessageChannelRequiredException;
+import com.sprint.mission.discodeit.exception.message.MessageContentRequiredException;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 
 import org.hibernate.annotations.BatchSize;
@@ -72,10 +75,10 @@ public class Message extends BaseUpdatableEntity {
         // 메시지 내용에 대한 null 및 공백 검사는 적용하지 않는다.
 
         if (author == null) {
-            throw new IllegalArgumentException("작성자는 필수입니다.");
+            throw new MessageAuthorRequiredException();
         }
         if (channel == null) {
-            throw new IllegalArgumentException("채널은 필수입니다.");
+            throw new MessageChannelRequiredException();
         }
 
         // 검사가 끝나면 전달받은 메시지 내용을 필드에 저장한다.
@@ -98,7 +101,7 @@ public class Message extends BaseUpdatableEntity {
 
         // 메시지 내용이 null 이거나 공백이면 예외 처리한다.
         if (content == null || content.isBlank()) {
-            throw new IllegalArgumentException("메시지 내용을 적어주세요");
+            throw new MessageContentRequiredException();
         }
 
         this.content = content;

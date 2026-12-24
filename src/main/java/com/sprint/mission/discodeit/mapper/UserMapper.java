@@ -1,9 +1,9 @@
 package com.sprint.mission.discodeit.mapper;
 
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -32,8 +32,7 @@ public interface UserMapper {
 
         // 2. 사용자 상태가 존재하지 않으면 예외를 발생시킨다.
         if (userStatus == null) {
-            throw new ResourceNotFoundException(
-                    "유저 상태를 찾을 수 없습니다.");
+            throw new UserStatusNotFoundException(user.getId());
         }
 
         // 3. 사용자의 온라인 상태를 반환한다.

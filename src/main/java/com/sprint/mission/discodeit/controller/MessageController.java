@@ -12,13 +12,12 @@ import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.mapper.MessageCursorMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.service.MessageService;
-import com.sprint.mission.discodeit.controller.validator.PageParameterValidator;
 
-import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,10 +36,13 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag; // API 그룹 이름과 설명
-import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.Valid; // DTO의 유효성 검사를 실행하도록 지정
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/messages")
 @RequiredArgsConstructor
@@ -56,9 +58,6 @@ public class MessageController {
     // 메시지의 요청 커서 및 다음 조회 커서 생성을 담당하는 Mapper
     private final MessageCursorMapper messageCursorMapper;
 
-    // 페이지네이션 요청 파라미터의 유효성 검사를 담당하는 Validator
-    private final PageParameterValidator pageParameterValidator;
-
     @MessageCreateDocs
     @RequestMapping(
             method = RequestMethod.POST, consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -68,6 +67,13 @@ public class MessageController {
             @Parameter(description = "Message 첨부 파일들")
             @RequestPart(value = "attachments", required = false)
             List<MultipartFile> attachments) {
+
+        long attachmentCount = attachments == null ? 0 : attachments.stream()
+                .filter(file -> file != null && !file.isEmpty())
+                .count();
+
+        log.debug("메시지 생성 요청: channelId={}, authorId={}, attachmentCount={}",
+                request.channelId(), request.authorId(), attachmentCount);
 
         MessageDto message = messageService.createMessage(request, attachments);
         return ResponseEntity.status(HttpStatus.CREATED).body(message);
@@ -80,28 +86,28 @@ public class MessageController {
             @Parameter(description = "조회할 Channel ID")
             @RequestParam UUID channelId,
 
-            @Parameter(description = "페이징 커서 정보")
+            @Parameter(description = "이전 응답의 nextCursor.createdAt. 최초 및 날짜 단독 조회는 "
+                    + "경계 시각의 메시지를 모두 포함하므로 size를 초과할 수 있습니다. 다음 요청에서도 page=0을 유지하세요.")
             @RequestParam(value = "cursor", required = false)
             Instant cursor,
 
-            @Parameter(description = "커서의 메시지 ID")
+            @Parameter(description = "nextCursor.id. 복합 커서 사용 시 이후에도 cursor와 함께 전달하세요.")
             @RequestParam(required = false)
             UUID cursorId,
 
-            @ParameterObject
-            @PageableDefault(
-                    page = 0,
-                    size = 50,
-                    sort = "createdAt",
-                    direction = Sort.Direction.DESC
-            )
-            Pageable pageable,
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "페이지 번호는 0 이상이어야 합니다.")
+            int page,
 
-            @Parameter(hidden = true)
-            HttpServletRequest servletRequest) {
+            @RequestParam(defaultValue = "50")
+            @Min(value = 1, message = "메시지 조회 크기는 1 이상 100 이하여야 합니다.")
+            @Max(value = 100, message = "메시지 조회 크기는 1 이상 100 이하여야 합니다.")
+            int size,
 
-        // 1. 원본 페이지네이션 요청값의 유효성을 검사한다.
-        pageParameterValidator.validatePageParameters(servletRequest);
+            @SortDefault(sort = "createdAt", direction = Sort.Direction.DESC)
+            Sort sort) {
+
+        Pageable pageable = PageRequest.of(page, size, sort);
 
         // 2. 요청받은 날짜형 또는 복합 커서 정보를 객체로 변환한다.
         MessageCursor messageCursor =
@@ -115,7 +121,7 @@ public class MessageController {
                         pageable
                 );
 
-        // 4. 조회된 메시지 목록을 기준으로 다음 조회 커서를 생성한다.
+        // 4. 요청한 size를 초과해도 실제로 반환할 마지막 메시지를 기준으로 다음 커서를 만든다.
         MessageCursor nextCursor =
                 messageCursorMapper.toNextCursor(messageSlice);
 
@@ -134,6 +140,7 @@ public class MessageController {
             @PathVariable UUID messageId,
             @Valid @RequestBody MessageUpdateRequest request) {
 
+        log.debug("메시지 수정 요청: messageId={}", messageId);
         return messageService.updateMessage(messageId, request);
     }
 
@@ -143,6 +150,7 @@ public class MessageController {
             @Parameter(description = "삭제할 Message ID")
             @PathVariable UUID messageId) {
 
+        log.debug("메시지 삭제 요청: messageId={}", messageId);
         messageService.deleteMessage(messageId);
         return ResponseEntity.noContent().build();
     }

@@ -1,8 +1,12 @@
 package com.sprint.mission.discodeit.storage;
 
+import com.sprint.mission.discodeit.exception.binarycontent.StorageSynchronizationRequiredException;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
-import com.sprint.mission.discodeit.exceptions.FileProcessingException;
-import com.sprint.mission.discodeit.exceptions.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileDeleteFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileReadFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.FileSaveFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.StorageInitFailedException;
+import com.sprint.mission.discodeit.exception.binarycontent.StoredFileNotFoundException;
 
 import jakarta.annotation.PostConstruct;
 
@@ -51,10 +55,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
         } catch (IOException ioException) {
             // 저장 디렉터리 생성 실패 시 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "파일 저장 디렉터리를 생성할 수 없습니다.",
-                    ioException
-            );
+            throw new StorageInitFailedException(ioException);
         }
     }
 
@@ -75,9 +76,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         // 실제 파일을 생성하기 전에 예외를 발생시킨다.
         if (transactionActive
                 && !TransactionSynchronizationManager.isSynchronizationActive()) {
-            throw new IllegalStateException(
-                    "트랜잭션 동기화가 활성화되어 있지 않습니다."
-            );
+            throw new StorageSynchronizationRequiredException();
         }
 
         // 4. 이번 요청에서 실제 파일을 생성했는지 관리한다.
@@ -107,6 +106,9 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
                 registerRollbackCleanup(binaryContentId);
             }
 
+            // 파일 쓰기 완료 시점 (DB 롤백 시에는 기존 정리 로그가 추가로 남음)
+            log.info("파일 저장 완료: binaryContentId={}, size={}", binaryContentId, bytes.length);
+
             // 7. 저장에 사용한 BinaryContent의 UUID를 반환한다.
             return binaryContentId;
 
@@ -119,10 +121,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             }
 
             // 최초 파일 저장 실패 원인을 포함한 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 저장할 수 없습니다.",
-                    ioException
-            );
+            throw new FileSaveFailedException(binaryContentId, ioException);
 
         } catch (RuntimeException exception) {
 
@@ -152,20 +151,17 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
         } catch (NoSuchFileException exception) {
 
+            log.warn("저장된 파일 없음: binaryContentId={}", binaryContentId);
+
             // 해당 UUID의 실제 바이너리 파일이 존재하지 않는 경우
             // 리소스 미존재 예외를 발생시킨다.
-            throw new ResourceNotFoundException(
-                    "저장된 바이너리 파일을 찾을 수 없습니다."
-            );
+            throw new StoredFileNotFoundException(binaryContentId);
 
         } catch (IOException ioException) {
 
             // 파일을 여는 과정에서 기타 I/O 오류가 발생한 경우
             // 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 읽을 수 없습니다.",
-                    ioException
-            );
+            throw new FileReadFailedException(binaryContentId, ioException);
         }
     }
 
@@ -174,10 +170,11 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     public ResponseEntity<Resource> download(
             BinaryContentDto binaryContentDto) {
 
-        // 1. 메타데이터에 저장된 MIME 타입을 기반으로
-        // HTTP 응답의 Content-Type을 설정한다.
-        MediaType mediaType =
-                MediaType.parseMediaType(binaryContentDto.contentType());
+        // 1. Content-Type이 없으면 일반 바이너리 타입으로 응답한다.
+        String contentType = binaryContentDto.contentType();
+        MediaType mediaType = (contentType == null || contentType.isBlank())
+                ? MediaType.APPLICATION_OCTET_STREAM
+                : MediaType.parseMediaType(contentType);
 
         // 2. 다운로드할 파일의 원본 이름을 설정한다.
         // UTF-8 인코딩을 적용하여 한글 및 다국어 파일명을 지원한다.
@@ -195,6 +192,10 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         // 4. InputStream을 HTTP 응답에 사용할 Resource로 변환한다.
         // Spring MVC에서 스트림 기반 파일 응답을 처리할 수 있도록 한다.
         Resource resource = new InputStreamResource(inputStream);
+
+        // 전송 완료가 아니라 응답 생성 시점
+        log.info("파일 다운로드 응답 생성: binaryContentId={}, size={}",
+                binaryContentDto.id(), binaryContentDto.size());
 
         // 5. 파일 다운로드를 위한 HTTP 응답을 구성하여 반환한다.
         // Content-Type: 파일의 MIME 타입
@@ -226,10 +227,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
             // 실제 파일 삭제 과정에서 I/O 오류가 발생한 경우
             // 파일 처리 예외를 발생시킨다.
-            throw new FileProcessingException(
-                    "바이너리 데이터를 삭제할 수 없습니다.",
-                    ioException
-            );
+            throw new FileDeleteFailedException(binaryContentId, ioException);
         }
     }
 

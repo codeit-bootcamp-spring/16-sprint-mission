@@ -1,0 +1,49 @@
+# =============================================
+# 운영 환경 설정 (prod)
+# =============================================
+
+# 운영 서버 포트
+server:
+  port: ${PROD_SERVER_PORT:8081}
+
+spring:
+  # 운영 환경에서는 환경 변수로 지정한 Admin 서버에 등록한다.
+  boot:
+    admin:
+      client:
+        url: ${SPRING_BOOT_ADMIN_CLIENT_URL}
+
+  # 운영용 PostgreSQL 데이터베이스 연결 정보
+  datasource:
+    url: ${PROD_DB_URL}
+    username: ${PROD_DB_USERNAME}
+    password: ${PROD_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      # 운영 환경의 기존 데이터베이스 스키마를 검증한다.
+      ddl-auto: validate
+
+    show-sql: false
+
+    properties:
+      hibernate:
+        format_sql: false
+
+# 운영 환경 로그 설정
+logging:
+  level:
+    root: INFO
+    com.sprint.mission.discodeit: INFO
+    # 바인딩 값에 포함된 민감정보 노출을 방지하고 로그 출력 및 저장 부담을 줄인다.
+    # 기본 로그 레벨을 변경해도 SQL과 바인딩 값은 출력하지 않도록 명시적으로 끈다.
+    org.hibernate.SQL: "OFF"
+    org.hibernate.orm.jdbc.bind: "OFF"
+
+# 운영 서버에서는 관리 정보를 애플리케이션의 외부 공개 포트와 분리한다.
+management:
+  server:
+    address: 127.0.0.1
+    port: ${PROD_MANAGEMENT_PORT:9091}
