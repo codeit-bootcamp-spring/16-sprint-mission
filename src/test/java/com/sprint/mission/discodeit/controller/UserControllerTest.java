@@ -124,6 +124,22 @@ class UserControllerTest {
     }
 
     @Test
+    @DisplayName("사용자 수정 실패: 공백이나 잘못된 형식이면 400과 필드별 오류를 반환한다")
+    void update_invalidRequest_fail() throws Exception {
+        // given
+        UserUpdateRequest request = new UserUpdateRequest(" ", "not-an-email", null);
+
+        // when & then
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/users/{userId}", userId)
+                        .file(jsonPart("userUpdateRequest", request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details.newUsername").value("사용자 이름은 공백일 수 없습니다."))
+                .andExpect(jsonPath("$.details.newEmail").value("이메일 형식이 올바르지 않습니다."));
+        then(userService).shouldHaveNoInteractions();
+    }
+
+    @Test
     @DisplayName("사용자 수정 실패: 존재하지 않는 사용자면 404를 반환한다")
     void update_notFound_fail() throws Exception {
         // given

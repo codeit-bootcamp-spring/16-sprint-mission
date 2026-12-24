@@ -115,6 +115,22 @@ class ChannelControllerTest {
     }
 
     @Test
+    @DisplayName("채널 수정 실패: 이름이 공백이면 400과 필드 오류를 반환한다")
+    void update_blankName_fail() throws Exception {
+        // given
+        PublicChannelUpdateRequest request = new PublicChannelUpdateRequest(" ", "자유 채널");
+
+        // when & then
+        mockMvc.perform(patch("/api/channels/{channelId}", channelId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details.newName").value("채널 이름은 공백일 수 없습니다."));
+        then(channelService).shouldHaveNoInteractions();
+    }
+
+    @Test
     @DisplayName("채널 수정 실패: 비공개 채널이면 400을 반환한다")
     void update_privateChannel_fail() throws Exception {
         // given
