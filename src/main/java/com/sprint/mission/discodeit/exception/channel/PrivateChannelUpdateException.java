@@ -8,6 +8,7 @@ import java.util.UUID;
 public final class PrivateChannelUpdateException extends ChannelException {
 
     public PrivateChannelUpdateException(UUID channelId) {
-        super(ErrorCode.INVALID_INPUT, "비공개 채널은 수정할 수 없습니다.", Map.of("channelId", channelId));
+        super(ErrorCode.PRIVATE_CHANNEL_UPDATE, ErrorCode.PRIVATE_CHANNEL_UPDATE.getMessage(),
+                Map.of("channelId", channelId));
     }
 }

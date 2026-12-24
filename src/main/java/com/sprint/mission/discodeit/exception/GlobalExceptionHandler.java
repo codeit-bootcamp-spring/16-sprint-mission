@@ -40,8 +40,8 @@ public class GlobalExceptionHandler {
         ErrorCode code = exception.getErrorCode();
         HttpStatusCode status = switch (code) {
             case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case USER_STATUS_ALREADY_EXISTS -> HttpStatus.CONFLICT;
-            case PRIVATE_CHANNEL_MIN_PARTICIPANTS, INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+            case USER_STATUS_ALREADY_EXISTS, DUPLICATE_USER -> HttpStatus.CONFLICT;
+            case PRIVATE_CHANNEL_MIN_PARTICIPANTS, PRIVATE_CHANNEL_UPDATE, INVALID_INPUT -> HttpStatus.BAD_REQUEST;
             case UPLOAD_SIZE_EXCEEDED -> HttpStatus.valueOf(413);
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

@@ -146,7 +146,7 @@ class DiscodeitApplicationTests {
 
 	@Test
 	@Transactional
-	void duplicateUserUpdatesKeepBadRequestAndFieldSpecificMessages() throws Exception {
+	void duplicateUserUpdatesReturnConflictWithFieldSpecificMessages() throws Exception {
 		String existing = "existing-" + UUID.randomUUID();
 		String target = "target-" + UUID.randomUUID();
 		String existingEmail = existing + "@example.com";
@@ -166,12 +166,15 @@ class DiscodeitApplicationTests {
 			String message = field.equals("username") ? "이미 사용 중인 사용자 이름입니다." : "이미 사용 중인 이메일입니다.";
 			mvc.perform(patch("/api/users/{userId}", user.id()).contentType(MediaType.APPLICATION_JSON)
 						.content("{\"%s\":\"%s\"}".formatted(field, value)))
-					.andExpect(status().isBadRequest())
-					.andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+					.andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("DUPLICATE_USER"))
 					.andExpect(jsonPath("$.message").value(message))
 					.andExpect(jsonPath("$.exceptionType").value("UserAlreadyExistsException"))
-					.andExpect(jsonPath("$.status").value(400))
+					.andExpect(jsonPath("$.status").value(409))
 					.andExpect(jsonPath("$.details.field").value(field))
+					.andExpect(jsonPath("$.traceId").isNotEmpty())
+					.andExpect(result -> jsonPath("$.traceId")
+							.value(result.getResponse().getHeader("X-Trace-Id")).match(result))
 					.andExpect(result -> {
 						var exception = assertInstanceOf(UserAlreadyExistsException.class, result.getResolvedException());
 						assertEquals(Map.of("field", field), exception.getDetails());

@@ -7,7 +7,7 @@ import java.util.Map;
 public final class UserAlreadyExistsException extends UserException {
 
     private UserAlreadyExistsException(String field, String message) {
-        super(ErrorCode.INVALID_INPUT, message, Map.of("field", field));
+        super(ErrorCode.DUPLICATE_USER, message, Map.of("field", field));
     }
 
     public static UserAlreadyExistsException forUsername() {
