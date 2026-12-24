@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -91,7 +92,13 @@ class ChannelListQueryTest {
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.message").value("비공개 채널은 수정할 수 없습니다."))
                 .andExpect(jsonPath("$.traceId").isNotEmpty())
-                .andExpect(result -> assertInstanceOf(PrivateChannelUpdateNotAllowedException.class, result.getResolvedException()));
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andExpect(result -> {
+                    var exception = assertInstanceOf(PrivateChannelUpdateNotAllowedException.class,
+                            result.getResolvedException());
+                    assertEquals(Map.of("channelId", channel.getId()), exception.getDetails());
+                    assertNotNull(exception.getTimestamp());
+                });
         verify(channels).findById(channel.getId());
         verifyNoMoreInteractions(channels);
     }

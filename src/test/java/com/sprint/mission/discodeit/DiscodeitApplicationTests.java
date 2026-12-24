@@ -367,7 +367,7 @@ class DiscodeitApplicationTests {
 
 		var duplicate = assertThrows(UserStatusAlreadyExistsException.class,
 				() -> userStatuses.create(new UserStatusCreateRequest(user.id(), lastActiveAt)));
-		var response = new GlobalExceptionHandler().handleUserStatusAlreadyExists(duplicate);
+		var response = new GlobalExceptionHandler().handleDiscodeitException(duplicate);
 		assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
 		assertEquals("USER_STATUS_ALREADY_EXISTS", response.getBody().code());
 		assertEquals(duplicate.getMessage(), response.getBody().message());

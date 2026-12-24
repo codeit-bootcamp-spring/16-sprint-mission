@@ -1,8 +1,11 @@
 package com.sprint.mission.discodeit.exception;
 
-public final class PrivateChannelMinimumParticipantsException extends IllegalArgumentException {
+import java.util.Map;
+
+public final class PrivateChannelMinimumParticipantsException extends DiscodeitException {
 
     public PrivateChannelMinimumParticipantsException() {
-        super(ErrorCode.PRIVATE_CHANNEL_MIN_PARTICIPANTS.getMessage());
+        super(ErrorCode.PRIVATE_CHANNEL_MIN_PARTICIPANTS,
+                ErrorCode.PRIVATE_CHANNEL_MIN_PARTICIPANTS.getMessage(), Map.of());
     }
 }

@@ -146,7 +146,7 @@ public class BasicChannelService implements ChannelService {
         log.debug("채널 수정 처리 channelId={}", request.channelId());
         Channel channel = findChannelOrThrow(request.channelId());
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new PrivateChannelUpdateNotAllowedException();
+            throw new PrivateChannelUpdateNotAllowedException(channel.getId());
         }
         String name = request.name() == null ? channel.getName() : request.name();
         String description = request.description() == null ? channel.getDescription() : request.description();

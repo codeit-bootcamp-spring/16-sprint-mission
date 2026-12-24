@@ -30,20 +30,17 @@ public class GlobalExceptionHandler {
     @Value("${spring.servlet.multipart.max-request-size:10MB}")
     private String maxRequestSize = "10MB";
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException exception) {
-        return error(HttpStatus.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND, exception.getMessage(), exception);
-    }
-
-    @ExceptionHandler(UserStatusAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleUserStatusAlreadyExists(UserStatusAlreadyExistsException exception) {
-        return error(HttpStatus.CONFLICT, ErrorCode.USER_STATUS_ALREADY_EXISTS, exception.getMessage(), exception);
-    }
-
-    @ExceptionHandler(PrivateChannelMinimumParticipantsException.class)
-    public ResponseEntity<ErrorResponse> handlePrivateChannelMinimumParticipants(
-            PrivateChannelMinimumParticipantsException exception) {
-        return error(HttpStatus.BAD_REQUEST, ErrorCode.PRIVATE_CHANNEL_MIN_PARTICIPANTS, exception.getMessage(), exception);
+    @ExceptionHandler(DiscodeitException.class)
+    public ResponseEntity<ErrorResponse> handleDiscodeitException(DiscodeitException exception) {
+        ErrorCode code = exception.getErrorCode();
+        HttpStatusCode status = switch (code) {
+            case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case USER_STATUS_ALREADY_EXISTS -> HttpStatus.CONFLICT;
+            case PRIVATE_CHANNEL_MIN_PARTICIPANTS, INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+            case UPLOAD_SIZE_EXCEEDED -> HttpStatus.valueOf(413);
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+        return error(status, code, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -72,11 +69,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMissingRequestPart(MissingServletRequestPartException exception) {
         return error(HttpStatus.BAD_REQUEST, ErrorCode.MISSING_REQUEST_PART,
                 ErrorCode.MISSING_REQUEST_PART.getMessage() + ": " + exception.getRequestPartName(), exception);
-    }
-
-    @ExceptionHandler(MessageAttachmentTooLargeException.class)
-    public ResponseEntity<ErrorResponse> handleMessageAttachmentTooLarge(MessageAttachmentTooLargeException exception) {
-        return error(HttpStatus.valueOf(413), ErrorCode.UPLOAD_SIZE_EXCEEDED, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

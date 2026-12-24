@@ -24,7 +24,7 @@ public class UserDtoReader {
         return userRepository.findSummariesByIds(List.of(id)).stream()
                 .findFirst()
                 .map(userMapper::toDto)
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다.", Map.of("userId", id)));
     }
 
     List<UserDto> findAll() {
