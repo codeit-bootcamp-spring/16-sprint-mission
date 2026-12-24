@@ -14,6 +14,7 @@ import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/messages")
 @RequiredArgsConstructor
+@Slf4j
 public class MessageController implements MessageApi {
 
     @Value("${discodeit.message.max-attachment-size:1MB}")
@@ -74,6 +76,8 @@ public class MessageController implements MessageApi {
                 .buildAndExpand(createdMessage.id())
                 .toUri();
 
+        log.info("메시지 생성 완료 messageId={} channelId={} attachmentCount={}",
+                createdMessage.id(), request.channelId(), files.size());
         return ResponseEntity.created(location)
                 .body(createdMessage);
     }
@@ -89,7 +93,9 @@ public class MessageController implements MessageApi {
                 request.newContent()
         );
 
-        return ResponseEntity.ok(messageService.update(serviceRequest));
+        MessageDto updatedMessage = messageService.update(serviceRequest);
+        log.info("메시지 수정 완료 messageId={}", messageId);
+        return ResponseEntity.ok(updatedMessage);
     }
 
     @DeleteMapping(value = "/{messageId}")
@@ -98,6 +104,7 @@ public class MessageController implements MessageApi {
             @PathVariable("messageId") UUID messageId
     ) {
         messageService.delete(messageId);
+        log.info("메시지 삭제 완료 messageId={}", messageId);
 
         return ResponseEntity.noContent().build();
     }

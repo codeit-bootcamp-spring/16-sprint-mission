@@ -26,6 +26,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
@@ -44,6 +45,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicMessageService implements MessageService {
 
     private static final int MESSAGE_PAGE_SIZE = 50;
@@ -66,6 +68,7 @@ public class BasicMessageService implements MessageService {
             throw new IllegalArgumentException("Message create request cannot be null.");
         }
 
+        log.debug("메시지 생성 처리 channelId={} attachmentCount={}", request.channelId(), request.attachments().size());
         User author = userRepository.findById(request.authorId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Author with id " + request.authorId() + " not found"));
@@ -177,6 +180,7 @@ public class BasicMessageService implements MessageService {
             throw new IllegalArgumentException("Message ID cannot be null.");
         }
 
+        log.debug("메시지 수정 처리 messageId={}", request.messageId());
         Message message = findMessage(request.messageId());
         message.update(request.content());
         messageRepository.flush();
@@ -190,6 +194,7 @@ public class BasicMessageService implements MessageService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("메시지 삭제 처리 messageId={}", id);
         deleteMessages(List.of(findMessage(id)));
     }
 
