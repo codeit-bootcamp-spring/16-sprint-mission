@@ -59,22 +59,11 @@ public class GlobalExceptionHandler {
         return buildResponse(errorCode, e, e.getTimestamp(), details);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleException(IllegalArgumentException e) {
-        log.debug("잘못된 요청으로 처리 실패");
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(e.getMessage());
-    }
-
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<String> handleException(Exception e) {
+    public ResponseEntity<ErrorResponse> handleException(Exception e) {
         log.error("요청 처리 중 예상치 못한 오류 발생", e);
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("서버 내부 오류가 발생했습니다.");
+        return buildResponse(ErrorCode.INTERNAL_ERROR, e, Instant.now(), Map.of());
     }
-
 
     private ResponseEntity<ErrorResponse> buildResponse(
             ErrorCode errorCode,

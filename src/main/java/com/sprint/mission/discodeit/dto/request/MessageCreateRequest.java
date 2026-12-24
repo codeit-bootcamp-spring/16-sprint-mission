@@ -1,16 +1,17 @@
 package com.sprint.mission.discodeit.dto.request;
 
-import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
+import jakarta.validation.constraints.NotBlank;
+
 public record MessageCreateRequest(
-        @NotNull(message = "메시지 본문 값은 필수입니다.")
+        @NotBlank(message = "메시지 본문 값은 필수입니다.")
         String content,
 
-        @NotNull(message = "채널 ID는 필수입니다.")
+        @NotBlank(message = "채널 ID는 필수입니다.")
         UUID channelId,
 
-        @NotNull(message = "작성자 ID는 필수입니다.")
+        @NotBlank(message = "작성자 ID는 필수입니다.")
         UUID authorId
 ) {
 }
