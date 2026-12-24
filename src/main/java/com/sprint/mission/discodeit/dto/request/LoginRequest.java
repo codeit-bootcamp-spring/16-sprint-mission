@@ -1,11 +1,11 @@
 package com.sprint.mission.discodeit.dto.request;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
-        @NotNull
+        @NotBlank
         String username,
-        @NotNull
+        @NotBlank
         String password
 ) {
 
