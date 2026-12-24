@@ -19,9 +19,11 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicUserService implements UserService {
@@ -38,13 +40,17 @@ public class BasicUserService implements UserService {
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
     String username = userCreateRequest.username();
     String email = userCreateRequest.email();
+    log.debug("사용자 생성 시작 - username={}, email={}, hasProfile={}", username, email, optionalProfileCreateRequest.isPresent());
 
     if (userRepository.existsByEmail(email)) {
+        log.warn("사용자 생성 실패 - 중복 이메일: {}", email);
       throw new IllegalArgumentException("User with email " + email + " already exists");
     }
     if (userRepository.existsByUsername(username)) {
+        log.warn("사용자 생성 실패 - 중복 사용자명: {}", username);
       throw new IllegalArgumentException("User with username " + username + " already exists");
     }
+
 
     BinaryContent nullableProfile = optionalProfileCreateRequest
         .map(profileRequest -> {
@@ -55,6 +61,7 @@ public class BasicUserService implements UserService {
               contentType);
           binaryContentRepository.save(binaryContent);
           binaryContentStorage.put(binaryContent.getId(), bytes);
+          log.debug("프로필 이미지 저장 완료 - binaryContentId={},fileName={}, size={}", binaryContent.getId(), fileName, bytes.length);
           return binaryContent;
         })
         .orElse(null);
@@ -65,6 +72,7 @@ public class BasicUserService implements UserService {
     UserStatus userStatus = new UserStatus(user, now);
 
     userRepository.save(user);
+    log.info("사용자 저장 완료 - userId={}", user.getId());
     return userMapper.toDto(user);
   }
 
@@ -87,15 +95,18 @@ public class BasicUserService implements UserService {
   @Override
   public UserDto update(UUID userId, UserUpdateRequest userUpdateRequest,
       Optional<BinaryContentCreateRequest> optionalProfileCreateRequest) {
+    log.debug("사용자 수정 시작 - userId={}, hasNewProfile={}", userId, optionalProfileCreateRequest.isPresent());
     User user = userRepository.findById(userId)
         .orElseThrow(() -> new NoSuchElementException("User with id " + userId + " not found"));
 
     String newUsername = userUpdateRequest.newUsername();
     String newEmail = userUpdateRequest.newEmail();
     if (userRepository.existsByEmail(newEmail)) {
+        log.warn("사용자 수정 실패 - 중복 이메일: userId={}, email={}", userId, newEmail);
       throw new IllegalArgumentException("User with email " + newEmail + " already exists");
     }
     if (userRepository.existsByUsername(newUsername)) {
+        log.warn("사용자 수정 실패 - 중복 사용자명: userId={}, username={}", userId, newUsername);
       throw new IllegalArgumentException("User with username " + newUsername + " already exists");
     }
 
@@ -109,23 +120,27 @@ public class BasicUserService implements UserService {
               contentType);
           binaryContentRepository.save(binaryContent);
           binaryContentStorage.put(binaryContent.getId(), bytes);
+          log.debug("사용자 프로필 이미지 저장 완료 - userId={}, binaryContentId={}, fileName={}", userId, binaryContent.getId(), fileName);
           return binaryContent;
         })
         .orElse(null);
 
     String newPassword = userUpdateRequest.newPassword();
     user.update(newUsername, newEmail, newPassword, nullableProfile);
-
+    log.info("사용자 수정 완료 - userId={}", user.getId());
     return userMapper.toDto(user);
   }
 
   @Transactional
   @Override
   public void delete(UUID userId) {
+    log.debug("사용자 삭제 시작 - userId={}", userId);
     if (userRepository.existsById(userId)) {
+      log.warn("사용자 삭제 실패 - 대상 없음: userId={}", userId);
       throw new NoSuchElementException("User with id " + userId + " not found");
     }
 
     userRepository.deleteById(userId);
+    log.info("사용자 삭제 완료 - userId={}", userId);
   }
 }
