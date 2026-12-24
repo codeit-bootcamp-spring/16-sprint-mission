@@ -1,5 +1,11 @@
 package com.sprint.mission.discodeit;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.sprint.mission.discodeit.filter.TraceIdFilter;
+import org.slf4j.LoggerFactory;
+
 import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.BinaryContentMetadata;
@@ -113,14 +119,34 @@ class BinaryContentStreamingTest {
         var mapper = new BinaryContentMapperImpl();
         var service = new BasicBinaryContentService(repository, storage, mapper);
         var mvc = standaloneSetup(new BinaryContentController(service, mapper, storage))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .addFilters(new TraceIdFilter()).build();
 
-        mvc.perform(get("/api/binaryContents/{id}/download", file.getId()))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(content().bytes(bytes));
-        mvc.perform(get("/api/binaryContents/{id}/download", UUID.randomUUID()))
-                .andExpect(status().isNotFound());
+        var logger = (Logger) LoggerFactory.getLogger(BinaryContentController.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            var response = mvc.perform(get("/api/binaryContents/{id}/download", file.getId()))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(content().bytes(bytes)).andReturn().getResponse();
+            var success = logs.list.stream().filter(event -> event.getFormattedMessage()
+                    .contains("method=GET path=/api/binaryContents/" + file.getId() + "/download"))
+                    .findFirst().orElseThrow();
+            org.junit.jupiter.api.Assertions.assertEquals(response.getHeader("X-Trace-Id"),
+                    success.getMDCPropertyMap().get("traceId"));
+
+            logs.list.clear();
+            Files.delete(directory.resolve(file.getId().toString()));
+            mvc.perform(get("/api/binaryContents/{id}/download", file.getId()))
+                    .andExpect(status().isNotFound());
+            org.junit.jupiter.api.Assertions.assertFalse(logs.list.stream().anyMatch(event ->
+                    event.getFormattedMessage().contains("파일 다운로드 응답 준비")));
+        } finally {
+            logger.detachAppender(logs);
+            logs.stop();
+        }
     }
 }

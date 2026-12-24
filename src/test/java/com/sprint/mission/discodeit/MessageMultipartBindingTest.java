@@ -1,5 +1,11 @@
 package com.sprint.mission.discodeit;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.sprint.mission.discodeit.filter.TraceIdFilter;
+import org.slf4j.LoggerFactory;
+
 import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
@@ -49,7 +55,7 @@ class MessageMultipartBindingTest {
                 .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
                         new JacksonJsonHttpMessageConverter())
                 .setValidator(validator)
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler()).addFilters(new TraceIdFilter()).build();
     }
 
     @AfterEach
@@ -206,11 +212,29 @@ class MessageMultipartBindingTest {
                 throw new java.io.IOException("private disk details");
             }
         };
-        mvc.perform(multipart("/api/messages").part(jsonPart("hello")).file(unreadable))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
-                .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
-        verifyNoInteractions(service);
+        var logger = (Logger) LoggerFactory.getLogger(MessageController.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            mvc.perform(multipart("/api/messages").part(jsonPart("hello")).file(unreadable))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
+                    .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
+            verifyNoInteractions(service);
+            assertFalse(logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("메시지 생성 완료")));
+
+            mockCreate();
+            var response = mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                            .file(new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1})))
+                    .andExpect(status().isCreated()).andReturn().getResponse();
+            var success = logs.list.stream().filter(event -> event.getFormattedMessage()
+                    .contains("method=POST path=/api/messages")).findFirst().orElseThrow();
+            assertEquals(response.getHeader("X-Trace-Id"), success.getMDCPropertyMap().get("traceId"));
+        } finally {
+            logger.detachAppender(logs);
+            logs.stop();
+        }
     }
 
     @Test

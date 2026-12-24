@@ -69,7 +69,7 @@ public class UserController implements UserApi {
                 .buildAndExpand(createdUser.id())
                 .toUri();
 
-        log.info("사용자 생성 완료 userId={} profileProvided={}", createdUser.id(), profileImage != null);
+        log.info("사용자 생성 완료 method=POST path=/api/users userId={} profileProvided={}", createdUser.id(), profileImage != null);
         return ResponseEntity.created(location)
                 .body(new UserResponse(createdUser));
     }
@@ -121,7 +121,8 @@ public class UserController implements UserApi {
         );
 
         UserDto updatedUser = userService.update(serviceRequest);
-        log.info("사용자 수정 완료 userId={} profileProvided={}", updatedUser.id(), profileImage != null);
+        log.info("사용자 수정 완료 method=PATCH path=/api/users/{} userId={} profileProvided={}",
+                userId, updatedUser.id(), profileImage != null);
         return ResponseEntity.ok(new UserResponse(updatedUser));
     }
 

@@ -32,7 +32,7 @@ public class BinaryContentController implements BinaryContentApi {
     public ResponseEntity<?> download(@PathVariable("binaryContentId") UUID binaryContentId) {
         var metadata = binaryContentService.findMetadataById(binaryContentId);
         var response = binaryContentStorage.download(binaryContentMapper.toDto(metadata));
-        log.info("파일 다운로드 응답 준비 binaryContentId={} sizeBytes={}", binaryContentId, metadata.size());
+        log.info("파일 다운로드 응답 준비 method=GET path=/api/binaryContents/{}/download sizeBytes={}", binaryContentId, metadata.size());
         return response;
     }
 

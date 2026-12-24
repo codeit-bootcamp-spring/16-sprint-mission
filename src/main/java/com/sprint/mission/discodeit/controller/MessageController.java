@@ -77,7 +77,7 @@ public class MessageController implements MessageApi {
                 .buildAndExpand(createdMessage.id())
                 .toUri();
 
-        log.info("메시지 생성 완료 messageId={} channelId={} attachmentCount={}",
+        log.info("메시지 생성 완료 method=POST path=/api/messages messageId={} channelId={} attachmentCount={}",
                 createdMessage.id(), request.channelId(), files.size());
         return ResponseEntity.created(location)
                 .body(createdMessage);
