@@ -18,6 +18,7 @@ import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -25,6 +26,7 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -114,6 +116,26 @@ class BasicChannelServiceTest {
         assertThat(readStatusesCaptor.getValue())
                 .extracting(ReadStatus::getUser)
                 .containsExactly(woody, buzz);
+    }
+
+    @Test
+    @DisplayName("PRIVATE 채널 create 실패: 존재하지 않는 참여자가 있으면 채널을 만들지 않는다")
+    void createPrivate_participantNotFound_fail() {
+        // given
+        UUID existingId = UUID.randomUUID();
+        UUID missingId = UUID.randomUUID();
+        List<UUID> participantIds = List.of(existingId, missingId);
+        User woody = new User("woody", "woody@test.com", "password", null);
+        ReflectionTestUtils.setField(woody, "id", existingId);
+        given(userRepository.findAllById(participantIds)).willReturn(List.of(woody));
+
+        // when & then
+        assertThatThrownBy(
+                () -> channelService.create(new PrivateChannelCreateRequest(participantIds)))
+                .isInstanceOf(UserNotFoundException.class)
+                .hasFieldOrPropertyWithValue("details", Map.of("userIds", List.of(missingId)));
+        then(channelRepository).should(never()).save(any());
+        then(readStatusRepository).shouldHaveNoInteractions();
     }
 
     @Test

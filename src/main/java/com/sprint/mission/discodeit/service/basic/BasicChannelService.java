@@ -7,8 +7,10 @@ import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -16,7 +18,9 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -49,10 +53,12 @@ public class BasicChannelService implements ChannelService {
   @Transactional
   @Override
   public ChannelDto create(PrivateChannelCreateRequest request) {
+    List<User> participants = findParticipants(request.participantIds());
+
     Channel channel = new Channel(ChannelType.PRIVATE, null, null);
     channelRepository.save(channel);
 
-    List<ReadStatus> readStatuses = userRepository.findAllById(request.participantIds()).stream()
+    List<ReadStatus> readStatuses = participants.stream()
             .map(user -> new ReadStatus(user, channel, channel.getCreatedAt()))
             .toList();
     readStatusRepository.saveAll(readStatuses);
@@ -110,5 +116,22 @@ public class BasicChannelService implements ChannelService {
 
     channelRepository.deleteById(channelId);
     log.info("채널 삭제 완료: channelId={}", channelId);
+  }
+
+  // 존재하지 않는 참여자가 한 명이라도 있으면 채널을 만들지 않는다.
+  private List<User> findParticipants(List<UUID> participantIds) {
+    List<UUID> distinctIds = participantIds.stream().distinct().toList();
+    List<User> participants = userRepository.findAllById(distinctIds);
+
+    if (participants.size() != distinctIds.size()) {
+      Set<UUID> foundIds = participants.stream()
+              .map(User::getId)
+              .collect(Collectors.toSet());
+      List<UUID> missingIds = distinctIds.stream()
+              .filter(id -> !foundIds.contains(id))
+              .toList();
+      throw UserNotFoundException.withIds(missingIds);
+    }
+    return participants;
   }
 }

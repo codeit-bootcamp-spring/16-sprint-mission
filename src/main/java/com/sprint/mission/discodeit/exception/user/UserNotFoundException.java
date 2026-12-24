@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.exception.user;
 
 import com.sprint.mission.discodeit.exception.ErrorCode;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,6 +13,10 @@ public class UserNotFoundException extends UserException {
 
     public static UserNotFoundException withId(UUID userId) {
         return new UserNotFoundException(Map.of("userId", userId));
+    }
+
+    public static UserNotFoundException withIds(List<UUID> userIds) {
+        return new UserNotFoundException(Map.of("userIds", userIds));
     }
 
     public static UserNotFoundException withUsername(String username) {
