@@ -10,7 +10,11 @@ public abstract class DiscodeitException extends RuntimeException {
     private final Map<String, Object> details;
 
     protected DiscodeitException(ErrorCode errorCode, String message, Map<String, Object> details) {
-        super(message);
+        this(errorCode, message, details, null);
+    }
+
+    protected DiscodeitException(ErrorCode errorCode, String message, Map<String, Object> details, Throwable cause) {
+        super(message, cause);
         this.timestamp = Instant.now();
         this.errorCode = errorCode;
         this.details = Map.copyOf(details);

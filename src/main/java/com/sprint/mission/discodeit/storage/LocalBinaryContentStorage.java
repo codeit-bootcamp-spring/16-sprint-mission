@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.StorageProcessingException;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +46,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         try {
             Files.createDirectories(root);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
+            throw new StorageProcessingException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
         }
     }
 
@@ -57,7 +58,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             // Reserve this ID before publishing without exposing a partial final file.
             Files.createFile(stagingFile);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 파일을 만들 수 없습니다: " + id, exception);
+            throw new StorageProcessingException("바이너리 파일을 만들 수 없습니다: " + id, exception);
         }
 
         boolean published = false;
@@ -84,7 +85,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             if (published) {
                 delete(file);
             }
-            throw new IllegalStateException("바이너리 파일을 저장할 수 없습니다: " + id, exception);
+            throw new StorageProcessingException("바이너리 파일을 저장할 수 없습니다: " + id, exception);
         } finally {
             if (!published) {
                 delete(stagingFile);
@@ -99,7 +100,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         } catch (NoSuchFileException exception) {
             throw new ResourceNotFoundException("바이너리 파일을 찾을 수 없습니다: " + id);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
+            throw new StorageProcessingException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
         }
     }
 

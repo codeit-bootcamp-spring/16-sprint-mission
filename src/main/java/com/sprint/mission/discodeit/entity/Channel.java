@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -34,7 +35,7 @@ public class Channel extends BaseUpdatableEntity {
     public Channel(ChannelType type, String name, String description) {
         super();
         if (type == null) {
-            throw new IllegalArgumentException("Channel type cannot be null.");
+            throw new InvalidInputException("Channel type cannot be null.");
         }
         this.type = type;
         this.name = name;

@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.StorageProcessingException;
 import com.sprint.mission.discodeit.filter.TraceIdFilter;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -65,6 +66,25 @@ class RequestTraceErrorTest {
     }
 
     @Test
+    void storageErrorKeepsPublicMessageAndHidesInternalDetails() throws Exception {
+        MvcResult result = mvc.perform(get("/trace-test/storage-failure"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("STORAGE_PROCESSING_FAILED"))
+                .andExpect(jsonPath("$.message").value("저장소에서 데이터를 처리하지 못했습니다."))
+                .andExpect(jsonPath("$.details").doesNotExist())
+                .andReturn();
+
+        var exception = assertInstanceOf(StorageProcessingException.class, result.getResolvedException());
+        assertEquals("private-storage-cause", exception.getCause().getMessage());
+        String response = result.getResponse().getContentAsString();
+        assertFalse(response.contains("private-storage-message"));
+        assertFalse(response.contains("private-storage-cause"));
+        String traceId = result.getResponse().getHeader("X-Trace-Id");
+        assertNotNull(traceId);
+        assertTrue(response.contains(traceId));
+    }
+
+    @Test
     void frameworkErrorsPreserveStatusAndAllowHeader() throws Exception {
         mvc.perform(post("/trace-test/bad"))
                 .andExpect(status().isMethodNotAllowed())
@@ -123,6 +143,11 @@ class RequestTraceErrorTest {
         @GetMapping("/trace-test/failure")
         public void failure() {
             throw new NullPointerException("private-db-secret");
+        }
+
+        @GetMapping("/trace-test/storage-failure")
+        public void storageFailure() {
+            throw new StorageProcessingException("private-storage-message", new IOException("private-storage-cause"));
         }
 
         @GetMapping("/trace-test/upload")

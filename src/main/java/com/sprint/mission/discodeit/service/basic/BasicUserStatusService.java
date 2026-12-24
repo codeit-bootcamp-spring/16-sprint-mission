@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
@@ -31,10 +32,10 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     public UserStatusDto create(UserStatusCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 상태 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 상태 생성 요청은 null일 수 없습니다.");
         }
         if (request.userId() == null || request.lastActiveAt() == null) {
-            throw new IllegalArgumentException("사용자 ID와 마지막 접속 시각은 필수입니다.");
+            throw new InvalidInputException("사용자 ID와 마지막 접속 시각은 필수입니다.");
         }
 
         User user = userRepository.findById(request.userId())
@@ -73,10 +74,10 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     public void update(UserStatusUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 상태 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 상태 수정 요청은 null일 수 없습니다.");
         }
         if (request.id() == null || request.lastActiveAt() == null) {
-            throw new IllegalArgumentException("사용자 상태 ID와 마지막 접속 시각은 필수입니다.");
+            throw new InvalidInputException("사용자 상태 ID와 마지막 접속 시각은 필수입니다.");
         }
 
         UserStatus userStatus = findStatusOrThrow(request.id());
@@ -86,7 +87,7 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     public UserStatusDto updateByUserId(UUID userId, Instant lastActiveAt) {
         if (userId == null || lastActiveAt == null) {
-            throw new IllegalArgumentException("사용자 ID와 마지막 접속 시각은 필수입니다.");
+            throw new InvalidInputException("사용자 ID와 마지막 접속 시각은 필수입니다.");
         }
 
         UserStatus userStatus = userStatusRepository.findByUser_Id(userId)

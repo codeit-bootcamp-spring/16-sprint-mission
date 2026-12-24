@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
@@ -258,9 +259,9 @@ class MessageMultipartBindingTest {
 
     @Test
     void serviceRequestAlsoRejectsEmptyMessages() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> new MessageCreateRequest(null, channelId, authorId, null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> new MessageCreateRequest("  ", channelId, authorId, List.of()));
     }
 }

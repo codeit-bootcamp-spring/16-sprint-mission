@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -33,11 +34,11 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     public BinaryContent create(BinaryContentCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("바이너리 콘텐츠 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("바이너리 콘텐츠 생성 요청은 null일 수 없습니다.");
         }
         byte[] data = request.data();
         if (request.fileName() == null || request.contentType() == null || data == null) {
-            throw new IllegalArgumentException("파일 이름, 콘텐츠 타입, 데이터는 필수입니다.");
+            throw new InvalidInputException("파일 이름, 콘텐츠 타입, 데이터는 필수입니다.");
         }
 
         BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), data.length);
@@ -58,7 +59,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Transactional(readOnly = true)
     public List<BinaryContent> findAllByIdIn(List<UUID> ids) {
         if (ids == null) {
-            throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
+            throw new InvalidInputException("ID 목록은 null일 수 없습니다.");
         }
         if (ids.isEmpty()) {
             return List.of();
@@ -104,7 +105,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Transactional(readOnly = true)
     public List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids) {
         if (ids == null) {
-            throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
+            throw new InvalidInputException("ID 목록은 null일 수 없습니다.");
         }
         List<UUID> requested = ids.stream().filter(Objects::nonNull).distinct().toList();
         if (requested.isEmpty()) {

@@ -40,7 +40,8 @@ public class GlobalExceptionHandler {
             case UPLOAD_SIZE_EXCEEDED -> HttpStatus.valueOf(413);
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
-        return error(status, code, exception.getMessage(), exception);
+        String message = code == ErrorCode.STORAGE_PROCESSING_FAILED ? code.getMessage() : exception.getMessage();
+        return error(status, code, message, exception);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

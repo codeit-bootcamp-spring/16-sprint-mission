@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.controller.AuthController;
 import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.controller.MessageController;
@@ -218,7 +219,7 @@ class DiscodeitApplicationTests {
 		users.update(new UserUpdateRequest(user.id(), null, "updated-" + username + "@example.com", null, null));
 		assertEquals(firstHash, jdbc.queryForObject("select password from users where id = ?", String.class, user.id()));
 		users.update(new UserUpdateRequest(user.id(), null, null, "new-password", null));
-		assertThrows(IllegalArgumentException.class, () -> auth.login(new AuthLoginRequest(username, original)));
+		assertThrows(InvalidInputException.class, () -> auth.login(new AuthLoginRequest(username, original)));
 		assertEquals(user.id(), auth.login(new AuthLoginRequest(username, "new-password")).id());
 	}
 
@@ -413,7 +414,7 @@ class DiscodeitApplicationTests {
 		UUID missingId = UUID.randomUUID();
 		Instant lastActiveAt = Instant.parse("2025-01-03T00:00:00Z");
 
-		assertThrows(IllegalArgumentException.class,
+		assertThrows(InvalidInputException.class,
 				() -> userStatuses.create(new UserStatusCreateRequest(user.id(), null)));
 		assertThrows(ResourceNotFoundException.class,
 				() -> userStatuses.create(new UserStatusCreateRequest(missingId, lastActiveAt)));

@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
@@ -52,7 +53,7 @@ public class BasicChannelService implements ChannelService {
     @Override
     public ChannelDto createPublic(PublicChannelCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("공개 채널 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("공개 채널 생성 요청은 null일 수 없습니다.");
         }
         log.debug("채널 생성 처리 channelType={}", ChannelType.PUBLIC);
         Channel channel = channelRepository.save(new Channel(ChannelType.PUBLIC, request.name(), request.description()));
@@ -67,7 +68,7 @@ public class BasicChannelService implements ChannelService {
 
         List<UUID> participantIds = new LinkedHashSet<>(request.participantUserIds()).stream().toList();
         if (participantIds.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
+            throw new InvalidInputException("참여자 ID는 null일 수 없습니다.");
         }
         if (participantIds.size() < 2) {
             throw new PrivateChannelMinimumParticipantsException();
@@ -142,7 +143,7 @@ public class BasicChannelService implements ChannelService {
     @Override
     public void update(ChannelUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("채널 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("채널 수정 요청은 null일 수 없습니다.");
         }
         log.debug("채널 수정 처리 channelId={}", request.channelId());
         Channel channel = findChannelOrThrow(request.channelId());

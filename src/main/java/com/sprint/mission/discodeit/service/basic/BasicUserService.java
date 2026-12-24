@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.service.BinaryContentService;
@@ -40,7 +41,7 @@ public class BasicUserService implements UserService {
     @Override
     public UserDto create(UserCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 생성 요청은 null일 수 없습니다.");
         }
 
         validateUsername(request.username());
@@ -89,7 +90,7 @@ public class BasicUserService implements UserService {
     @Override
     public UserDto update(UserUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 수정 요청은 null일 수 없습니다.");
         }
 
         log.debug("사용자 수정 처리 userId={} profileProvided={}", request.userId(), request.profileImage() != null);
@@ -147,24 +148,24 @@ public class BasicUserService implements UserService {
 
     private void validateEmail(String email) {
         if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("이메일은 비어 있을 수 없습니다.");
+            throw new InvalidInputException("이메일은 비어 있을 수 없습니다.");
         }
 
         String emailPattern = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
         if (!email.matches(emailPattern)) {
-            throw new IllegalArgumentException("올바른 이메일 형식이 아닙니다: " + email);
+            throw new InvalidInputException("올바른 이메일 형식이 아닙니다: " + email);
         }
     }
 
     private void validateUsername(String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("사용자 이름은 비어 있을 수 없습니다.");
+            throw new InvalidInputException("사용자 이름은 비어 있을 수 없습니다.");
         }
     }
 
     private void validatePassword(String password) {
         if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("비밀번호는 비어 있을 수 없습니다.");
+            throw new InvalidInputException("비밀번호는 비어 있을 수 없습니다.");
         }
     }
 }

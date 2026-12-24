@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.service.*;
 import com.sprint.mission.discodeit.entity.ChannelType;
@@ -53,7 +54,7 @@ class ChannelLastMessageTest {
         var publicChannel = channels.createPublic(new PublicChannelCreateRequest("public", "test"));
         assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(channels.findById(channel.id()).participantUserIds()));
         assertEquals(1, reads.findAllByUserId(user.id()).size());
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> messages.create(new MessageCreateRequest("denied", channel.id(), outsider.id(), List.of())));
         assertTrue(channels.findAllByUserId(outsider.id()).stream().noneMatch(item -> item.id().equals(channel.id())));
 

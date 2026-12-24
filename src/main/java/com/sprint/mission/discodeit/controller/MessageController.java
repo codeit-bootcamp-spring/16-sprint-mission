@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.request.MessagePart;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
@@ -130,12 +131,12 @@ public class MessageController implements MessageApi {
     ) {
         boolean hasFrontendCursor = frontendCursorCreatedAt != null || frontendCursorId != null;
         if (hasFrontendCursor && (cursor != null || cursorId != null)) {
-            throw new IllegalArgumentException("커서 요청 형식은 하나만 사용해주세요.");
+            throw new InvalidInputException("커서 요청 형식은 하나만 사용해주세요.");
         }
         Instant createdAt = hasFrontendCursor ? frontendCursorCreatedAt : cursor;
         UUID id = hasFrontendCursor ? frontendCursorId : cursorId;
         if (createdAt == null && id != null) {
-            throw new IllegalArgumentException("커서 ID를 사용하려면 작성 시각도 입력해주세요.");
+            throw new InvalidInputException("커서 ID를 사용하려면 작성 시각도 입력해주세요.");
         }
         MessageCursor position = createdAt == null ? null : new MessageCursor(createdAt, id);
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId, position, size));
