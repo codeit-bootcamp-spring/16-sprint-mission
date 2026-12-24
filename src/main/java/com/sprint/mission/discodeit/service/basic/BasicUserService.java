@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import java.util.UUID;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
@@ -54,6 +56,7 @@ public class BasicUserService implements UserService {
 
         BinaryContent profile = null;
         BinaryContentCreateRequest profileRequest = request.profileImage();
+        log.debug("사용자 생성 처리 profileProvided={}", profileRequest != null);
 
         if (profileRequest != null) {
             profile = binaryContentService.create(profileRequest);
@@ -88,6 +91,7 @@ public class BasicUserService implements UserService {
             throw new IllegalArgumentException("사용자 수정 요청은 null일 수 없습니다.");
         }
 
+        log.debug("사용자 수정 처리 userId={} profileProvided={}", request.userId(), request.profileImage() != null);
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
@@ -129,6 +133,7 @@ public class BasicUserService implements UserService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("사용자 삭제 처리 userId={}", id);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 
