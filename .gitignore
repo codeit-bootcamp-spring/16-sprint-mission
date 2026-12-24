@@ -44,3 +44,7 @@ bin/
 ### 숨김 파일 ###
 .*
 !.gitignore
+
+## Logs ##
+.logs/
+*.log
