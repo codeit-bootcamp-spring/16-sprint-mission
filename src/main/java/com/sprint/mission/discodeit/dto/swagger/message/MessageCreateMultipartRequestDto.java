@@ -18,7 +18,10 @@ import lombok.Setter;
 public class MessageCreateMultipartRequestDto {
 
     @NotNull
-    @Schema(description = "Message 생성 정보")
+    @Schema(
+            description = "Message 생성 정보",
+            requiredMode = Schema.RequiredMode.REQUIRED
+    )
     private MessageCreateRequest messageCreateRequest;
 
     @ArraySchema(

@@ -8,14 +8,19 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelCannotBeJoinedException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelCannotBeUpdatedException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
-import com.sprint.mission.discodeit.repository.*;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.DataCleanupService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicChannelService implements ChannelService {
@@ -36,9 +42,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto createPublicChannel(
-            PublicChannelCreateRequest dto
-    ) {
+    public ChannelDto createPublicChannel(PublicChannelCreateRequest dto) {
         Channel channel = new Channel(
                 ChannelType.PUBLIC,
                 dto.name(),
@@ -47,14 +51,17 @@ public class BasicChannelService implements ChannelService {
 
         Channel savedChannel = channelRepository.save(channel);
 
-        return channelMapper.channelToChannelDto(savedChannel);
+        ChannelDto channelDto =
+                channelMapper.channelToChannelDto(savedChannel);
+
+        log.info("공개 채널 생성 성공 - channelId={}", channelDto.id());
+
+        return channelDto;
     }
 
     @Override
     @Transactional
-    public ChannelDto createPrivateChannel(
-            PrivateChannelCreateRequest dto
-    ) {
+    public ChannelDto createPrivateChannel(PrivateChannelCreateRequest dto) {
         Channel channel = new Channel(
                 ChannelType.PRIVATE,
                 null,
@@ -63,15 +70,21 @@ public class BasicChannelService implements ChannelService {
 
         Channel savedChannel = channelRepository.save(channel);
 
+        ChannelDto channelDto =
+                channelMapper.channelToChannelDto(savedChannel);
+
         if (dto.participantIds() != null) {
             for (UUID participantId : dto.participantIds()) {
                 User user = findUserEntity(participantId);
-
                 createReadStatusIfAbsent(user, savedChannel);
             }
         }
 
-        return channelMapper.channelToChannelDto(savedChannel);
+        log.info("비공개 채널 생성 성공 - channelId={}, requestedParticipantCount={}",
+                channelDto.id(),
+                dto.participantIds() == null ? 0 : dto.participantIds().size());
+
+        return channelDto;
     }
 
     @Override
@@ -81,12 +94,16 @@ public class BasicChannelService implements ChannelService {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException(
-                    "비공개 채널에는 임의로 참여할 수 없습니다."
-            );
+            throw new PrivateChannelCannotBeJoinedException(channelId, userId);
         }
 
-        return channelMapper.channelToChannelDto(channel);
+        ChannelDto channelDto =
+                channelMapper.channelToChannelDto(channel);
+
+        log.info("채널 참여 가능 확인 - userId={}, channelId={}",
+                userId, channelId);
+
+        return channelDto;
     }
 
     @Override
@@ -100,6 +117,9 @@ public class BasicChannelService implements ChannelService {
                     .findByUserIdAndChannelId(userId, channelId)
                     .ifPresent(readStatusRepository::delete);
         }
+
+        log.info("채널 퇴장 처리 완료 - userId={}, channelId={}",
+                userId, channelId);
     }
 
     @Override
@@ -107,7 +127,12 @@ public class BasicChannelService implements ChannelService {
     public ChannelDto findChannel(UUID channelId) {
         Channel channel = findChannelEntity(channelId);
 
-        return channelMapper.channelToChannelDto(channel);
+        ChannelDto channelDto =
+                channelMapper.channelToChannelDto(channel);
+
+        log.info("채널 조회 성공 - channelId={}", channelDto.id());
+
+        return channelDto;
     }
 
     @Override
@@ -132,21 +157,27 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
-        return channelMapper.channelsToChannelDtos(accessibleChannels);
+        log.debug("접근 가능 채널 조회 상세 - userId={}, publicCount={}, privateCount={}",
+                userId,
+                publicChannels.size(),
+                accessibleChannels.size() - publicChannels.size());
+
+        List<ChannelDto> channelDtos =
+                channelMapper.channelsToChannelDtos(accessibleChannels);
+
+        log.info("접근 가능 채널 목록 조회 성공 - userId={}, count={}",
+                userId, channelDtos.size());
+
+        return channelDtos;
     }
 
     @Override
     @Transactional
-    public ChannelDto updateChannel(
-            UUID channelId,
-            PublicChannelUpdateRequest dto
-    ) {
+    public ChannelDto updateChannel(UUID channelId, PublicChannelUpdateRequest dto) {
         Channel channel = findChannelEntity(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new BusinessLogicException(
-                    ExceptionCode.PRIVATE_CHANNEL_CANNOT_BE_UPDATED
-            );
+            throw new PrivateChannelCannotBeUpdatedException(channelId);
         }
 
         if (dto.newName() != null) {
@@ -157,31 +188,33 @@ public class BasicChannelService implements ChannelService {
             channel.changeDescription(dto.newDescription());
         }
 
-        return channelMapper.channelToChannelDto(channel);
+        ChannelDto channelDto =
+                channelMapper.channelToChannelDto(channel);
+
+        log.info("채널 수정 성공 - channelId={}", channelDto.id());
+
+        return channelDto;
     }
 
     @Override
     @Transactional
     public void deleteChannel(UUID channelId) {
         dataCleanupService.deleteChannelData(channelId);
+
+        log.info("채널 삭제 성공 - channelId={}", channelId);
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(ExceptionCode.CHANNEL_NOT_FOUND, channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(()
-                        -> new BusinessLogicException(ExceptionCode.USER_NOT_FOUND, userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
-    private void createReadStatusIfAbsent(
-            User user,
-            Channel channel
-    ) {
+    private void createReadStatusIfAbsent(User user, Channel channel) {
         readStatusRepository
                 .findByUserIdAndChannelId(user.getId(), channel.getId())
                 .orElseGet(() -> {

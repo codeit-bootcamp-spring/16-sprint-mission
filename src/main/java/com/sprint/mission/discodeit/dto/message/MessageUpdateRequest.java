@@ -7,8 +7,11 @@ import lombok.Builder;
 @Builder
 public record MessageUpdateRequest(
 
-        @Schema(example = "수정된 메시지입니다.")
         @NotBlank(message = "메시지 내용은 필수입니다.")
+        @Schema(
+                description = "변경할 메시지 내용",
+                example = "수정된 메시지입니다."
+        )
         String newContent
 ) {
 }

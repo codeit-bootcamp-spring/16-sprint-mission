@@ -9,8 +9,11 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.BusinessLogicException;
-import com.sprint.mission.discodeit.exception.ExceptionCode;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.UserNotParticipantException;
+import com.sprint.mission.discodeit.exception.message.MessageContentOrAttachmentRequiredException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -22,6 +25,7 @@ import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +39,10 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class BasicMessageService implements MessageService {
@@ -56,15 +62,15 @@ public class BasicMessageService implements MessageService {
             MessageCreateRequest dto,
             List<MultipartFile> attachments
     ) throws IOException {
+
         User user = findUserEntity(dto.authorId());
         Channel channel = findChannelEntity(dto.channelId());
 
         if (channel.getType() == ChannelType.PRIVATE
                 && readStatusRepository.findByUserIdAndChannelId(
                 user.getId(), channel.getId()).isEmpty()) {
-            throw new BusinessLogicException(
-                    ExceptionCode.USER_NOT_PARTICIPANT
-            );
+
+            throw new UserNotParticipantException(user.getId(), channel.getId());
         }
 
         String content = dto.content();
@@ -74,9 +80,7 @@ public class BasicMessageService implements MessageService {
                 && attachments.stream().anyMatch(file -> !file.isEmpty());
 
         if (!hasContent && !hasAttachments) {
-            throw new IllegalArgumentException(
-                    "메시지 내용 또는 첨부 파일은 필수입니다."
-            );
+            throw new MessageContentOrAttachmentRequiredException(user.getId(), channel.getId());
         }
 
         List<BinaryContent> binaryContents = new ArrayList<>();
@@ -115,7 +119,13 @@ public class BasicMessageService implements MessageService {
             );
         }
 
-        return messageMapper.messageToMessageDto(savedMessage);
+        MessageDto messageDto =
+                messageMapper.messageToMessageDto(savedMessage);
+
+        log.info("메시지 생성 성공 - messageId={}, channelId={}, userId={}, attachmentCount={}",
+                messageDto.id(), channel.getId(), user.getId(), binaryContents.size());
+
+        return messageDto;
     }
 
     @Override
@@ -123,7 +133,12 @@ public class BasicMessageService implements MessageService {
     public MessageDto findMessage(UUID messageId) {
         Message message = findMessageEntity(messageId);
 
-        return messageMapper.messageToMessageDto(message);
+        MessageDto messageDto =
+                messageMapper.messageToMessageDto(message);
+
+        log.info("메시지 조회 성공 - messageId={}", messageDto.id());
+
+        return messageDto;
     }
 
     @Override
@@ -165,7 +180,13 @@ public class BasicMessageService implements MessageService {
         Slice<MessageDto> messageDtos =
                 messages.map(messageMapper::messageToMessageDto);
 
-        return pageResponseMapper.fromSlice(messageDtos, nextCursor);
+        PageResponse<MessageDto> pageResponse =
+                pageResponseMapper.fromSlice(messageDtos, nextCursor);
+
+        log.info("채널 메시지 목록 조회 성공 - channelId={}, count={}",
+                channelId, messageDtos.getNumberOfElements());
+
+        return pageResponse;
     }
 
     @Override
@@ -178,33 +199,34 @@ public class BasicMessageService implements MessageService {
 
         message.updateContent(dto.newContent());
 
-        return messageMapper.messageToMessageDto(message);
+        MessageDto messageDto =
+                messageMapper.messageToMessageDto(message);
+
+        log.info("메시지 수정 성공 - messageId={}", messageDto.id());
+
+        return messageDto;
     }
 
     @Override
     @Transactional
     public void deleteMessage(UUID messageId) {
         dataCleanupService.deleteMessageData(messageId);
+
+        log.info("메시지 삭제 성공 - messageId={}", messageId);
     }
 
     private Message findMessageEntity(UUID messageId) {
         return messageRepository.findById(messageId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.MESSAGE_NOT_FOUND, messageId));
+                .orElseThrow(() -> new MessageNotFoundException(messageId));
     }
 
     private Channel findChannelEntity(UUID channelId) {
         return channelRepository.findById(channelId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.CHANNEL_NOT_FOUND, channelId));
+                .orElseThrow(() -> new ChannelNotFoundException(channelId));
     }
 
     private User findUserEntity(UUID userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new BusinessLogicException(
-                                ExceptionCode.USER_NOT_FOUND, userId));
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 }
