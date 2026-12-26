@@ -112,6 +112,33 @@ class RequestValidationTest {
     }
 
     @Test
+    void registrationAcceptsFiftyCharacterUsernameAndRejectsFiftyOne() throws Exception {
+        String username = "a".repeat(50);
+        String body = """
+                {"username":"%s","email":"test@example.com","password":"valid-password"}
+                """;
+        when(users.create(any())).thenReturn(new UserDto(UUID.randomUUID(), username, "test@example.com",
+                null, true, Instant.now(), Instant.now()));
+
+        mvc.perform(multipart("/api/users").part(registrationPart(body.formatted(username))))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<UserCreateRequest> captor = ArgumentCaptor.forClass(UserCreateRequest.class);
+        verify(users).create(captor.capture());
+        assertEquals(username, captor.getValue().username());
+
+        mvc.perform(multipart("/api/users").part(registrationPart(body.formatted(username + "a"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.exceptionType").value("MethodArgumentNotValidException"))
+                .andExpect(jsonPath("$.message").value("username: 사용자 이름은 50자 이하여야 합니다."))
+                .andExpect(jsonPath("$.traceId").isNotEmpty())
+                .andExpect(result -> jsonPath("$.traceId")
+                        .value(result.getResponse().getHeader("X-Trace-Id")).match(result));
+        verifyNoMoreInteractions(users);
+    }
+
+    @Test
     void registrationRejectsMalformedJsonBeforeCallingService() throws Exception {
         mvc.perform(multipart("/api/users").part(registrationPart("{invalid")))
                 .andExpect(status().isBadRequest());

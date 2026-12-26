@@ -1,8 +1,10 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.controller.ChannelController;
-import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.channel.ChannelException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.User;
@@ -21,10 +23,13 @@ import org.springframework.http.MediaType;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -55,19 +60,79 @@ class ChannelListQueryTest {
     }
 
     @Test
-    void privateChannelCreationLooksUpDistinctParticipantsInOneCall() {
+    void privateChannelCreationReturns404ForMissingParticipant() throws Exception {
         var user = new User("reader", "reader@example.com", "password");
         UUID missing = UUID.randomUUID();
         var ids = List.of(user.getId(), missing);
         when(users.findAllById(ids)).thenReturn(List.of(user));
 
-        var request = new PrivateChannelCreateRequest(List.of(user.getId(), missing, user.getId()));
-        var error = assertThrows(IllegalArgumentException.class, () -> service.createPrivate(request));
-
-        assertTrue(error.getMessage().contains(missing.toString()));
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(post("/api/channels/private").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"participantIds":["%s","%s","%s"]}
+                                """.formatted(user.getId(), missing, user.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("참여자를 찾을 수 없습니다: " + missing));
         verify(users).findAllById(ids);
         verifyNoMoreInteractions(users);
         verifyNoInteractions(channels, statuses);
+    }
+
+    @Test
+    void privateChannelUpdateKeepsBadRequestErrorContract() throws Exception {
+        var channel = new Channel(ChannelType.PRIVATE, null, null);
+        when(channels.findById(channel.getId())).thenReturn(Optional.of(channel));
+
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(patch("/api/channels/{channelId}", channel.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newName\":\"updated\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PRIVATE_CHANNEL_UPDATE"))
+                .andExpect(jsonPath("$.message").value("비공개 채널은 수정할 수 없습니다."))
+                .andExpect(jsonPath("$.traceId").isNotEmpty())
+                .andExpect(result -> jsonPath("$.traceId")
+                        .value(result.getResponse().getHeader("X-Trace-Id")).match(result))
+                .andExpect(jsonPath("$.exceptionType").value("PrivateChannelUpdateException"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.details.channelId").value(channel.getId().toString()))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(result -> {
+                    var exception = assertInstanceOf(PrivateChannelUpdateException.class,
+                            result.getResolvedException());
+                    assertInstanceOf(ChannelException.class, exception);
+                    assertEquals(Map.of("channelId", channel.getId()), exception.getDetails());
+                    assertNotNull(exception.getTimestamp());
+                });
+        verify(channels).findById(channel.getId());
+        verifyNoMoreInteractions(channels);
+    }
+
+    @Test
+    void missingChannelUpdateKeepsNotFoundErrorContract() throws Exception {
+        UUID channelId = UUID.randomUUID();
+        when(channels.findById(channelId)).thenReturn(Optional.empty());
+
+        var mvc = standaloneSetup(new ChannelController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(patch("/api/channels/{channelId}", channelId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newName\":\"updated\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("채널을 찾을 수 없습니다: " + channelId))
+                .andExpect(jsonPath("$.exceptionType").value("ChannelNotFoundException"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.details.channelId").value(channelId.toString()))
+                .andExpect(result -> {
+                    var exception = assertInstanceOf(ChannelNotFoundException.class, result.getResolvedException());
+                    assertEquals(Map.of("channelId", channelId), exception.getDetails());
+                });
+        verify(channels).findById(channelId);
+        verifyNoMoreInteractions(channels);
     }
 
     @Test

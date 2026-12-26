@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit;
 
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
+import com.sprint.mission.discodeit.exception.StorageProcessingException;
 import com.sprint.mission.discodeit.filter.TraceIdFilter;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -57,6 +58,10 @@ class RequestTraceErrorTest {
     void unexpectedErrorHidesInternalDetails() throws Exception {
         mvc.perform(get("/trace-test/failure"))
                 .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.exceptionType").value("NullPointerException"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.details").isMap())
+                .andExpect(jsonPath("$.details").isEmpty())
                 .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
                 .andExpect(jsonPath("$.message").value(
                         "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요."))
@@ -65,13 +70,43 @@ class RequestTraceErrorTest {
     }
 
     @Test
+    void storageErrorKeepsPublicMessageAndHidesInternalDetails() throws Exception {
+        MvcResult result = mvc.perform(get("/trace-test/storage-failure"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("STORAGE_PROCESSING_FAILED"))
+                .andExpect(jsonPath("$.message").value("저장소에서 데이터를 처리하지 못했습니다."))
+                .andExpect(jsonPath("$.exceptionType").value("StorageProcessingException"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.details").isMap())
+                .andExpect(jsonPath("$.details").isEmpty())
+                .andReturn();
+
+        var exception = assertInstanceOf(StorageProcessingException.class, result.getResolvedException());
+        assertEquals("private-storage-cause", exception.getCause().getMessage());
+        String response = result.getResponse().getContentAsString();
+        assertFalse(response.contains("private-storage-message"));
+        assertFalse(response.contains("private-storage-cause"));
+        String traceId = result.getResponse().getHeader("X-Trace-Id");
+        assertNotNull(traceId);
+        assertTrue(response.contains(traceId));
+    }
+
+    @Test
     void frameworkErrorsPreserveStatusAndAllowHeader() throws Exception {
         mvc.perform(post("/trace-test/bad"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().string("Allow", "GET"))
+                .andExpect(jsonPath("$.exceptionType").value("HttpRequestMethodNotSupportedException"))
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.details").isMap())
+                .andExpect(jsonPath("$.details").isEmpty())
                 .andExpect(jsonPath("$.code").value("HTTP_405"));
         mvc.perform(post("/trace-test/json").contentType(MediaType.TEXT_PLAIN).content("text"))
                 .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.exceptionType").value("HttpMediaTypeNotSupportedException"))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.details").isMap())
+                .andExpect(jsonPath("$.details").isEmpty())
                 .andExpect(jsonPath("$.code").value("HTTP_415"));
     }
 
@@ -79,6 +114,10 @@ class RequestTraceErrorTest {
     void uploadLimitKeepsSizeMessageAndTraceId() throws Exception {
         mvc.perform(get("/trace-test/upload"))
                 .andExpect(status().is(413))
+                .andExpect(jsonPath("$.exceptionType").value("MaxUploadSizeExceededException"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.details").isMap())
+                .andExpect(jsonPath("$.details").isEmpty())
                 .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"))
                 .andExpect(jsonPath("$.message").value(
                         "첨부 파일 용량 제한을 초과했습니다. 파일 한 개는 최대 1MB, 전체 요청은 최대 10MB입니다."))
@@ -123,6 +162,11 @@ class RequestTraceErrorTest {
         @GetMapping("/trace-test/failure")
         public void failure() {
             throw new NullPointerException("private-db-secret");
+        }
+
+        @GetMapping("/trace-test/storage-failure")
+        public void storageFailure() {
+            throw new StorageProcessingException("private-storage-message", new IOException("private-storage-cause"));
         }
 
         @GetMapping("/trace-test/upload")

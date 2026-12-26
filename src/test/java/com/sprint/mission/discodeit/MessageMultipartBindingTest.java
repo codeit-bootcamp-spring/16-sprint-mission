@@ -1,5 +1,12 @@
 package com.sprint.mission.discodeit;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.sprint.mission.discodeit.filter.TraceIdFilter;
+import org.slf4j.LoggerFactory;
+
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.controller.MessageController;
 import com.sprint.mission.discodeit.controller.MultipartJsonPartConverter;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
@@ -48,7 +55,7 @@ class MessageMultipartBindingTest {
                 .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
                         new JacksonJsonHttpMessageConverter())
                 .setValidator(validator)
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler()).addFilters(new TraceIdFilter()).build();
     }
 
     @AfterEach
@@ -77,9 +84,9 @@ class MessageMultipartBindingTest {
 
     @Test
     void responseContainsNestedDtosAndLegacyIdsWithoutFileBytes() throws Exception {
-        var profile = new BinaryContentDto(UUID.randomUUID(), "avatar.png", 3L, "image/png", null);
+        var profile = new BinaryContentDto(UUID.randomUUID(), "avatar.png", 3L, "image/png");
         var author = new UserDto(authorId, "test", "test@example.com", profile, true, Instant.now(), Instant.now());
-        var attachment = new BinaryContentDto(UUID.randomUUID(), "note.txt", 2L, "text/plain", null);
+        var attachment = new BinaryContentDto(UUID.randomUUID(), "note.txt", 2L, "text/plain");
         when(service.create(any())).thenReturn(new MessageDto(messageId, Instant.now(), Instant.now(),
                 "hello", channelId, author, List.of(attachment)));
 
@@ -160,6 +167,9 @@ class MessageMultipartBindingTest {
                                 new byte[2049])))
                 .andExpect(status().is(413))
                 .andExpect(jsonPath("$.code").value("UPLOAD_SIZE_EXCEEDED"))
+                .andExpect(jsonPath("$.exceptionType").value("MessageAttachmentTooLargeException"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.details.maxBytes").value(2048))
                 .andExpect(jsonPath("$.message").value("메시지 첨부 파일은 파일당 최대 2048바이트까지 가능합니다."));
         verifyNoInteractions(service);
     }
@@ -202,11 +212,29 @@ class MessageMultipartBindingTest {
                 throw new java.io.IOException("private disk details");
             }
         };
-        mvc.perform(multipart("/api/messages").part(jsonPart("hello")).file(unreadable))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
-                .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
-        verifyNoInteractions(service);
+        var logger = (Logger) LoggerFactory.getLogger(MessageController.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            mvc.perform(multipart("/api/messages").part(jsonPart("hello")).file(unreadable))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.code").value("FILE_READ_FAILED"))
+                    .andExpect(jsonPath("$.message").value("업로드된 파일을 읽지 못했습니다."));
+            verifyNoInteractions(service);
+            assertFalse(logs.list.stream().anyMatch(event -> event.getFormattedMessage().contains("메시지 생성 완료")));
+
+            mockCreate();
+            var response = mvc.perform(multipart("/api/messages").part(jsonPart("hello"))
+                            .file(new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1})))
+                    .andExpect(status().isCreated()).andReturn().getResponse();
+            var success = logs.list.stream().filter(event -> event.getFormattedMessage()
+                    .contains("method=POST path=/api/messages")).findFirst().orElseThrow();
+            assertEquals(response.getHeader("X-Trace-Id"), success.getMDCPropertyMap().get("traceId"));
+        } finally {
+            logger.detachAppender(logs);
+            logs.stop();
+        }
     }
 
     @Test
@@ -258,9 +286,9 @@ class MessageMultipartBindingTest {
 
     @Test
     void serviceRequestAlsoRejectsEmptyMessages() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> new MessageCreateRequest(null, channelId, authorId, null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> new MessageCreateRequest("  ", channelId, authorId, List.of()));
     }
 }

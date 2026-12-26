@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.request.MessagePart;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateBody;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
@@ -14,6 +15,7 @@ import com.sprint.mission.discodeit.dto.response.OffsetPageResponse;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +34,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/messages")
 @RequiredArgsConstructor
+@Slf4j
 public class MessageController implements MessageApi {
 
     @Value("${discodeit.message.max-attachment-size:1MB}")
@@ -74,6 +77,8 @@ public class MessageController implements MessageApi {
                 .buildAndExpand(createdMessage.id())
                 .toUri();
 
+        log.info("메시지 생성 완료 method=POST path=/api/messages messageId={} channelId={} attachmentCount={}",
+                createdMessage.id(), request.channelId(), files.size());
         return ResponseEntity.created(location)
                 .body(createdMessage);
     }
@@ -89,7 +94,9 @@ public class MessageController implements MessageApi {
                 request.newContent()
         );
 
-        return ResponseEntity.ok(messageService.update(serviceRequest));
+        MessageDto updatedMessage = messageService.update(serviceRequest);
+        log.info("메시지 수정 완료 messageId={}", messageId);
+        return ResponseEntity.ok(updatedMessage);
     }
 
     @DeleteMapping(value = "/{messageId}")
@@ -98,6 +105,7 @@ public class MessageController implements MessageApi {
             @PathVariable("messageId") UUID messageId
     ) {
         messageService.delete(messageId);
+        log.info("메시지 삭제 완료 messageId={}", messageId);
 
         return ResponseEntity.noContent().build();
     }
@@ -123,12 +131,12 @@ public class MessageController implements MessageApi {
     ) {
         boolean hasFrontendCursor = frontendCursorCreatedAt != null || frontendCursorId != null;
         if (hasFrontendCursor && (cursor != null || cursorId != null)) {
-            throw new IllegalArgumentException("커서 요청 형식은 하나만 사용해주세요.");
+            throw new InvalidInputException("커서 요청 형식은 하나만 사용해주세요.");
         }
         Instant createdAt = hasFrontendCursor ? frontendCursorCreatedAt : cursor;
         UUID id = hasFrontendCursor ? frontendCursorId : cursorId;
         if (createdAt == null && id != null) {
-            throw new IllegalArgumentException("커서 ID를 사용하려면 작성 시각도 입력해주세요.");
+            throw new InvalidInputException("커서 ID를 사용하려면 작성 시각도 입력해주세요.");
         }
         MessageCursor position = createdAt == null ? null : new MessageCursor(createdAt, id);
         return ResponseEntity.ok(messageService.findAllByChannelId(channelId, position, size));

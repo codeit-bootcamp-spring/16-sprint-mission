@@ -2,15 +2,21 @@ spring:
   application:
     name: discodeit
 
-  datasource:
-    url: jdbc:postgresql://localhost:5432/discodeit # DataGrip의 호스트·포트·DB 이름과 맞추기
-    username: discodeit_user                     # DataGrip에서 접속에 쓰는 DB 계정
-    password: discodeit1234                     # 실행 환경 변수에서 DB 비밀번호 읽기
+  profiles:
+    default: dev
+    group:
+      local:
+        - dev
+
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 10MB
 
   jpa:
     open-in-view: false                          # 지연 로딩은 서비스 트랜잭션 안에서 처리
     hibernate:
-      ddl-auto: none                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
+      ddl-auto: validate  # 시작할 때 엔티티 매핑과 DB 스키마가 일치하는지 검증                             # 이미 만든 테이블을 Hibernate가 변경하지 않도록 설정
     properties:
       hibernate:
         format_sql: true                         # SQL을 여러 줄로 정렬해서 출력
@@ -27,12 +33,38 @@ discodeit:
     local:
       root-path: ${DISCODEIT_STORAGE_DIRECTORY:.discodeit/binary-storage}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Discodeit
+    version: "1.7.0"
+    java-version: "17"
+    spring-boot-version: "4.1.1"
+  datasource:
+    url: ${spring.datasource.url}
+    driver-class-name: ${spring.datasource.driver-class-name}
+  jpa:
+    ddl-auto: ${spring.jpa.hibernate.ddl-auto}
+  storage:
+    type: ${discodeit.storage.type}
+    path: ${discodeit.storage.local.root-path}
+  multipart:
+    max-file-size: ${spring.servlet.multipart.max-file-size}
+    max-request-size: ${spring.servlet.multipart.max-request-size}
+
 springdoc:
   swagger-ui:
     url: /api-docs_1.2.json
 
 logging:
-  pattern:
-    level: '%5p [traceId=%X{traceId:-SYSTEM}]'
   level:
+    root: INFO
     org.hibernate.orm.jdbc.bind: OFF

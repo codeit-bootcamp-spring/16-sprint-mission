@@ -1,6 +1,8 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.StorageProcessingException;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,8 +20,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -40,33 +46,50 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         try {
             Files.createDirectories(root);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
+            throw new StorageProcessingException("바이너리 저장 디렉터리를 만들 수 없습니다.", exception);
         }
     }
 
     @Override
     public UUID put(UUID id, byte[] data) {
         Path file = resolvePath(id);
+        Path stagingFile = file.resolveSibling(id + ".part");
         try {
-            Files.createFile(file);
+            // Reserve this ID before publishing without exposing a partial final file.
+            Files.createFile(stagingFile);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 파일을 만들 수 없습니다: " + id, exception);
+            throw new StorageProcessingException("바이너리 파일을 만들 수 없습니다: " + id, exception);
         }
 
+        boolean published = false;
         try {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    if (status == STATUS_ROLLED_BACK) {
-                        delete(file);
+            if (!Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
+                throw new FileAlreadyExistsException(file.toString());
+            }
+            Files.write(stagingFile, data);
+            Files.move(stagingFile, file, StandardCopyOption.ATOMIC_MOVE);
+            published = true;
+
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) {
+                            delete(file);
+                        }
                     }
-                }
-            });
-            Files.write(file, data);
+                });
+            }
             return id;
         } catch (IOException | RuntimeException exception) {
-            delete(file);
-            throw new IllegalStateException("바이너리 파일을 저장할 수 없습니다: " + id, exception);
+            if (published) {
+                delete(file);
+            }
+            throw new StorageProcessingException("바이너리 파일을 저장할 수 없습니다: " + id, exception);
+        } finally {
+            if (!published) {
+                delete(stagingFile);
+            }
         }
     }
 
@@ -74,8 +97,10 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     public InputStream get(UUID id) {
         try {
             return Files.newInputStream(resolvePath(id));
+        } catch (NoSuchFileException exception) {
+            throw new ResourceNotFoundException("바이너리 파일을 찾을 수 없습니다: " + id);
         } catch (IOException exception) {
-            throw new IllegalStateException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
+            throw new StorageProcessingException("바이너리 파일을 읽을 수 없습니다: " + id, exception);
         }
     }
 
@@ -98,6 +123,10 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     @Override
     public void deleteAfterCommit(List<UUID> ids) {
         if (ids.isEmpty()) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            ids.forEach(id -> delete(resolvePath(id)));
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

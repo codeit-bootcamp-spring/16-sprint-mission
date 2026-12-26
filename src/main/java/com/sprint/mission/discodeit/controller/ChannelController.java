@@ -12,6 +12,7 @@ import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.controller.api.ChannelApi;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -24,6 +25,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/channels")
 @RequiredArgsConstructor
+@Slf4j
 public class ChannelController implements ChannelApi {
     private final ChannelService channelService;
 
@@ -39,6 +41,7 @@ public class ChannelController implements ChannelApi {
                 .buildAndExpand(result.id())
                 .toUri();
 
+        log.info("채널 생성 완료 channelId={} channelType={}", result.id(), result.type());
         return ResponseEntity.created(location)
                 .body(new ChannelResponse(result));
     }
@@ -55,6 +58,7 @@ public class ChannelController implements ChannelApi {
                 .buildAndExpand(result.id())
                 .toUri();
 
+        log.info("채널 생성 완료 channelId={} channelType={}", result.id(), result.type());
         return ResponseEntity.created(location)
                 .body(new ChannelResponse(result));
     }
@@ -74,6 +78,7 @@ public class ChannelController implements ChannelApi {
 
         ChannelDto result = channelService.findById(channelId);
 
+        log.info("채널 수정 완료 channelId={}", channelId);
         return ResponseEntity.ok(new ChannelResponse(result));
     }
 
@@ -83,6 +88,7 @@ public class ChannelController implements ChannelApi {
             @PathVariable("channelId") UUID channelId
     ) {
         channelService.delete(channelId);
+        log.info("채널 삭제 완료 channelId={}", channelId);
 
         return ResponseEntity.noContent().build();
     }

@@ -1,16 +1,20 @@
 package com.sprint.mission.discodeit;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.*;
 import com.sprint.mission.discodeit.service.*;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -22,6 +26,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class ChannelLastMessageTest {
     @Autowired UserService users;
@@ -49,7 +54,7 @@ class ChannelLastMessageTest {
         var publicChannel = channels.createPublic(new PublicChannelCreateRequest("public", "test"));
         assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(channels.findById(channel.id()).participantUserIds()));
         assertEquals(1, reads.findAllByUserId(user.id()).size());
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> messages.create(new MessageCreateRequest("denied", channel.id(), outsider.id(), List.of())));
         assertTrue(channels.findAllByUserId(outsider.id()).stream().noneMatch(item -> item.id().equals(channel.id())));
 
@@ -68,7 +73,7 @@ class ChannelLastMessageTest {
         assertEquals(user.id(), stored.get(0).author().id());
         assertEquals(user.profileId(), stored.get(0).author().profile().id());
         assertEquals("note.txt", stored.get(1).attachments().get(0).fileName());
-        assertNull(stored.get(1).attachments().get(0).bytes());
+        assertEquals("text/plain", stored.get(1).attachments().get(0).contentType());
         assertEquals(Set.of(user.id(), peer.id()), Set.copyOf(latest.participantUserIds()));
         assertEquals("note.txt", binaries.findAllMetadataByIdIn(List.of(attachmentId)).get(0).fileName());
         try (var stream = ((org.springframework.core.io.Resource) binaries.download(attachmentId).getBody()).getInputStream()) {
@@ -127,6 +132,53 @@ class ChannelLastMessageTest {
     }
 
     @Test
+    void cursorQueryCountStaysConstantForOneAndFiveMessages(TestReporter reporter) {
+        UUID channelId = channels.createPublic(new PublicChannelCreateRequest("cursor queries", "test")).id();
+        createMessageWithDistinctAuthorAndFiles(channelId);
+        var cursor = new MessageCursor(Instant.now().plusSeconds(60), UUID.randomUUID());
+        Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        boolean originallyEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long oneMessageQueries = countCursorQueries(channelId, cursor, 1, statistics);
+
+            for (int i = 0; i < 4; i++) {
+                createMessageWithDistinctAuthorAndFiles(channelId);
+            }
+            long fiveMessageQueries = countCursorQueries(channelId, cursor, 5, statistics);
+
+            reporter.publishEntry("cursor SQL counts",
+                    "1 message: %d, 5 messages: %d".formatted(oneMessageQueries, fiveMessageQueries));
+            assertEquals(oneMessageQueries, fiveMessageQueries);
+        } finally {
+            statistics.setStatisticsEnabled(originallyEnabled);
+        }
+    }
+
+    private void createMessageWithDistinctAuthorAndFiles(UUID channelId) {
+        String username = "cursor-" + UUID.randomUUID();
+        var profile = new BinaryContentCreateRequest("avatar.png", "image/png", new byte[]{1});
+        var user = users.create(new UserCreateRequest(username, username + "@example.com", "password", profile));
+        var attachment = new BinaryContentCreateRequest("note.txt", "text/plain", new byte[]{2});
+        messages.create(new MessageCreateRequest("message", channelId, user.id(), List.of(attachment)));
+    }
+
+    private long countCursorQueries(UUID channelId, MessageCursor cursor, int expectedCount, Statistics statistics) {
+        entityManager.flush();
+        entityManager.clear();
+        long before = statistics.getPrepareStatementCount();
+        var content = messages.findAllByChannelId(channelId, cursor, 50).content();
+        long queryCount = statistics.getPrepareStatementCount() - before;
+
+        assertEquals(expectedCount, content.size());
+        assertEquals(expectedCount, content.stream().map(message -> message.author().id()).distinct().count());
+        assertEquals(expectedCount, content.stream().map(message -> message.author().profile().id()).distinct().count());
+        assertEquals(expectedCount, content.stream().map(message -> message.attachments().get(0).id()).distinct().count());
+        assertTrue(queryCount > 0);
+        return queryCount;
+    }
+
+    @Test
     void userProfileAndStatusLifecycleUsesJpa() {
         String name = "jpa-" + UUID.randomUUID();
         var profile = new BinaryContentCreateRequest("old.png", "image/png", new byte[]{1});
@@ -147,7 +199,7 @@ class ChannelLastMessageTest {
 
         users.delete(user.id());
         entityManager.flush();
-        assertThrows(ResourceNotFoundException.class,
+        assertThrows(UserNotFoundException.class,
                 () -> users.findById(user.id()));
         assertThrows(ResourceNotFoundException.class,
                 () -> binaries.findMetadataById(updated.profileId()));
