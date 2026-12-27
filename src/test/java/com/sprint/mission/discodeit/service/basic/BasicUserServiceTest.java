@@ -1,15 +1,5 @@
 package com.sprint.mission.discodeit.service.basic;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import com.sprint.mission.discodeit.dto.data.UserDto;
 import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
@@ -17,13 +7,8 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.repository.UserStatusRepository;
-import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 
-import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,19 +17,24 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 @ExtendWith(MockitoExtension.class)
 class BasicUserServiceTest {
 
     @Mock
     private UserRepository userRepository;
     @Mock
-    private UserStatusRepository userStatusRepository;
-    @Mock
     private UserMapper userMapper;
-    @Mock
-    private BinaryContentRepository binaryContentRepository;
-    @Mock
-    private BinaryContentStorage binaryContentStorage;
     @InjectMocks
     private BasicUserService userService;
 
@@ -66,18 +56,18 @@ class BasicUserServiceTest {
         UserDto result = userService.create(request, Optional.empty());
 
         // then
-            // svae()에 전달된 User를 가져올 캡처 도구 생성
+        // svae()에 전달된 User를 가져올 캡처 도구 생성
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-            // verify : save()가 호출 됐는지 확인 // 그때 User를 capture해둠
+        // verify : save()가 호출 됐는지 확인 // 그때 User를 capture해둠
         verify(userRepository).save(userCaptor.capture());
 
-            // 잡아둔 user를  꺼내서 검증
+        // 잡아둔 user를  꺼내서 검증
         User savedUser = userCaptor.getValue();
         assertEquals(request.username(), savedUser.getUsername());
         assertEquals(request.email(), savedUser.getEmail());
-            // 잡아둔 user로 매퍼를 호출했는지 확인
+        // 잡아둔 user로 매퍼를 호출했는지 확인
         verify(userMapper).toDto(savedUser);
-            // 매퍼에서 받은 유저를 그대로 반환하는지 검증
+        // 매퍼에서 받은 유저를 그대로 반환하는지 검증
         assertSame(user, result);
     }
 
@@ -86,7 +76,7 @@ class BasicUserServiceTest {
     void createUserWithDuplicateEmail() {
         // given
         UserCreateRequest request =
-                new UserCreateRequest("tester", "tester@test.com",  "password");
+                new UserCreateRequest("tester", "tester@test.com", "password");
 
         when(userRepository.existsByEmail(request.email())).thenReturn(true);
 
