@@ -25,19 +25,25 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(IllegalArgumentException.class)
-  public ResponseEntity<String> handleException(IllegalArgumentException e) {
-    e.printStackTrace();
-    return ResponseEntity
-        .status(HttpStatus.BAD_REQUEST)
-        .body(e.getMessage());
+  public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException e) {
+    log.warn("잘못된 요청 예외 발생 - message={}", e.getMessage());
+    ErrorResponse response = ErrorResponse.of(
+            ErrorCode.INVALID_REQUEST,
+            e,
+            Map.of("에러이유", e.getMessage() == null ? "" : e.getMessage())
+    );
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
 
   @ExceptionHandler(NoSuchElementException.class)
-  public ResponseEntity<String> handleException(NoSuchElementException e) {
-    e.printStackTrace();
-    return ResponseEntity
-        .status(HttpStatus.NOT_FOUND)
-        .body(e.getMessage());
+  public ResponseEntity<ErrorResponse> handleNoSuchElementException(NoSuchElementException e) {
+    log.warn("대상을 찾을 수 없음 - message={}", e.getMessage());
+    ErrorResponse response = ErrorResponse.of(
+            ErrorCode.INVALID_REQUEST,
+            e,
+            Map.of("에러이유", e.getMessage() == null ? "" : e.getMessage())
+    );
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
   }
 
   @ExceptionHandler(Exception.class)
