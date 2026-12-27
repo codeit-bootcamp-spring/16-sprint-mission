@@ -2,7 +2,10 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.data.UserDto;
 import com.sprint.mission.discodeit.dto.request.UserCreateRequest;
+import com.sprint.mission.discodeit.dto.request.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -17,13 +20,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BasicUserServiceTest {
@@ -52,17 +57,135 @@ class BasicUserServiceTest {
         UserDto expected =
                 new UserDto(UUID.randomUUID(), "tester", "test@test.com", null, true);
 
-        given(userRepository.existsByEmail("test@test.com")).willReturn(false);
-        given(userRepository.existsByUsername("tester")).willReturn(false);
-        given(userMapper.toDto(any(User.class))).willReturn(expected);
+        when(userRepository.existsByEmail("test@test.com")).thenReturn(false);
+        when(userRepository.existsByUsername("tester")).thenReturn(false);
+        when(userMapper.toDto(any(User.class))).thenReturn(expected);
 
         // when
         UserDto result = userService.create(request, Optional.empty());
 
         // then
         assertThat(result).isEqualTo(expected);
-        then(userRepository).should().save(any(User.class));
-        then(binaryContentStorage).shouldHaveNoInteractions();
+        verify(userRepository).save(any(User.class));
+        verifyNoInteractions(binaryContentStorage);
+    }
+
+    @Test
+    @DisplayName("사용자 생성 실패 테스트 - 이메일 중복")
+    void createUserFailByEmail() {
+        // given
+        UserCreateRequest request =
+                new UserCreateRequest("tester", "test@test.com", "password123");
+        when(userRepository.existsByEmail("test@test.com")).thenReturn(true);
+
+        // when, then
+        assertThrows(UserAlreadyExistsException.class,
+                () -> userService.create(request, Optional.empty()));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("사용자 생성 실패 테스트 - 이름 중복")
+    void createUserFailByUsername() {
+        // given
+        UserCreateRequest request =
+                new UserCreateRequest("tester", "test@test.com", "password123");
+        when(userRepository.existsByEmail("test@test.com")).thenReturn(false);
+        when(userRepository.existsByUsername("tester")).thenReturn(true);
+
+        // when, then
+        assertThrows(UserAlreadyExistsException.class,
+                () -> userService.create(request, Optional.empty()));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("사용자 수정 성공 테스트")
+    void updateUserSuccess() {
+        // given
+        UUID userId = UUID.randomUUID();
+        User user = new User("tester", "test@test.com", "password123", null);
+        UserUpdateRequest request =
+                new UserUpdateRequest("updateTester", "updateTester@test.com", "password1234");
+        UserDto expected =
+                new UserDto(userId, "updateTester", "test@test.updateTester@test.com", null, true);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("updateTester@test.com")).thenReturn(false);
+        when(userRepository.existsByUsername("updateTester")).thenReturn(false);
+        when(userMapper.toDto(user)).thenReturn(expected);
+
+        // when
+        UserDto result = userService.update(userId, request, Optional.empty());
+
+        // then
+        assertThat(result).isEqualTo(expected);
+        assertThat(user.getUsername()).isEqualTo("updateTester");
+        assertThat(user.getEmail()).isEqualTo("updateTester@test.com");
+    }
+
+    @Test
+    @DisplayName("사용자 수정 실패 테스트 - 이메일 중복")
+    void updateUserFailByEmail() {
+        // given
+        UUID userId = UUID.randomUUID();
+        User user = new User("tester", "test@test.com", "password123", null);
+        UserUpdateRequest request =
+                new UserUpdateRequest("updateTester", "usedTest@test.com", "password1234");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("usedTest@test.com")).thenReturn(true);
+        // when, then
+        assertThrows(UserAlreadyExistsException.class,
+                () -> userService.update(userId, request, Optional.empty()));
+
+        assertThat(user.getUsername()).isEqualTo("tester");
+        assertThat(user.getEmail()).isEqualTo("test@test.com");
+    }
+
+    @Test
+    @DisplayName("사용자 수정 실패 테스트 - 사용자 이름 중복")
+    void updateUserFailByUsername() {
+        // given
+        UUID userId = UUID.randomUUID();
+        User user = new User("tester", "test@test.com", "password123", null);
+        UserUpdateRequest request =
+                new UserUpdateRequest("usedTester", "updateTest@test.com", "password1234");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("updateTest@test.com")).thenReturn(false);
+        when(userRepository.existsByUsername("usedTester")).thenReturn(true);
+        // when. then
+        assertThrows(UserAlreadyExistsException.class,
+                () -> userService.update(userId, request, Optional.empty()));
+        assertThat(user.getUsername()).isEqualTo("tester");
+        assertThat(user.getEmail()).isEqualTo("test@test.com");
+    }
+
+    @Test
+    @DisplayName("사용자 삭제 성공 테스트")
+    void deleteUserSuccess() {
+        // given
+        UUID userId = UUID.randomUUID();
+        when(userRepository.existsById(userId)).thenReturn(true);
+        // when
+        userService.delete(userId);
+        // then
+        verify(userRepository).deleteById(userId);
+    }
+
+    @Test
+    @DisplayName("사용자 삭제 실패 테스트 - 해당 사용자가 없음")
+    void deleteUserFailByNotExist() {
+        // given
+        UUID userId = UUID.randomUUID();
+
+        when(userRepository.existsById(userId)).thenReturn(false);
+        // when, then
+        assertThrows(UserNotFoundException.class,
+                () -> userService.delete(userId));
     }
 
 }
