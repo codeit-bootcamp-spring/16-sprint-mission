@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
-@ActiveProfiles("dev") // 인메모리 H2 사용
+@ActiveProfiles("test")
 @Transactional
 class UserServiceIntegrationTest {
 

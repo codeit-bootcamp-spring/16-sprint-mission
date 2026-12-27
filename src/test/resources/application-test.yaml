@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    # 뒤의 두 옵션은 식별자를 소문자로 다루고 NULL을 큰 값으로 정렬하는 PostgreSQL의 동작에 맞춘다.
+    url: jdbc:h2:mem:discodeit-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  test:
+    database:
+      replace: none # @DataJpaTest가 위 DB를 PostgreSQL 모드가 아닌 기본 H2로 바꾸지 않게 한다.
+  jpa:
+    hibernate:
+      ddl-auto: create # 테스트를 시작할 때 엔티티 기준으로 스키마를 새로 만든다.
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: never # schema.sql과 엔티티 기준 테이블 생성이 겹치지 않게 끈다.
+
+logging:
+  level:
+    com.sprint.mission.discodeit: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE # SQL의 ?에 들어간 값을 확인한다.
