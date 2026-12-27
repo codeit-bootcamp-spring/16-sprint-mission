@@ -1,13 +1,28 @@
 package com.sprint.mission.discodeit.exception;
 
+import java.util.Map;
 import java.util.NoSuchElementException;
+
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+  @ExceptionHandler(DiscodeitException.class)
+  public ResponseEntity<ErrorResponse> handleDiscodeitException(DiscodeitException e) {
+    HttpStatus status = e.getErrorCode().getStatus();
+    if (status.is5xxServerError()) {
+      log.error("서버 예외 발생 - code={}, details={}", e.getErrorCode(), e.getDetails(), e);
+    } else {
+      log.warn("비즈니스 예외 발생 - code={}, details={}", e.getErrorCode(), e.getDetails());
+    }
+    return ResponseEntity.status(status).body(ErrorResponse.from(e));
+  }
 
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<String> handleException(IllegalArgumentException e) {
@@ -26,10 +41,13 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<String> handleException(Exception e) {
-    e.printStackTrace();
-    return ResponseEntity
-        .status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .body(e.getMessage());
+  public ResponseEntity<ErrorResponse> handleException(Exception e) {
+    log.error("처리되지 않은 예외 발생", e);
+    ErrorResponse response = ErrorResponse.of(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            e,
+            Map.of("에러이유", e.getMessage() == null ? "" : e.getMessage())
+    );
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
   }
 }
