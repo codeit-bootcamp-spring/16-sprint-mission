@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.service.basic;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.BDDMockito.*;
+import static org.mockito.Mockito.*;
 
 import com.sprint.mission.discodeit.dto.data.MessageDto;
 import com.sprint.mission.discodeit.dto.request.*;
@@ -50,70 +50,70 @@ class BasicMessageServiceTest {
     void createSavesContentChannelAndAuthor() {
         // given
         Message fixture = message();
-        given(channelRepository.findById(channelId)).willReturn(Optional.of(fixture.getChannel()));
-        given(userRepository.findById(authorId)).willReturn(Optional.of(fixture.getAuthor()));
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(fixture.getChannel()));
+        when(userRepository.findById(authorId)).thenReturn(Optional.of(fixture.getAuthor()));
         MessageDto expected = dto();
-        given(messageMapper.toDto(any())).willReturn(expected);
+        when(messageMapper.toDto(any())).thenReturn(expected);
         // when
         MessageDto result = service.create(new MessageCreateRequest("hello", channelId, authorId), List.of());
         // then
-        then(messageRepository).should().save(messageCaptor.capture());
+        verify(messageRepository).save(messageCaptor.capture());
         assertThat(messageCaptor.getValue().getContent()).isEqualTo("hello");
         assertThat(messageCaptor.getValue().getChannel()).isSameAs(fixture.getChannel());
         assertThat(messageCaptor.getValue().getAuthor()).isSameAs(fixture.getAuthor());
         assertThat(result).isSameAs(expected);
-        then(binaryContentStorage).shouldHaveNoInteractions();
+        verifyNoInteractions(binaryContentStorage);
     }
 
     @Test
     void createRejectsMissingChannel() {
-        given(channelRepository.findById(channelId)).willReturn(Optional.empty());
+        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.create(new MessageCreateRequest("hello", channelId, authorId), List.of()))
                 .isInstanceOf(ChannelNotFoundException.class);
-        then(messageRepository).shouldHaveNoInteractions();
-        then(userRepository).shouldHaveNoInteractions();
+        verifyNoInteractions(messageRepository);
+        verifyNoInteractions(userRepository);
     }
 
     @Test
     void createRejectsMissingAuthor() {
-        given(channelRepository.findById(channelId)).willReturn(Optional.of(message().getChannel()));
-        given(userRepository.findById(authorId)).willReturn(Optional.empty());
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(message().getChannel()));
+        when(userRepository.findById(authorId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.create(new MessageCreateRequest("hello", channelId, authorId), List.of()))
                 .isInstanceOf(UserNotFoundException.class);
-        then(messageRepository).shouldHaveNoInteractions();
-        then(binaryContentRepository).shouldHaveNoInteractions();
+        verifyNoInteractions(messageRepository);
+        verifyNoInteractions(binaryContentRepository);
     }
 
     @Test
     void updateChangesContent() {
         Message message = message();
-        given(messageRepository.findById(messageId)).willReturn(Optional.of(message));
+        when(messageRepository.findById(messageId)).thenReturn(Optional.of(message));
         MessageDto expected = dto();
-        given(messageMapper.toDto(message)).willReturn(expected);
+        when(messageMapper.toDto(message)).thenReturn(expected);
         assertThat(service.update(messageId, new MessageUpdateRequest("updated"))).isSameAs(expected);
         assertThat(message.getContent()).isEqualTo("updated");
     }
 
     @Test
     void updateRejectsMissingMessage() {
-        given(messageRepository.findById(messageId)).willReturn(Optional.empty());
+        when(messageRepository.findById(messageId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.update(messageId, new MessageUpdateRequest("updated")))
                 .isInstanceOf(MessageNotFoundException.class);
-        then(messageMapper).shouldHaveNoInteractions();
+        verifyNoInteractions(messageMapper);
     }
 
     @Test
     void deleteRemovesExistingMessage() {
-        given(messageRepository.existsById(messageId)).willReturn(true);
+        when(messageRepository.existsById(messageId)).thenReturn(true);
         service.delete(messageId);
-        then(messageRepository).should().deleteById(messageId);
+        verify(messageRepository).deleteById(messageId);
     }
 
     @Test
     void deleteRejectsMissingMessage() {
-        given(messageRepository.existsById(messageId)).willReturn(false);
+        when(messageRepository.existsById(messageId)).thenReturn(false);
         assertThatThrownBy(() -> service.delete(messageId)).isInstanceOf(MessageNotFoundException.class);
-        then(messageRepository).should(never()).deleteById(any());
+        verify(messageRepository, never()).deleteById(any());
     }
 
     @Test
@@ -122,13 +122,13 @@ class BasicMessageServiceTest {
         Pageable pageable = PageRequest.of(0, 2, Sort.by("createdAt").descending());
         Message message = message();
         MessageDto dto = dto();
-        given(messageRepository.findAllByChannelIdWithAuthor(channelId, cursor, pageable))
-                .willReturn(new SliceImpl<>(List.of(message), pageable, true));
-        given(messageMapper.toDto(message)).willReturn(dto);
+        when(messageRepository.findAllByChannelIdWithAuthor(channelId, cursor, pageable))
+                .thenReturn(new SliceImpl<>(List.of(message), pageable, true));
+        when(messageMapper.toDto(message)).thenReturn(dto);
         PageResponse<MessageDto> expected = new PageResponse<>(List.of(dto), dto.createdAt(), 2, true, null);
-        given(pageResponseMapper.<MessageDto>fromSlice(any(), eq(dto.createdAt()))).willReturn(expected);
+        when(pageResponseMapper.<MessageDto>fromSlice(any(), eq(dto.createdAt()))).thenReturn(expected);
         assertThat(service.findAllByChannelId(channelId, cursor, pageable)).isSameAs(expected);
-        then(pageResponseMapper).should().fromSlice(argThat(slice -> slice.hasNext()
+        verify(pageResponseMapper).fromSlice(argThat(slice -> slice.hasNext()
                 && slice.getContent().equals(List.of(dto))), eq(dto.createdAt()));
     }
 
@@ -137,9 +137,9 @@ class BasicMessageServiceTest {
         Instant cursor = Instant.now();
         Pageable pageable = PageRequest.of(0, 2);
         RuntimeException failure = new org.springframework.dao.DataAccessResourceFailureException("lookup failed");
-        given(messageRepository.findAllByChannelIdWithAuthor(channelId, cursor, pageable)).willThrow(failure);
+        when(messageRepository.findAllByChannelIdWithAuthor(channelId, cursor, pageable)).thenThrow(failure);
         assertThatThrownBy(() -> service.findAllByChannelId(channelId, cursor, pageable)).isSameAs(failure);
-        then(pageResponseMapper).shouldHaveNoInteractions();
+        verifyNoInteractions(pageResponseMapper);
     }
 }
 

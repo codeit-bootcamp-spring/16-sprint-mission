@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
-import static org.mockito.BDDMockito.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.sprint.mission.discodeit.dto.data.UserDto;
@@ -32,7 +32,7 @@ class UserControllerTest {
 
     @Test void createReturnsCreatedUserJson() throws Exception {
         UserCreateRequest request = new UserCreateRequest("tester", "tester@test.com", "password");
-        given(service.create(request, Optional.empty())).willReturn(dto());
+        when(service.create(request, Optional.empty())).thenReturn(dto());
         mvc.perform(multipart("/api/users").file(json("userCreateRequest",
                 """ 
                 {"username":"tester","email":"tester@test.com","password":"password"}
@@ -40,7 +40,7 @@ class UserControllerTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.username").value("tester"))
                 .andExpect(jsonPath("$.password").doesNotExist());
-        then(service).should().create(request, Optional.empty());
+        verify(service).create(request, Optional.empty());
     }
 
     @Test void createRejectsInvalidFieldsBeforeCallingService() throws Exception {
@@ -50,20 +50,20 @@ class UserControllerTest {
                 """)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.details.fieldErrors").isArray());
-        then(service).shouldHaveNoInteractions();
+        verifyNoInteractions(service);
     }
 
     @Test void updatePassesIdAndOptionalProfile() throws Exception {
         UserUpdateRequest request = new UserUpdateRequest("tester", null, null);
-        given(service.update(id, request, Optional.empty())).willReturn(dto());
+        when(service.update(id, request, Optional.empty())).thenReturn(dto());
         mvc.perform(multipart(HttpMethod.PATCH, "/api/users/{id}", id)
                 .file(json("userUpdateRequest", "{\"newUsername\":\"tester\"}")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("tester"));
-        then(service).should().update(id, request, Optional.empty());
+        verify(service).update(id, request, Optional.empty());
     }
 
     @Test void updateReturnsNotFoundErrorJson() throws Exception {
-        given(service.update(eq(id), any(), eq(Optional.empty()))).willThrow(new UserNotFoundException(id));
+        when(service.update(eq(id), any(), eq(Optional.empty()))).thenThrow(new UserNotFoundException(id));
         mvc.perform(multipart(HttpMethod.PATCH, "/api/users/{id}", id)
                 .file(json("userUpdateRequest", "{\"newUsername\":\"tester\"}")))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
@@ -72,23 +72,23 @@ class UserControllerTest {
     @Test void deleteReturnsNoContent() throws Exception {
         mvc.perform(delete("/api/users/{id}", id)).andExpect(status().isNoContent())
                 .andExpect(content().string(""));
-        then(service).should().delete(id);
+        verify(service).delete(id);
     }
 
     @Test void deleteReturnsNotFound() throws Exception {
-        willThrow(new UserNotFoundException(id)).given(service).delete(id);
+        doThrow(new UserNotFoundException(id)).when(service).delete(id);
         mvc.perform(delete("/api/users/{id}", id)).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
     @Test void listReturnsUserArray() throws Exception {
-        given(service.findAll()).willReturn(List.of(dto()));
+        when(service.findAll()).thenReturn(List.of(dto()));
         mvc.perform(get("/api/users")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(id.toString()));
     }
 
     @Test void listReturnsEmptyArray() throws Exception {
-        given(service.findAll()).willReturn(List.of());
+        when(service.findAll()).thenReturn(List.of());
         mvc.perform(get("/api/users")).andExpect(status().isOk()).andExpect(content().json("[]"));
     }
 }

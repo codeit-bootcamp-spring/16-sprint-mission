@@ -1,6 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
-import static org.mockito.BDDMockito.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.sprint.mission.discodeit.dto.data.MessageDto;
@@ -33,7 +33,7 @@ class MessageControllerTest {
     }
 
     @Test void createReturnsMessageJson() throws Exception {
-        given(service.create(new MessageCreateRequest("hello", channelId, authorId), List.of())).willReturn(dto());
+        when(service.create(new MessageCreateRequest("hello", channelId, authorId), List.of())).thenReturn(dto());
         String json = "{\"content\":\"hello\",\"channelId\":\"" + channelId + "\",\"authorId\":\"" + authorId + "\"}";
         mvc.perform(multipart("/api/messages").file(new MockMultipartFile("messageCreateRequest", "",
                 "application/json", json.getBytes(StandardCharsets.UTF_8))))
@@ -45,28 +45,28 @@ class MessageControllerTest {
         mvc.perform(multipart("/api/messages").file(new MockMultipartFile("messageCreateRequest", "",
                 "application/json", "{\"content\":\" \"}".getBytes(StandardCharsets.UTF_8))))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-        then(service).shouldHaveNoInteractions();
+        verifyNoInteractions(service);
     }
 
     @Test void updateReturnsMessageJson() throws Exception {
-        given(service.update(id, new MessageUpdateRequest("hello"))).willReturn(dto());
+        when(service.update(id, new MessageUpdateRequest("hello"))).thenReturn(dto());
         mvc.perform(patch("/api/messages/{id}", id).contentType("application/json").content("{\"newContent\":\"hello\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
     }
 
     @Test void updateReturnsNotFound() throws Exception {
-        given(service.update(eq(id), any())).willThrow(new MessageNotFoundException(id));
+        when(service.update(eq(id), any())).thenThrow(new MessageNotFoundException(id));
         mvc.perform(patch("/api/messages/{id}", id).contentType("application/json").content("{\"newContent\":\"hello\"}"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MESSAGE_NOT_FOUND"));
     }
 
     @Test void deleteReturnsNoContent() throws Exception {
         mvc.perform(delete("/api/messages/{id}", id)).andExpect(status().isNoContent());
-        then(service).should().delete(id);
+        verify(service).delete(id);
     }
 
     @Test void deleteReturnsNotFound() throws Exception {
-        willThrow(new MessageNotFoundException(id)).given(service).delete(id);
+        doThrow(new MessageNotFoundException(id)).when(service).delete(id);
         mvc.perform(delete("/api/messages/{id}", id)).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("MESSAGE_NOT_FOUND"));
     }
@@ -74,18 +74,18 @@ class MessageControllerTest {
     @Test void listPassesDefaultPageAndReturnsCursor() throws Exception {
         MessageDto message = dto();
         Pageable pageable = PageRequest.of(0, 50, Sort.by("createdAt").descending());
-        given(service.findAllByChannelId(channelId, null, pageable))
-                .willReturn(new PageResponse<>(List.of(message), message.createdAt(), 50, false, null));
+        when(service.findAllByChannelId(channelId, null, pageable))
+                .thenReturn(new PageResponse<>(List.of(message), message.createdAt(), 50, false, null));
         mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(id.toString()))
                 .andExpect(jsonPath("$.nextCursor").value(message.createdAt().toString()))
                 .andExpect(jsonPath("$.hasNext").value(false));
-        then(service).should().findAllByChannelId(channelId, null, pageable);
+        verify(service).findAllByChannelId(channelId, null, pageable);
     }
 
     @Test void listReturnsEmptyPage() throws Exception {
-        given(service.findAllByChannelId(eq(channelId), isNull(), any()))
-                .willReturn(new PageResponse<>(List.of(), null, 50, false, null));
+        when(service.findAllByChannelId(eq(channelId), isNull(), any()))
+                .thenReturn(new PageResponse<>(List.of(), null, 50, false, null));
         mvc.perform(get("/api/messages").param("channelId", channelId.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty())
                 .andExpect(jsonPath("$.hasNext").value(false));
