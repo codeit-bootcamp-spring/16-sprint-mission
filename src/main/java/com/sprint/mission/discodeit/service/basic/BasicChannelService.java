@@ -71,9 +71,6 @@ public class BasicChannelService implements ChannelService {
 
         List<User> users = userRepository.findAllByIdIn(distinctUserIds);
         if (users.size() != distinctUserIds.size()) {
-            log.debug("[Channel] 비공개 채널 생성 실패 (존재하지 않는 참여자 포함) - requestedIds={}, foundCount={}",
-                    distinctUserIds, users.size());
-
             throw UserNotFoundException.withIds(distinctUserIds);
         }
 
@@ -115,12 +112,9 @@ public class BasicChannelService implements ChannelService {
         log.debug("[Channel] 채널 수정 시작 - channelId={}", id);
 
         Channel channel = channelRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[Channel] 채널 수정 실패 (존재하지 않는 채널) - channelId={}", id);
-                    return ChannelNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> ChannelNotFoundException.withId(id));
+
         if (channel.getType() == ChannelType.PRIVATE) {
-            log.debug("[Channel] 채널 수정 실패 (비공개 채널 수정 불가) - channelId={}", id);
             throw PrivateChannelUpdateException.withId(id);
         }
 
@@ -141,10 +135,7 @@ public class BasicChannelService implements ChannelService {
         log.debug("[Channel] 채널 삭제 시작 - channelId={}", id);
 
         Channel channel = channelRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[Channel] 채널 삭제 실패 (존재하지 않는 채널) - channelId={}", id);
-                    return ChannelNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> ChannelNotFoundException.withId(id));
 
         List<Message> messages = messageRepository.findAllByChannelId(id);
         List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelId(id);

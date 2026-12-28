@@ -57,16 +57,10 @@ public class BasicMessageService implements MessageService {
                 authorId, channelId, attachmentCount);
 
         User author = userRepository.findById(authorId)
-                .orElseThrow(() -> {
-                    log.debug("[Message] 메시지 생성 실패 (존재하지 않는 작성자) - authorId={}", authorId);
-                    return UserNotFoundException.withId(authorId);
-                });
+                .orElseThrow(() -> UserNotFoundException.withId(authorId));
 
         Channel channel = channelRepository.findById(channelId)
-                .orElseThrow(() -> {
-                    log.debug("[Message] 메시지 생성 실패 (존재하지 않는 채널) - channelId={}", channelId);
-                    return ChannelNotFoundException.withId(channelId);
-                });
+                .orElseThrow(() -> ChannelNotFoundException.withId(channelId));
 
         Message message = new Message(author, channel, content);
 
@@ -91,10 +85,7 @@ public class BasicMessageService implements MessageService {
         String newContent = updateRequest.newContent();
 
         Message message = messageRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[Message] 메시지 수정 실패 (존재하지 않는 메시지) - messageId={}", id);
-                    return MessageNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> MessageNotFoundException.withId(id));
 
         message.update(newContent);
 
@@ -108,10 +99,7 @@ public class BasicMessageService implements MessageService {
         log.debug("[Message] 단건 조회 요청 - messageId={}", id);
 
         Message message = messageRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[Message] 단건 조회 실패 (존재하지 않는 메시지) - messageId={}", id);
-                    return MessageNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> MessageNotFoundException.withId(id));
 
         return messageMapper.toDto(message);
     }
@@ -144,10 +132,7 @@ public class BasicMessageService implements MessageService {
         log.debug("[Message] 메시지 삭제 시작 - messageId={}", id);
 
         Message message = messageRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[Message] 메시지 삭제 실패 (존재하지 않는 메시지) - messageId={}", id);
-                    return MessageNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> MessageNotFoundException.withId(id));
 
         messageRepository.delete(message);
 

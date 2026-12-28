@@ -29,10 +29,7 @@ public class BasicAuthService implements AuthService {
         log.debug("[Auth] 로그인 시도 - username={}", name);
 
         User user = userRepository.findByUsername(name)
-                .orElseThrow(() -> {
-                    log.debug("[Auth] 로그인 실패 (존재하지 않는 사용자) - username={}", name);
-                    return new InvalidCredentialsException();
-                });
+                .orElseThrow(InvalidCredentialsException::new);
 
         if (!user.getPassword().equals(password)) {
             log.debug("[Auth] 로그인 실패 (비밀번호 불일치) - userId={}, username={}", user.getId(), name);

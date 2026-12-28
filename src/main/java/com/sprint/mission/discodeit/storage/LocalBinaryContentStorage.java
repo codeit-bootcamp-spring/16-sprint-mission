@@ -43,7 +43,6 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             Files.createDirectories(root);
             log.info("[Storage] 로컬 스토리지 디렉토리 초기화 완료 - rootPath={}", root.toAbsolutePath());
         } catch (IOException e) {
-            log.debug("[Storage] 로컬 스토리지 디렉토리 초기화 실패 - rootPath={}", root.toAbsolutePath());
             throw StorageIoException.of("init", e);
         }
     }
@@ -54,7 +53,6 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         log.debug("[Storage] 파일 쓰기 시작 - id={}, path={}, size={}bytes", id, path, bytes.length);
 
         if (Files.exists(path)) {
-            log.debug("[Storage] 파일 쓰기 실패 (이미 존재하는 파일) - id={}, path={}", id, path);
             throw StorageFileAlreadyExistsException.withId(id);
         }
 
@@ -62,7 +60,6 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
             Files.write(path, bytes);
             log.debug("[Storage] 파일 쓰기 완료 - id={}, path={}", id, path);
         } catch (IOException e) {
-            log.debug("[Storage] 파일 쓰기 I/O 오류 - id={}, path={}", id, path);
             throw StorageIoException.of("put", id, e);
         }
         return id;
@@ -74,14 +71,12 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         log.debug("[Storage] 파일 스트림 조회 시작 - id={}, path={}", id, path);
 
         if (Files.notExists(path)) {
-            log.debug("[Storage] 파일 스트림 조회 실패 (물리 파일 미존재) - id={}, path={}", id, path);
             throw StorageFileNotFoundException.withId(id);
         }
 
         try {
             return Files.newInputStream(path);
         } catch (IOException e) {
-            log.debug("[Storage] 파일 스트림 열기 I/O 오류 - id={}, path={}", id, path);
             throw StorageIoException.of("get", id, e);
         }
     }

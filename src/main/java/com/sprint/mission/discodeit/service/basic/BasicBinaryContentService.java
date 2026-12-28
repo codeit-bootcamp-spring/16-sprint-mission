@@ -51,8 +51,6 @@ public class BasicBinaryContentService implements BinaryContentService {
         try {
             storage.put(savedBinaryContent.getId(), multipartFile.getBytes());
         } catch (IOException e) {
-            log.error("[BinaryContent] 파일 바이트 읽기/스토리지 저장 실패 - id={}, fileName={}, size={}bytes",
-                    savedBinaryContent.getId(), fileName, size, e);
             throw BinaryContentReadException.of(fileName, e);
         }
 
@@ -67,10 +65,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         log.debug("[BinaryContent] 단건 조회 요청 - id={}", id);
 
         BinaryContent binaryContent = binaryContentRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[BinaryContent] 단건 조회 실패 (존재하지 않는 파일) - id={}", id);
-                    return BinaryContentNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> BinaryContentNotFoundException.withId(id));
         return mapper.toDto(binaryContent);
     }
 
@@ -98,8 +93,6 @@ public class BasicBinaryContentService implements BinaryContentService {
 
         List<BinaryContent> binaryContents = binaryContentRepository.findAllById(distinctIds);
         if (binaryContents.size() != distinctIds.size()) {
-            log.debug("[BinaryContent] 다건 조회 실패 (일부 파일 미존재) - requestedIds={}, foundCount={}",
-                    distinctIds, binaryContents.size());
             throw BinaryContentNotFoundException.withIds(distinctIds);
         }
 
@@ -114,10 +107,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         log.debug("[BinaryContent] 파일 삭제 시작 - id={}", id);
 
         BinaryContent binaryContent = binaryContentRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[BinaryContent] 파일 삭제 실패 (존재하지 않는 파일) - id={}", id);
-                    return BinaryContentNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> BinaryContentNotFoundException.withId(id));
 
         userRepository.findByProfileId(id).ifPresent(user -> {
             user.setProfile(null);

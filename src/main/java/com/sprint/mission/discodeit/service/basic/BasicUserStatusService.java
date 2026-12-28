@@ -37,13 +37,9 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 사용자 상태 생성 시작 - userId={}, lastActiveTime={}", userId, lastActiveTime);
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 사용자 상태 생성 실패 (존재하지 않는 사용자) - userId={}", userId);
-                    return UserNotFoundException.withId(userId);
-                });
+                .orElseThrow(() -> UserNotFoundException.withId(userId));
 
         if (userStatusRepository.existsByUserId(userId)) {
-            log.debug("[UserStatus] 사용자 상태 생성 실패 (이미 존재하는 상태) - userId={}", userId);
             throw DuplicateUserStatusException.withUserId(userId);
         }
 
@@ -61,10 +57,7 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 단건 조회 요청 - userStatusId={}", id);
 
         UserStatus userStatus = userStatusRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 단건 조회 실패 (존재하지 않는 상태) - userStatusId={}", id);
-                    return UserStatusNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> UserStatusNotFoundException.withId(id));
 
         return mapper.toDto(userStatus);
     }
@@ -75,10 +68,7 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 사용자 ID 기반 상태 조회 요청 - userId={}", userId);
 
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 사용자 ID 기반 상태 조회 실패 (존재하지 않는 상태) - userId={}", userId);
-                    return UserStatusNotFoundException.withUserId(userId);
-                });
+                .orElseThrow(() -> UserStatusNotFoundException.withUserId(userId));
 
         return mapper.toDto(userStatus);
     }
@@ -103,10 +93,7 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 사용자 상태 갱신 시작 - userStatusId={}, newLastActiveAt={}", id, lastActiveTime);
 
         UserStatus userStatus = userStatusRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 사용자 상태 갱신 실패 (존재하지 않는 상태) - userStatusId={}", id);
-                    return UserStatusNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> UserStatusNotFoundException.withId(id));
 
         userStatus.update(lastActiveTime);
 
@@ -121,10 +108,7 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 사용자 ID 기반 상태 갱신 시작 - userId={}, newLastActiveAt={}", userId, lastActiveTime);
 
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 사용자 ID 기반 상태 갱신 실패 (존재하지 않는 상태) - userId={}", userId);
-                    return UserStatusNotFoundException.withUserId(userId);
-                });
+                .orElseThrow(() -> UserStatusNotFoundException.withUserId(userId));
 
         userStatus.update(lastActiveTime);
 
@@ -137,10 +121,7 @@ public class BasicUserStatusService implements UserStatusService {
         log.debug("[UserStatus] 사용자 상태 삭제 시작 - userStatusId={}", id);
 
         UserStatus userStatus = userStatusRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.debug("[UserStatus] 사용자 상태 삭제 실패 (존재하지 않는 상태) - userStatusId={}", id);
-                    return UserStatusNotFoundException.withId(id);
-                });
+                .orElseThrow(() -> UserStatusNotFoundException.withId(id));
 
         userStatusRepository.delete(userStatus);
 
