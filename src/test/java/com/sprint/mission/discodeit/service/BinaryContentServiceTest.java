@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoundException;
 import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentReadException;
+import com.sprint.mission.discodeit.fixture.BinaryContentFixture;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -53,26 +54,21 @@ public class BinaryContentServiceTest {
 
     @Test
     @DisplayName("파일 메타데이터를 저장하고 저장소에 파일을 저장한다")
-    void createAndSave_success() {
+    void createAndSave_success() throws IOException {
         // given
-        byte[] bytes = "data".getBytes();
-        MultipartFile file = new MockMultipartFile("file", "cat.jpg", "image/jpeg", bytes);
-        UUID id = UUID.randomUUID();
+        MockMultipartFile multipartFile = BinaryContentFixture.createMultipartFile();
+        BinaryContent binaryContent = BinaryContentFixture.createBinaryContent();
 
-        given(binaryContentRepository.save(any(BinaryContent.class))).willAnswer(invocation -> {
-            BinaryContent entity = invocation.getArgument(0);
-            ReflectionTestUtils.setField(entity, "id", id);
-            return entity;
-        });
+        given(binaryContentRepository.save(any(BinaryContent.class))).willReturn(binaryContent);
 
         // when
-        BinaryContent result = binaryContentService.createAndSaveEntityFromMultipartFile(file);
+        BinaryContent result = binaryContentService.createAndSaveEntityFromMultipartFile(multipartFile);
 
         // then
-        assertThat(result.getFileName()).isEqualTo("cat.jpg");
-        assertThat(result.getSize()).isEqualTo(bytes.length);
-        assertThat(result.getContentType()).isEqualTo("image/jpeg");
-        then(storage).should().put(id, bytes);
+        assertThat(result.getFileName()).isEqualTo(binaryContent.getFileName());
+        assertThat(result.getSize()).isEqualTo(binaryContent.getSize());
+        assertThat(result.getContentType()).isEqualTo(binaryContent.getContentType());
+        then(storage).should().put(binaryContent.getId(), multipartFile.getBytes());
     }
 
     @Test

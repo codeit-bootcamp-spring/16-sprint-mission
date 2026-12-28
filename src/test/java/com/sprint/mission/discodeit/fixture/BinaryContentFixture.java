@@ -17,7 +17,14 @@ public class BinaryContentFixture {
     }
 
     public static BinaryContent createBinaryContent() {
-        return new BinaryContent("profile.png", 3554L, "image/png");
+        UUID fixedId = UUID.randomUUID();
+
+        return new BinaryContent("profile.png", 3554L, "image/png") {
+            @Override
+            public UUID getId() {
+                return fixedId;
+            }
+        };
     }
 
     public static BinaryContentDto createBinaryContentDto() {
