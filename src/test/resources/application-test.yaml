@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:discodeit;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create # 테스트를 시작할 때 테이블을 새로 만든다
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: never # 테이블은 위의 ddl-auto가 만들기 때문에 schema.sql은 실행하지 않는다
+  test:
+    database:
+      replace: none # @DataJpaTest가 위의 H2 설정을 다른 DB로 바꾸지 못하게 한다
+
+logging:
+  level:
+    com.sprint.mission.discodeit: debug
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
+
+discodeit:
+  storage:
+    local:
+      root-path: build/test-storage
