@@ -19,7 +19,6 @@ import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -113,7 +112,7 @@ class BasicChannelServiceTest {
         PublicChannelCreateRequest request =
                 new PublicChannelCreateRequest("public channel", "공용 채널입니다.");
 
-        when(channelRepository.existsByChannelName("public channel")).thenReturn(true);
+        when(channelRepository.existsByName("public channel")).thenReturn(true);
         // when, then
         assertThrows(PublicChannelNameDuplicateException.class,
                 () -> channelService.create(request));
@@ -146,7 +145,7 @@ class BasicChannelServiceTest {
                 new ChannelDto(channelId, ChannelType.PUBLIC, "update public channel",
                         "공용 채널 업데이트", List.of(), Instant.MIN);
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(channelRepository.existsByChannelName("update public channel")).thenReturn(false);
+        when(channelRepository.existsByName("update public channel")).thenReturn(false);
         when(channelMapper.toDto(channel)).thenReturn(expected);
 
         // when
@@ -167,7 +166,7 @@ class BasicChannelServiceTest {
         PublicChannelUpdateRequest request =
                 new PublicChannelUpdateRequest("update public channel", "공용 채널 업데이트");
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(channelRepository.existsByChannelName("update public channel")).thenReturn(true);
+        when(channelRepository.existsByName("update public channel")).thenReturn(true);
 
         // when, then
         assertThrows(PublicChannelNameDuplicateException.class,

@@ -19,7 +19,6 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +44,7 @@ public class BasicChannelService implements ChannelService {
     String name = request.name();
     String description = request.description();
 
-    if(channelRepository.existsByChannelName(request.name())) {
+    if(channelRepository.existsByName(request.name())) {
       throw new PublicChannelNameDuplicateException(request.name());
     }
 
@@ -128,7 +127,7 @@ public class BasicChannelService implements ChannelService {
       throw new PrivateChannelUpdateException(channelId);
     }
     if (newName != null && !newName.equals(channel.getName())
-            && channelRepository.existsByChannelName(newName)) {
+            && channelRepository.existsByName(newName)) {
       log.warn("채널 수정 실패 -> 채널 이름 중복: channelId={}, newName={}", channelId, newName);
       throw new PublicChannelNameDuplicateException(newName);
     }
