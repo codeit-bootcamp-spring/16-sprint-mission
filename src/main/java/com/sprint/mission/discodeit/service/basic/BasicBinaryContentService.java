@@ -2,19 +2,25 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoundException;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentReadException;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.*;
-
+@Slf4j
 @RequiredArgsConstructor
 @Service
 @Transactional
@@ -26,41 +32,55 @@ public class BasicBinaryContentService implements BinaryContentService {
 
     @Override
     public BinaryContentDto create(MultipartFile createRequest) {
-        BinaryContent binaryContent = this.createEntity(createRequest);
+        BinaryContent binaryContent = createAndSaveEntityFromMultipartFile(createRequest);
         return mapper.toDto(binaryContent);
     }
 
     @Override
-    public BinaryContent createEntity(MultipartFile multipartFile) {
+    public BinaryContent createAndSaveEntityFromMultipartFile(MultipartFile multipartFile) {
         String fileName = multipartFile.getOriginalFilename();
         Long size = multipartFile.getSize();
         String contentType = multipartFile.getContentType();
+
+        log.debug("[BinaryContent] 파일 저장 시작 - fileName={}, size={}bytes, contentType={}",
+                fileName, size, contentType);
+
         BinaryContent binaryContent = new BinaryContent(fileName, size, contentType);
-        this.binaryContentRepository.save(binaryContent);
+        BinaryContent savedBinaryContent = binaryContentRepository.save(binaryContent);
 
         try {
-            this.storage.put(binaryContent.getId(), multipartFile.getBytes());
+            storage.put(savedBinaryContent.getId(), multipartFile.getBytes());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw BinaryContentReadException.of(fileName, e);
         }
-        return binaryContent;
+
+        log.info("[BinaryContent] 파일 저장 완료 - id={}, fileName={}, size={}bytes",
+                savedBinaryContent.getId(), fileName, size);
+        return savedBinaryContent;
     }
 
     @Override
     @Transactional(readOnly = true)
     public BinaryContentDto findById(UUID id) {
-        BinaryContent binaryContent = this.binaryContentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("바이너리 데이터가 존재하지 않습니다."));
+        log.debug("[BinaryContent] 단건 조회 요청 - id={}", id);
+
+        BinaryContent binaryContent = binaryContentRepository.findById(id)
+                .orElseThrow(() -> BinaryContentNotFoundException.withId(id));
         return mapper.toDto(binaryContent);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BinaryContentDto> findAll() {
-        return this.binaryContentRepository.findAll()
+        log.debug("[BinaryContent] 전체 목록 조회 요청");
+
+        List<BinaryContentDto> results =  binaryContentRepository.findAll()
                 .stream()
                 .map(mapper::toDto)
                 .toList();
+
+        log.debug("[BinaryContent] 전체 목록 조회 완료 - count={}", results.size());
+        return results;
     }
 
     @Override
@@ -68,9 +88,13 @@ public class BasicBinaryContentService implements BinaryContentService {
     public List<BinaryContentDto> findAllByIdIn(List<UUID> binaryContentIds) {
         List<UUID> distinctIds = new ArrayList<>(new LinkedHashSet<>(binaryContentIds));
 
+        log.debug("[BinaryContent] 다건 조회 요청 - requestedCount={}, distinctCount={}",
+                binaryContentIds.size(), distinctIds.size());
+
         List<BinaryContent> binaryContents = binaryContentRepository.findAllById(distinctIds);
-        if (binaryContents.size() != distinctIds.size())
-            throw new IllegalStateException("조회 개채들 중 존재하지 않는 바이너리 데이터가 있습니다.");
+        if (binaryContents.size() != distinctIds.size()) {
+            throw BinaryContentNotFoundException.withIds(distinctIds);
+        }
 
         return binaryContents
                 .stream()
@@ -80,13 +104,19 @@ public class BasicBinaryContentService implements BinaryContentService {
 
     @Override
     public void delete(UUID id) {
-        BinaryContent binaryContent = this.binaryContentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("존재하지 않는 바이너리 데이터입니다."));
+        log.debug("[BinaryContent] 파일 삭제 시작 - id={}", id);
 
-        this.userRepository.findByProfileId(id).ifPresent(user -> {
+        BinaryContent binaryContent = binaryContentRepository.findById(id)
+                .orElseThrow(() -> BinaryContentNotFoundException.withId(id));
+
+        userRepository.findByProfileId(id).ifPresent(user -> {
             user.setProfile(null);
+            log.debug("[BinaryContent] 연관된 사용자 프로필 이미지 참조 해제 - userId={}, binaryContentId={}",
+                    user.getId(), id);
         });
 
-        this.binaryContentRepository.delete(binaryContent);
+        binaryContentRepository.delete(binaryContent);
+
+        log.info("[BinaryContent] 파일 삭제 완료 - id={}, fileName={}", id, binaryContent.getFileName());
     }
 }

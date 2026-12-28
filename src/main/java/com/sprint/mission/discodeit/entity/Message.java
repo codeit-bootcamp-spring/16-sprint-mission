@@ -1,12 +1,19 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Table(name = "messages")
 @Entity
@@ -39,11 +46,11 @@ public class Message extends BaseUpdatableEntity {
     }
 
     public void addAttachment(BinaryContent attachment) {
-        this.attachments.add(attachment);
+        attachments.add(attachment);
     }
 
     public void update(String newContent) {
-        if (newContent != null && !newContent.equals(this.content)) {
+        if (newContent != null && !newContent.equals(content)) {
             this.content = newContent;
         }
     }

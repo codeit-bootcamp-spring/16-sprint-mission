@@ -5,12 +5,11 @@ DROP TABLE IF EXISTS channels CASCADE;
 DROP TABLE IF EXISTS read_statuses CASCADE;
 DROP TABLE IF EXISTS messages CASCADE;
 DROP TABLE IF EXISTS message_attachments CASCADE;
-DROP TYPE IF EXISTS channel_type;
 
 CREATE TABLE binary_contents
 (
     id           uuid PRIMARY KEY,
-    created_at   timestamptz  NOT NULL,
+    created_at   TIMESTAMP WITH TIME ZONE  NOT NULL,
     file_name    VARCHAR(255) NOT NULL,
     size         BIGINT       NOT NULL,
     content_type VARCHAR(100) NOT NULL
@@ -19,8 +18,8 @@ CREATE TABLE binary_contents
 CREATE TABLE users
 (
     id         uuid PRIMARY KEY,
-    created_at timestamptz         NOT NULL,
-    updated_at timestamptz,
+    created_at TIMESTAMP WITH TIME ZONE         NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE,
     username   VARCHAR(50) UNIQUE  NOT NULL,
     email      VARCHAR(100) UNIQUE NOT NULL,
     password   VARCHAR(60)         NOT NULL,
@@ -31,35 +30,33 @@ CREATE TABLE users
 CREATE TABLE user_statuses
 (
     id             uuid PRIMARY KEY,
-    created_at     timestamptz NOT NULL,
-    updated_at     timestamptz,
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at     TIMESTAMP WITH TIME ZONE,
     user_id        uuid UNIQUE NOT NULL
         CONSTRAINT fk_user_statuses_users REFERENCES users (id) ON DELETE CASCADE,
-    last_active_at timestamptz NOT NULL
+    last_active_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
-
-CREATE TYPE channel_type AS ENUM ('PUBLIC', 'PRIVATE');
 
 CREATE TABLE channels
 (
     id          uuid PRIMARY KEY,
-    created_at  timestamptz  NOT NULL,
-    updated_at  timestamptz,
+    created_at  TIMESTAMP WITH TIME ZONE  NOT NULL,
+    updated_at  TIMESTAMP WITH TIME ZONE,
     name        VARCHAR(100),
     description VARCHAR(500),
-    type        channel_type NOT NULL
+    type        VARCHAR(20) NOT NULL CHECK (type IN ('PUBLIC', 'PRIVATE'))
 );
 
 CREATE TABLE read_statuses
 (
     id           uuid PRIMARY KEY,
-    created_at   timestamptz NOT NULL,
-    updated_at   timestamptz,
+    created_at   TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at   TIMESTAMP WITH TIME ZONE,
     user_id      uuid        NOT NULL
         CONSTRAINT fk_read_statuses_users REFERENCES users (id) ON DELETE CASCADE,
     channel_id   uuid        NOT NULL
         CONSTRAINT fk_read_statuses_channels REFERENCES channels (id) ON DELETE CASCADE,
-    last_read_at timestamptz NOT NULL,
+    last_read_at TIMESTAMP WITH TIME ZONE NOT NULL,
 
     CONSTRAINT uk_user_id_channel_id UNIQUE (user_id, channel_id)
 );
@@ -67,8 +64,8 @@ CREATE TABLE read_statuses
 CREATE TABLE messages
 (
     id         uuid PRIMARY KEY,
-    created_at timestamptz NOT NULL,
-    updated_at timestamptz,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE,
     content    text,
     channel_id uuid        NOT NULL
         CONSTRAINT fk_messages_channels REFERENCES channels (id) ON DELETE CASCADE,

@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.dto.readStatus;
+package com.sprint.mission.discodeit.dto.readstatus;
 
 import jakarta.validation.constraints.NotNull;
 

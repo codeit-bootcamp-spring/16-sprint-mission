@@ -1,12 +1,16 @@
 package com.sprint.mission.discodeit.entity;
 
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.*;
 
 @Table(name = "users")
 @Entity
@@ -23,7 +27,7 @@ public class User extends BaseUpdatableEntity {
     private String password;
 
     @Setter
-    @OneToOne(fetch = FetchType.LAZY, orphanRemoval = true)
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE, orphanRemoval = true)
     @JoinColumn(name = "profile_id", unique = true)
     private BinaryContent profile;
 
@@ -38,13 +42,13 @@ public class User extends BaseUpdatableEntity {
     }
 
     public void update(String newUserName, String newEmail, String newPassword) {
-        if (newUserName != null && !newUserName.equals(this.username)) {
+        if (newUserName != null && !newUserName.equals(username)) {
             this.username = newUserName;
         }
-        if (newEmail != null && !newEmail.equals(this.email)) {
+        if (newEmail != null && !newEmail.equals(email)) {
             this.email = newEmail;
         }
-        if (newPassword != null && !newPassword.equals(this.password)) {
+        if (newPassword != null && !newPassword.equals(password)) {
             this.password = newPassword;
         }
     }

@@ -1,25 +1,50 @@
 spring:
   application:
     name: discodeit
-  sql:
-    init:
-      mode: always
+  profiles:
+    active: dev
   jpa:
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        format_sql: true
-    show-sql: true
     open-in-view: false
-  datasource:
-    url: jdbc:postgresql://localhost:5432/discodeit
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
+  boot:
+    admin:
+      client:
+        instance:
+          name: discodeit
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, loggers
+  info:
+    env:
+      enabled: true
+
 discodeit:
   storage:
     type: local
     local:
       root-path: .discodeit
 
+logging:
+  level:
+    root: info
+
+info:
+  app:
+    name: Discodeit
+    version: 1.7.0
+    java-version: 17
+    spring-boot-version: 4.1.2
+  config:
+    datasource:
+      url: ${spring.datasource.url}
+      driver-class-name: ${spring.datasource.driver-class-name}
+    jpa:
+      ddl-auto: ${spring.jpa.hibernate.ddl-auto}
+    storage:
+      type: ${discodeit.storage.type}
+      path: ${discodeit.storage.local.root-path}
+    multipart:
+      max-file-size: ${spring.servlet.multipart.max-file-size:1MB}
+      max-request-size: ${spring.servlet.multipart.max-request-size:10MB}

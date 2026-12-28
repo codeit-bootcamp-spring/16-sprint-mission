@@ -2,27 +2,33 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
-import com.sprint.mission.discodeit.dto.readStatus.*;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusCreateRequest;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusFindAllRequest;
+import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.readstatus.DuplicateReadStatusException;
+import com.sprint.mission.discodeit.exception.readstatus.ReadStatusNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.NoSuchElementException;
-import java.util.UUID;
-
+@Slf4j
 @RequiredArgsConstructor
 @Service
 @Transactional
@@ -38,25 +44,33 @@ public class BasicReadStatusService implements ReadStatusService {
         UUID userId = createRequest.userId();
         UUID channelId = createRequest.channelId();
 
-        User user = this.userRepository.findById(userId)
-                .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태를 생성에 대한 사용자가 존재하지 않습니다."));
-        Channel channel = this.channelRepository.findById(channelId)
-                .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태 생성에 대한 채널이 존재하지 않습니다."));
+        log.debug("[ReadStatus] 채널 참여(읽음 상태 생성) 시작 - userId={}, channelId={}", userId, channelId);
 
-        if (this.readStatusRepository.findByChannelIdAndUserId(channelId, userId).isPresent()) {
-            throw new IllegalArgumentException("이미 메세지 읽음 상태가 존재합니다.");
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> UserNotFoundException.withId(userId));
+        Channel channel = channelRepository.findById(channelId)
+                .orElseThrow(() -> ChannelNotFoundException.withId(channelId));
+
+        if (readStatusRepository.findByChannelIdAndUserId(channelId, userId).isPresent()) {
+            throw DuplicateReadStatusException.of(userId, channelId);
         }
 
         ReadStatus readStatus = new ReadStatus(user, channel);
-        this.readStatusRepository.save(readStatus);
-        return readStatusMapper.toDto(readStatus);
+        ReadStatus savedReadStatus = readStatusRepository.save(readStatus);
+
+        log.info("[ReadStatus] 채널 참여(읽음 상태 생성) 완료 - readStatusId={}, userId={}, channelId={}",
+                savedReadStatus.getId(), userId, channelId);
+        return readStatusMapper.toDto(savedReadStatus);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ReadStatusDto findById(UUID id) {
-        ReadStatus readStatus = this.readStatusRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
+        log.debug("[ReadStatus] 단건 조회 요청 - readStatusId={}", id);
+
+        ReadStatus readStatus = readStatusRepository.findById(id)
+                .orElseThrow(() -> ReadStatusNotFoundException.withId(id));
+
         return readStatusMapper.toDto(readStatus);
     }
 
@@ -65,10 +79,15 @@ public class BasicReadStatusService implements ReadStatusService {
     public PageResponse<ReadStatusDto> findAllByUserId(ReadStatusFindAllRequest findRequest, Pageable pageable) {
         UUID userId = findRequest.userId();
         Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
-        Slice<ReadStatus> slice = this.readStatusRepository.findAllByUserIdAndCreatedAtLessThanOrderByCreatedAtDesc(
-                userId,
-                cursor,
-                pageable);
+
+        log.debug("[ReadStatus] 사용자 읽음 상태 목록 조회 시작 - userId={}, cursor={}, pageSize={}",
+                userId, cursor, pageable.getPageSize());
+
+        Slice<ReadStatus> slice = readStatusRepository
+                .findAllByUserIdAndCreatedAtLessThanOrderByCreatedAtDesc(userId, cursor, pageable);
+
+        log.debug("[ReadStatus] 사용자 읽음 상태 목록 조회 완료 - userId={}, fetchedCount={}, hasNext={}",
+                userId, slice.getNumberOfElements(), slice.hasNext());
 
         return pageableMapper.toPageResponse(slice, BaseEntity::getCreatedAt, readStatusMapper::toDto);
     }
@@ -76,17 +95,27 @@ public class BasicReadStatusService implements ReadStatusService {
     @Override
     public ReadStatusDto update(UUID id, ReadStatusUpdateRequest updateRequest) {
         Instant lastReadTime = updateRequest.newLastReadAt();
+        log.debug("[ReadStatus] 마지막 읽음 시간 갱신 시작 - readStatusId={}, newLastReadAt={}", id, lastReadTime);
 
-        ReadStatus readStatus = this.readStatusRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
+        ReadStatus readStatus = readStatusRepository.findById(id)
+                .orElseThrow(() -> ReadStatusNotFoundException.withId(id));
+
         readStatus.update(lastReadTime);
+
+        log.debug("[ReadStatus] 마지막 읽음 시간 갱신 완료 - readStatusId={}, lastReadAt={}", id, lastReadTime);
         return readStatusMapper.toDto(readStatus);
     }
 
     @Override
     public void delete(UUID id) {
-        ReadStatus readStatus = this.readStatusRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("메세지 읽음 상태가 존재하지 않습니다."));
-        this.readStatusRepository.delete(readStatus);
+        log.debug("[ReadStatus] 읽음 상태 삭제 시작 - readStatusId={}", id);
+
+        ReadStatus readStatus = readStatusRepository.findById(id)
+                .orElseThrow(() -> ReadStatusNotFoundException.withId(id));
+
+        readStatusRepository.delete(readStatus);
+
+        log.info("[ReadStatus] 읽음 상태 삭제 완료 - readStatusId={}, userId={}, channelId={}",
+                id, readStatus.getUser().getId(), readStatus.getChannel().getId());
     }
 }

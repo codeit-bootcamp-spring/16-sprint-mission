@@ -2,22 +2,39 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.PageResponse;
-import com.sprint.mission.discodeit.dto.channel.*;
-import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.dto.channel.FindAllChannelsRequest;
+import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
+import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
+import com.sprint.mission.discodeit.entity.Channel;
+import com.sprint.mission.discodeit.entity.ChannelType;
+import com.sprint.mission.discodeit.entity.Message;
+import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.base.BaseEntity;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.mapper.PageableMapper;
-import com.sprint.mission.discodeit.repository.*;
+import com.sprint.mission.discodeit.repository.ChannelRepository;
+import com.sprint.mission.discodeit.repository.MessageRepository;
+import com.sprint.mission.discodeit.repository.ReadStatusRepository;
+import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.*;
-
+@Slf4j
 @RequiredArgsConstructor
 @Service
 @Transactional
@@ -34,9 +51,14 @@ public class BasicChannelService implements ChannelService {
         String name = createRequest.name();
         String description = createRequest.description();
 
+        log.debug("[Channel] 공개 채널 생성 시작 - name={}", name);
+
         Channel channel = new Channel(name, description, ChannelType.PUBLIC);
-        this.channelRepository.save(channel);
-        return channelMapper.toDto(channel, List.of(), List.of());
+        Channel savedChannel = channelRepository.save(channel);
+
+        log.info("[Channel] 공개 채널 생성 완료 - channelId={}, name={}", savedChannel.getId(), name);
+
+        return channelMapper.toDto(savedChannel, List.of(), List.of());
     }
 
     @Override
@@ -45,20 +67,22 @@ public class BasicChannelService implements ChannelService {
         Channel channel = new Channel(ChannelType.PRIVATE);
         List<UUID> distinctUserIds = new ArrayList<>(new LinkedHashSet<>(userIds));
 
-        List<User> users = this.userRepository.findAllByIdIn(distinctUserIds);
+        log.debug("[Channel] 비공개 채널 생성 시작 - participantIds={}", distinctUserIds);
+
+        List<User> users = userRepository.findAllByIdIn(distinctUserIds);
         if (users.size() != distinctUserIds.size()) {
-            throw new IllegalArgumentException("비공개 채널에 가입 될 사용자 중 존재하지 않는 사용자가 포함되어 있습니다.");
+            throw UserNotFoundException.withIds(distinctUserIds);
         }
-        this.channelRepository.save(channel);
 
-        List<ReadStatus> readStatuses = new ArrayList<>();
-        users.forEach(user -> {
-            ReadStatus readStatus = new ReadStatus(user, channel);
-            this.readStatusRepository.save(readStatus);
-            readStatuses.add(readStatus);
-        });
+        Channel savedChannel = channelRepository.save(channel);
 
-        return channelMapper.toDto(channel, readStatuses, List.of());
+        List<ReadStatus> readStatuses = users.stream().map(user -> new ReadStatus(user, savedChannel)).toList();
+        readStatusRepository.saveAll(readStatuses);
+
+        log.info("[Channel] 비공개 채널 생성 완료 - channelId={}, participantCount={}",
+                savedChannel.getId(), users.size());
+
+        return channelMapper.toDto(savedChannel, readStatuses, List.of());
     }
 
     @Override
@@ -66,9 +90,27 @@ public class BasicChannelService implements ChannelService {
     public PageResponse<ChannelDto> findAllByUserId(FindAllChannelsRequest findRequest, Pageable pageable) {
         UUID userId = findRequest.userId();
         Instant cursor = findRequest.cursor() != null ? findRequest.cursor() : Instant.now();
-        Slice<Channel> slice = this.channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
-        List<ReadStatus> readStatuses = this.readStatusRepository.findAllByChannelIn(slice.getContent());
-        List<Message> lastMessages = this.messageRepository.findLatestMessagesByChannels(slice.getContent());
+
+        log.debug("[Channel] 사용자 채널 목록 조회 시작 - userId={}, cursor={}, pageSize={}",
+                userId, cursor, pageable.getPageSize());
+
+        Slice<Channel> slice = channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
+
+        log.debug("[Channel] 사용자 채널 목록 조회 완료 - userId={}, fetchedCount={}, hasNext={}",
+                userId, slice.getNumberOfElements(), slice.hasNext());
+
+        if (slice.isEmpty()) {
+            return pageableMapper.toPageResponse(
+                    slice,
+                    BaseEntity::getCreatedAt,
+                    channel -> channelMapper.toDto(channel, List.of(), List.of()));
+        }
+
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelIn(slice.getContent());
+        List<Message> lastMessages = messageRepository.findLatestMessagesByChannels(slice.getContent());
+
+        log.debug("[Channel] 사용자 채널 목록과 연관된 메세지 읽음 상태 및 최근 메세지 조회 완료 - userId={}, readStatusesCount={}, lastMessagesCount={}",
+                userId, readStatuses.size(), lastMessages.size());
 
         return pageableMapper.toPageResponse(
                 slice,
@@ -78,28 +120,43 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public ChannelDto update(UUID id, PublicChannelUpdateRequest updateRequest) {
-        Channel channel = this.channelRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("수정할 채널이 존재하지 않습니다."));
-        if (channel.getType() == ChannelType.PRIVATE) throw new IllegalArgumentException("비공개 채널은 수정할 수 없습니다.");
+        log.debug("[Channel] 채널 수정 시작 - channelId={}", id);
+
+        Channel channel = channelRepository.findById(id)
+                .orElseThrow(() -> ChannelNotFoundException.withId(id));
+
+        if (channel.getType() == ChannelType.PRIVATE) {
+            throw PrivateChannelUpdateException.withId(id);
+        }
 
         String newName = updateRequest.newName();
         String newDescription = updateRequest.newDescription();
 
         channel.update(newName, newDescription);
 
-        List<ReadStatus> readStatuses = this.readStatusRepository.findAllByChannelIn(List.of(channel));
-        List<Message> lastMessages = this.messageRepository.findLatestMessagesByChannels(List.of(channel));
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelIn(List.of(channel));
+        List<Message> lastMessages = messageRepository.findLatestMessagesByChannels(List.of(channel));
 
+        log.info("[Channel] 공개 채널 수정 완료 - channelId={}, newName={}", id, newName);
         return channelMapper.toDto(channel, readStatuses, lastMessages);
     }
 
     @Override
     public void delete(UUID id) {
-        Channel channel = this.channelRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("삭제할 채널이 존재하지 않습니다."));
+        log.debug("[Channel] 채널 삭제 시작 - channelId={}", id);
 
-        this.messageRepository.deleteAll(this.messageRepository.findAllByChannelId(id));
-        this.readStatusRepository.deleteAll(this.readStatusRepository.findAllByChannelId(id));
-        this.channelRepository.delete(channel);
+        Channel channel = channelRepository.findById(id)
+                .orElseThrow(() -> ChannelNotFoundException.withId(id));
+
+        List<Message> messages = messageRepository.findAllByChannelId(id);
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelId(id);
+
+        messageRepository.deleteAll(messages);
+        readStatusRepository.deleteAll(readStatuses);
+        channelRepository.delete(channel);
+
+        log.debug("[Channel] 채널 연관 데이터 삭제 완료 - channelId={}, deletedMessages={}, deletedReadStatuses={}",
+                id, messages.size(), readStatuses.size());
+        log.info("[Channel] 채널 삭제 완료 - channelId={}, type={}", id, channel.getType());
     }
 }
