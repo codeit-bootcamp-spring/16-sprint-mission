@@ -9,7 +9,11 @@ import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.InvalidRequestException;
+import com.sprint.mission.discodeit.exception.channel.ChannelAlreadyExistException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.InvalidChannelOperationException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -17,6 +21,7 @@ import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,8 +30,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChannelService {
@@ -40,15 +47,16 @@ public class ChannelService {
     private final UserMapper userMapper;
 
     @Transactional
-    public ChannelDto createPublic(
-            PublicChannelCreateRequest request
-    ) {
+    public ChannelDto createPublic(PublicChannelCreateRequest request) {
+        log.debug("공개 채널 생성 시작");
+
         if (request == null
-                || request.name() == null
-                || request.name().isBlank()
-                || request.name().length() > 100) {
-            throw new IllegalArgumentException(
-                    "채널 이름이 올바르지 않습니다."
+            || request.name() == null
+            || request.name().isBlank()
+            || request.name().length() > 100) {
+            throw new InvalidRequestException(
+                "name",
+                request == null ? null : request.name()
             );
         }
 
@@ -57,155 +65,165 @@ public class ChannelService {
         checkPublicDuplicate(name, null);
 
         Channel channel = channelRepository.save(
-                new Channel(
-                        ChannelType.PUBLIC,
-                        name,
-                        request.description()
-                )
+            new Channel(
+                ChannelType.PUBLIC,
+                name,
+                request.description()
+            )
+        );
+
+        log.info(
+            "공개 채널 생성 완료: channelId={}",
+            channel.getId()
         );
 
         return toDto(channel);
     }
 
     @Transactional
-    public ChannelDto createPrivate(
-            PrivateChannelCreateRequest request
-    ) {
+    public ChannelDto createPrivate(PrivateChannelCreateRequest request) {
+        log.debug("비공개 채널 생성 시작");
+
         if (request == null
-                || request.participantIds() == null
-                || request.participantIds().isEmpty()
-                || request.participantIds().contains(null)) {
-            throw new IllegalArgumentException(
-                    "참여자 ID가 필요합니다."
+            || request.participantIds() == null
+            || request.participantIds().isEmpty()
+            || request.participantIds().stream().anyMatch(Objects::isNull)) {
+            throw new InvalidRequestException(
+                "participantIds",
+                "invalid participants"
             );
         }
 
-        Channel channel = channelRepository.save(
-                new Channel(
-                        ChannelType.PRIVATE,
-                        null,
-                        null
-                )
-        );
-
         List<UUID> participantIds = request.participantIds()
-                .stream()
-                .distinct()
-                .toList();
+            .stream()
+            .distinct()
+            .toList();
+
+        Channel channel = channelRepository.save(
+            new Channel(ChannelType.PRIVATE, null, null)
+        );
 
         for (UUID userId : participantIds) {
             User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "사용자를 찾을 수 없습니다."
-                    ));
+                .orElseThrow(() ->
+                    new UserNotFoundException(userId)
+                );
 
-            ReadStatus readStatus = new ReadStatus(
-                    user,
-                    channel,
-                    Instant.now()
+            readStatusRepository.save(
+                new ReadStatus(user, channel, Instant.now())
             );
-
-            readStatusRepository.save(readStatus);
         }
+
+        log.info(
+            "비공개 채널 생성 완료: channelId={}, participants={}",
+            channel.getId(),
+            participantIds.size()
+        );
 
         return toDto(channel);
     }
 
     @Transactional(readOnly = true)
     public List<ChannelDto> findAll(UUID userId) {
-        if (userId == null
-                || !userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException(
-                    "사용자를 찾을 수 없습니다."
-            );
+        log.debug("채널 목록 조회: userId={}", userId);
+
+        if (userId == null) {
+            throw new InvalidRequestException("userId", null);
         }
 
-        List<Channel> channels =
-                channelRepository.findAccessible(
-                        userId,
-                        ChannelType.PUBLIC
-                );
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException(userId);
+        }
+
+        List<Channel> channels = channelRepository.findAccessible(
+            userId,
+            ChannelType.PUBLIC
+        );
 
         return toDtos(channels);
     }
 
     @Transactional
     public ChannelDto update(
-            UUID channelId,
-            PublicChannelUpdateRequest request
+        UUID channelId,
+        PublicChannelUpdateRequest request
     ) {
+        log.debug("채널 수정 시작: channelId={}", channelId);
+
         if (request == null) {
-            throw new IllegalArgumentException(
-                    "채널 수정 정보가 필요합니다."
-            );
+            throw new InvalidRequestException("request", null);
         }
 
         Channel channel = requireChannel(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException(
-                    "PRIVATE 채널은 수정할 수 없습니다."
+            throw new InvalidChannelOperationException(
+                "PRIVATE 채널은 수정할 수 없습니다."
             );
         }
 
         String name = request.newName() == null
-                ? channel.getName()
-                : request.newName().trim();
+            ? channel.getName()
+            : request.newName().trim();
 
         String description = request.newDescription() == null
-                ? channel.getDescription()
-                : request.newDescription();
+            ? channel.getDescription()
+            : request.newDescription();
 
-        if (name == null
-                || name.isBlank()
-                || name.length() > 100) {
-            throw new IllegalArgumentException(
-                    "채널 이름이 올바르지 않습니다."
-            );
+        if (name == null || name.isBlank()
+            || name.length() > 100) {
+            throw new InvalidRequestException("newName", name);
         }
 
         checkPublicDuplicate(name, channelId);
 
         channel.update(name, description);
 
+        log.info("채널 수정 완료: channelId={}", channelId);
+
         return toDto(channel);
     }
 
     @Transactional
     public void delete(UUID channelId) {
+        log.debug("채널 삭제 시작: channelId={}", channelId);
+
         Channel channel = requireChannel(channelId);
 
-        // 채널에 속한 메시지와 첨부파일을 먼저 삭제한다.
         messageService.deleteAllByChannel(channelId);
-
-        // 메시지 삭제가 DB에 반영된 후 채널을 삭제한다.
         channelRepository.delete(channel);
+
+        log.info(
+            "채널 삭제 완료: channelId={}",
+            channelId
+        );
     }
 
     private Channel requireChannel(UUID channelId) {
+        if (channelId == null) {
+            throw new InvalidRequestException("channelId", null);
+        }
+
         return channelRepository.findById(channelId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "채널을 찾을 수 없습니다."
-                ));
+            .orElseThrow(() ->
+                new ChannelNotFoundException(channelId)
+            );
     }
 
     private void checkPublicDuplicate(
-            String name,
-            UUID excludeId
+        String name,
+        UUID excludeId
     ) {
         boolean duplicate = channelRepository
-                .findAllByType(ChannelType.PUBLIC)
-                .stream()
-                .anyMatch(channel ->
-                        !channel.getId().equals(excludeId)
-                                && channel.getName()
-                                .equalsIgnoreCase(name)
-                );
+            .findAllByType(ChannelType.PUBLIC)
+            .stream()
+            .anyMatch(channel ->
+                !channel.getId().equals(excludeId)
+                    && channel.getName().equalsIgnoreCase(name)
+            );
 
         if (duplicate) {
-            throw new IllegalArgumentException(
-                    "이미 존재하는 채널 이름입니다."
-            );
+            throw new ChannelAlreadyExistException(name);
         }
     }
 
@@ -213,64 +231,56 @@ public class ChannelService {
         return toDtos(List.of(channel)).get(0);
     }
 
-    private List<ChannelDto> toDtos(
-            List<Channel> channels
-    ) {
+    private List<ChannelDto> toDtos(List<Channel> channels) {
         if (channels.isEmpty()) {
             return List.of();
         }
 
         List<UUID> channelIds = channels.stream()
-                .map(Channel::getId)
-                .toList();
+            .map(Channel::getId)
+            .toList();
 
         Map<UUID, List<UserDto>> participantsByChannel =
-                new HashMap<>();
+            new HashMap<>();
 
         List<ReadStatus> readStatuses =
-                readStatusRepository.findAllByChannel_IdIn(
-                        channelIds
-                );
+            readStatusRepository.findAllByChannel_IdIn(
+                channelIds
+            );
 
         for (ReadStatus status : readStatuses) {
             UUID channelId = status.getChannel().getId();
 
             participantsByChannel.computeIfAbsent(
-                    channelId,
-                    id -> new ArrayList<>()
-            ).add(
-                    userMapper.toDto(
-                            status.getUser()
-                    )
-            );
+                channelId,
+                id -> new ArrayList<>()
+            ).add(userMapper.toDto(status.getUser()));
         }
 
         Map<UUID, Instant> lastMessageAtByChannel =
-                new HashMap<>();
+            new HashMap<>();
 
         List<Object[]> lastMessageTimes =
-                messageRepository.findLastMessageTimesByChannelIds(
-                        channelIds
-                );
+            messageRepository.findLastMessageTimesByChannelIds(
+                channelIds
+            );
 
         for (Object[] row : lastMessageTimes) {
             lastMessageAtByChannel.put(
-                    (UUID) row[0],
-                    (Instant) row[1]
+                (UUID) row[0],
+                (Instant) row[1]
             );
         }
 
         return channels.stream()
-                .map(channel -> mapper.toDto(
-                        channel,
-                        participantsByChannel.getOrDefault(
-                                channel.getId(),
-                                List.of()
-                        ),
-                        lastMessageAtByChannel.get(
-                                channel.getId()
-                        )
-                ))
-                .toList();
+            .map(channel -> mapper.toDto(
+                channel,
+                participantsByChannel.getOrDefault(
+                    channel.getId(),
+                    List.of()
+                ),
+                lastMessageAtByChannel.get(channel.getId())
+            ))
+            .toList();
     }
 }

@@ -1,3 +1,10 @@
 package com.sprint.mission.discodeit.dto.request;
 
-public record UserStatusUpdateRequest(java.time.Instant newLastActiveAt) {}
+import jakarta.validation.constraints.NotNull;
+
+import java.time.Instant;
+
+public record UserStatusUpdateRequest(
+    @NotNull Instant newLastActiveAt
+) {
+}

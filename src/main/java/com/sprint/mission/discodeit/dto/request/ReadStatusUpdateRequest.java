@@ -1,3 +1,10 @@
 package com.sprint.mission.discodeit.dto.request;
 
-public record ReadStatusUpdateRequest(java.time.Instant newLastReadAt) {}
+import jakarta.validation.constraints.NotNull;
+
+import java.time.Instant;
+
+public record ReadStatusUpdateRequest(
+    @NotNull Instant newLastReadAt
+) {
+}

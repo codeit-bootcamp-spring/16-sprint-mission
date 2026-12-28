@@ -1,3 +1,12 @@
 package com.sprint.mission.discodeit.dto.request;
 
-public record MessageCreateRequest(String content, java.util.UUID channelId, java.util.UUID authorId) {}
+import jakarta.validation.constraints.NotNull;
+
+import java.util.UUID;
+
+public record MessageCreateRequest(
+    String content,
+    @NotNull UUID channelId,
+    @NotNull UUID authorId
+) {
+}

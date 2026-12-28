@@ -1,0 +1,25 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: ${DB_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  boot:
+    admin:
+      client:
+        url: ${SPRING_BOOT_ADMIN_CLIENT_URL}
+
+server:
+  port: ${PORT:8080}
+  address: 0.0.0.0
+
+logging:
+  level:
+    com.sprint.mission.discodeit: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.orm.jdbc.bind: OFF
