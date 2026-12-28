@@ -4,7 +4,7 @@
     <!-- 로그 저장 경로 및 출력 패턴 -->
     <property name="LOG_PATH" value=".logs"/>
     <property name="LOG_PATTERN"
-              value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} - %msg%n"/>
+              value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} [%X{requestId} | %X{requestMethod} | %X{requestUrl}] - %msg%n"/>
 
     <!-- 콘솔 로그 출력 -->
     <appender name="CONSOLE"
