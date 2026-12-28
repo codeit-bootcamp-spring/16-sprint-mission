@@ -154,9 +154,9 @@ public class GlobalExceptionHandler {
         ErrorResponse body = ErrorResponse.of(code, message, publicDetails(status, exception),
                 exception.getClass().getSimpleName(), status.value());
         if (status.is5xxServerError()) {
-            log.error("code={}, traceId={}, message={}", code, body.traceId(), message, exception);
+            log.error("code={}, message={}", code, message, exception);
         } else {
-            log.warn("code={}, traceId={}, message={}", code, body.traceId(), message);
+            log.warn("code={}, message={}", code, message);
         }
         return ResponseEntity.status(status)
                 .header("X-Trace-Id", body.traceId())

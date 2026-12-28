@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.sprint7.logging;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.sprint.mission.discodeit.config.MDCLoggingInterceptor;
 import com.sprint.mission.discodeit.filter.TraceIdFilter;
 import org.slf4j.LoggerFactory;
 
@@ -49,7 +50,9 @@ class FileUploadLoggingTest {
                 .setMessageConverters(new MultipartJsonPartConverter(JsonMapper.builder().build()),
                         new JacksonJsonHttpMessageConverter())
                 .setValidator(validator)
-                .setControllerAdvice(new GlobalExceptionHandler()).addFilters(new TraceIdFilter()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .addFilters(new TraceIdFilter())
+                .addInterceptors(new MDCLoggingInterceptor()).build();
     }
 
     @AfterEach
@@ -101,8 +104,12 @@ class FileUploadLoggingTest {
                             .file(new MockMultipartFile("attachments", "test.png", "image/png", new byte[]{1})))
                     .andExpect(status().isCreated()).andReturn().getResponse();
             var success = logs.list.stream().filter(event -> event.getFormattedMessage()
-                    .contains("method=POST path=/api/messages")).findFirst().orElseThrow();
+                    .contains("메시지 생성 완료")).findFirst().orElseThrow();
             assertEquals(response.getHeader("X-Trace-Id"), success.getMDCPropertyMap().get("traceId"));
+            assertEquals("POST", success.getMDCPropertyMap().get("requestMethod"));
+            assertEquals("/api/messages", success.getMDCPropertyMap().get("requestUrl"));
+            assertFalse(success.getFormattedMessage().contains("method="));
+            assertFalse(success.getFormattedMessage().contains("path="));
         } finally {
             logger.detachAppender(logs);
             logs.stop();
