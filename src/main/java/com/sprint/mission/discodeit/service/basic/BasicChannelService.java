@@ -95,11 +95,22 @@ public class BasicChannelService implements ChannelService {
                 userId, cursor, pageable.getPageSize());
 
         Slice<Channel> slice = channelRepository.findAllByUserIdWithCursor(userId, cursor, pageable);
-        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelIn(slice.getContent());
-        List<Message> lastMessages = messageRepository.findLatestMessagesByChannels(slice.getContent());
 
         log.debug("[Channel] 사용자 채널 목록 조회 완료 - userId={}, fetchedCount={}, hasNext={}",
                 userId, slice.getNumberOfElements(), slice.hasNext());
+
+        if (slice.isEmpty()) {
+            return pageableMapper.toPageResponse(
+                    slice,
+                    BaseEntity::getCreatedAt,
+                    channel -> channelMapper.toDto(channel, List.of(), List.of()));
+        }
+
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByChannelIn(slice.getContent());
+        List<Message> lastMessages = messageRepository.findLatestMessagesByChannels(slice.getContent());
+
+        log.debug("[Channel] 사용자 채널 목록과 연관된 메세지 읽음 상태 및 최근 메세지 조회 완료 - userId={}, readStatusesCount={}, lastMessagesCount={}",
+                userId, readStatuses.size(), lastMessages.size());
 
         return pageableMapper.toPageResponse(
                 slice,
