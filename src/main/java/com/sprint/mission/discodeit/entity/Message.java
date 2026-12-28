@@ -1,38 +1,52 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 
-@Getter
-public class Message extends BaseEntity {
-
+@Entity
+@Table(name = "messages")
+public class Message extends BaseUpdatableEntity {
+    @Column(columnDefinition = "text")
     private String content;
-    private final UUID userId;
-    private final UUID channelId;
 
-    private final Set<UUID> attachmentIds = new LinkedHashSet<>();
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "channel_id", nullable = false)
+    private Channel channel;
 
-    public Message(String content, UUID userId, UUID channelId) {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
+    private User author;
+
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinTable(name = "message_attachments",
+            joinColumns = @JoinColumn(name = "message_id"),
+            inverseJoinColumns = @JoinColumn(name = "attachment_id"))
+    private List<BinaryContent> attachments = new ArrayList<>();
+
+    protected Message() {}
+
+    public Message(String content, Channel channel, User author) {
         this.content = content;
-        this.userId = userId;
-        this.channelId = channelId;
+        this.channel = channel;
+        this.author = author;
     }
 
-    public Set<UUID> getAttachmentIds() {
-        return Collections.unmodifiableSet(attachmentIds);
-    }
-
-    public void addAttachment(UUID attachmentId) {
-        attachmentIds.add(attachmentId);
-        updateTimestamp();
-    }
-
-    public void update(String content) {
-        this.content = content;
-        updateTimestamp();
-    }
+    public void update(String content) { this.content = content; }
+    public void addAttachment(BinaryContent file) { attachments.add(file); }
+    public String getContent() { return content; }
+    public Channel getChannel() { return channel; }
+    public User getAuthor() { return author; }
+    public List<BinaryContent> getAttachments() { return attachments; }
 }

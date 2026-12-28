@@ -1,68 +1,39 @@
 package com.sprint.mission.discodeit.entity;
 
-import lombok.Getter;
+import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+@Entity
+@Table(name = "channels")
+public class Channel extends BaseUpdatableEntity {
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private ChannelType type;
 
-@Getter
-public class Channel extends BaseEntity {
-
-    private final ChannelType type;
+    @Column(length = 100)
     private String name;
+
+    @Column(length = 500)
     private String description;
 
-    private final Set<UUID> memberIds = new LinkedHashSet<>();
-    private final Set<UUID> messageIds = new LinkedHashSet<>();
-
-    public Channel(String name, String description) {
-        this(ChannelType.PUBLIC, name, description);
-    }
+    protected Channel() {}
 
     public Channel(ChannelType type, String name, String description) {
-        this.type = Objects.requireNonNull(type);
+        this.type = type;
         this.name = name;
         this.description = description;
-    }
-
-    public Set<UUID> getMemberIds() {
-        return Collections.unmodifiableSet(memberIds);
-    }
-
-    public Set<UUID> getMessageIds() {
-        return Collections.unmodifiableSet(messageIds);
     }
 
     public void update(String name, String description) {
         this.name = name;
         this.description = description;
-        updateTimestamp();
     }
 
-    public void addMember(UUID userId) {
-        if (memberIds.add(userId)) {
-            updateTimestamp();
-        }
-    }
-
-    public void removeMember(UUID userId) {
-        if (memberIds.remove(userId)) {
-            updateTimestamp();
-        }
-    }
-
-    public void addMessage(UUID messageId) {
-        if (messageIds.add(messageId)) {
-            updateTimestamp();
-        }
-    }
-
-    public void removeMessage(UUID messageId) {
-        if (messageIds.remove(messageId)) {
-            updateTimestamp();
-        }
-    }
+    public ChannelType getType() { return type; }
+    public String getName() { return name; }
+    public String getDescription() { return description; }
 }

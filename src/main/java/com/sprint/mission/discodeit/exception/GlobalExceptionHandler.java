@@ -1,278 +1,185 @@
 package com.sprint.mission.discodeit.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
-
+import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.http.converter.HttpMessageNotReadableException;
-
-import org.springframework.web.HttpMediaTypeNotAcceptableException;
-import org.springframework.web.HttpMediaTypeNotSupportedException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
-
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
-
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.MultipartException;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
-
-import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-
 import java.time.Instant;
-import java.util.NoSuchElementException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleNotFound(
-            ResourceNotFoundException exception,
-            HttpServletRequest request
+    @ExceptionHandler(DiscodeitException.class)
+    public ResponseEntity<ErrorResponse> handleDiscodeit(
+        DiscodeitException exception
     ) {
+        log.warn(
+            "비즈니스 예외: code={}, details={}",
+            exception.getErrorCode(),
+            exception.getDetails()
+        );
+
         return buildResponse(
-                HttpStatus.NOT_FOUND,
-                exception.getMessage(),
-                request
+            exception.getErrorCode().getStatus(),
+            exception.getErrorCode().name(),
+            exception.getMessage(),
+            exception.getDetails(),
+            exception
         );
     }
 
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<ApiErrorResponse> handleNoSuchElement(
-            NoSuchElementException exception,
-            HttpServletRequest request
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(
+        MethodArgumentNotValidException exception
     ) {
-        return buildResponse(
-                HttpStatus.NOT_FOUND,
-                exception.getMessage(),
-                request
-        );
-    }
+        Map<String, Object> details = new LinkedHashMap<>();
 
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleNoResource(
-            NoResourceFoundException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.NOT_FOUND,
-                "요청한 리소스를 찾을 수 없습니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(FileStorageException.class)
-    public ResponseEntity<ApiErrorResponse> handleFileStorage(
-            FileStorageException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "파일 저장소를 처리하는 중 오류가 발생했습니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(UncheckedIOException.class)
-    public ResponseEntity<ApiErrorResponse> handleUncheckedIOException(
-            UncheckedIOException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "파일 입출력 처리에 실패했습니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiErrorResponse> handleMaxUploadSize(
-            MaxUploadSizeExceededException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.PAYLOAD_TOO_LARGE,
-                "업로드할 수 있는 파일 또는 요청의 최대 크기를 초과했습니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<ApiErrorResponse> handleMissingPart(
-            MissingServletRequestPartException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "필수 멀티파트 항목이 없습니다: "
-                        + exception.getRequestPartName(),
-                request
-        );
-    }
-
-    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    public ResponseEntity<ApiErrorResponse> handleUnsupportedMediaType(
-            HttpMediaTypeNotSupportedException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "지원하지 않는 Content-Type입니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
-    public ResponseEntity<ApiErrorResponse> handleNotAcceptable(
-            HttpMediaTypeNotAcceptableException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.NOT_ACCEPTABLE,
-                "요청한 응답 형식을 제공할 수 없습니다.",
-                request
-        );
-    }
-
-    @ExceptionHandler(MultipartException.class)
-    public ResponseEntity<ApiErrorResponse> handleMultipart(
-            MultipartException exception,
-            HttpServletRequest request
-    ) {
-        if (hasCause(
-                exception,
-                MaxUploadSizeExceededException.class
-        )) {
-            return buildResponse(
-                    HttpStatus.PAYLOAD_TOO_LARGE,
-                    "업로드 용량을 초과했습니다.",
-                    request
-            );
-        }
+        exception.getBindingResult()
+            .getFieldErrors()
+            .forEach(error -> details.put(
+                error.getField(),
+                error.getDefaultMessage()
+            ));
 
         return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "멀티파트 요청 형식이 올바르지 않습니다.",
-                request
+            HttpStatus.BAD_REQUEST,
+            ErrorCode.VALIDATION_FAILED.name(),
+            ErrorCode.VALIDATION_FAILED.getMessage(),
+            details,
+            exception
         );
     }
 
     @ExceptionHandler({
-            HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class,
-            MethodArgumentNotValidException.class
+        HandlerMethodValidationException.class,
+        ConstraintViolationException.class
     })
-    public ResponseEntity<ApiErrorResponse> handleBadRequest(
-            Exception exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleConstraint(
+        Exception exception
     ) {
         return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "요청 본문 또는 파라미터가 올바르지 않습니다.",
-                request
+            HttpStatus.BAD_REQUEST,
+            ErrorCode.VALIDATION_FAILED.name(),
+            ErrorCode.VALIDATION_FAILED.getMessage(),
+            Map.of("reason", exception.getMessage()),
+            exception
+        );
+    }
+
+    @ExceptionHandler({
+        MissingServletRequestParameterException.class,
+        MethodArgumentTypeMismatchException.class,
+        HttpMessageNotReadableException.class
+    })
+    public ResponseEntity<ErrorResponse> handleInvalidParameter(
+        Exception exception
+    ) {
+        return buildResponse(
+            HttpStatus.BAD_REQUEST,
+            ErrorCode.INVALID_REQUEST.name(),
+            ErrorCode.INVALID_REQUEST.getMessage(),
+            Map.of("reason", exception.getMessage()),
+            exception
+        );
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleLegacyNotFound(
+        ResourceNotFoundException exception
+    ) {
+        return buildResponse(
+            HttpStatus.NOT_FOUND,
+            "RESOURCE_NOT_FOUND",
+            exception.getMessage(),
+            Map.of(),
+            exception
         );
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
-            IllegalArgumentException exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+        IllegalArgumentException exception
     ) {
         return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                exception.getMessage(),
-                request
+            HttpStatus.BAD_REQUEST,
+            ErrorCode.INVALID_REQUEST.name(),
+            exception.getMessage(),
+            Map.of(),
+            exception
         );
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ApiErrorResponse> handleIllegalState(
-            IllegalStateException exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleIllegalState(
+        IllegalStateException exception
     ) {
-        if (hasCause(exception, IOException.class)
-                || hasCause(exception, UncheckedIOException.class)
-                || hasCause(exception, FileStorageException.class)) {
-            return buildResponse(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "파일 저장소를 처리하는 중 오류가 발생했습니다.",
-                    request
-            );
-        }
-
         return buildResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                request
+            HttpStatus.CONFLICT,
+            "CONFLICT",
+            exception.getMessage(),
+            Map.of(),
+            exception
         );
     }
 
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiErrorResponse> handleMethodNotAllowed(
-            HttpRequestMethodNotSupportedException exception,
-            HttpServletRequest request
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataConflict(
+        DataIntegrityViolationException exception
     ) {
+        log.warn("데이터 무결성 위반", exception);
+
         return buildResponse(
-                HttpStatus.METHOD_NOT_ALLOWED,
-                "지원하지 않는 HTTP 메서드입니다.",
-                request
+            HttpStatus.CONFLICT,
+            "DATA_INTEGRITY_VIOLATION",
+            "중복 데이터 또는 참조 무결성 위반입니다.",
+            Map.of(),
+            exception
         );
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleUnexpected(
-            Exception exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleUnexpected(
+        Exception exception
     ) {
+        log.error("예상하지 못한 서버 오류", exception);
+
         return buildResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "서버 내부 오류가 발생했습니다.",
-                request
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            ErrorCode.INTERNAL_SERVER_ERROR.name(),
+            ErrorCode.INTERNAL_SERVER_ERROR.getMessage(),
+            Map.of(),
+            exception
         );
     }
 
-    private boolean hasCause(
-            Throwable exception,
-            Class<? extends Throwable> targetType
+    private ResponseEntity<ErrorResponse> buildResponse(
+        HttpStatus status,
+        String code,
+        String message,
+        Map<String, Object> details,
+        Exception exception
     ) {
-        Throwable current = exception;
-
-        while (current != null) {
-            if (targetType.isInstance(current)) {
-                return true;
-            }
-
-            current = current.getCause();
-        }
-
-        return false;
-    }
-
-    private ResponseEntity<ApiErrorResponse> buildResponse(
-            HttpStatus status,
-            String message,
-            HttpServletRequest request
-    ) {
-        ApiErrorResponse response = new ApiErrorResponse(
+        return ResponseEntity.status(status).body(
+            new ErrorResponse(
                 Instant.now(),
-                status.value(),
-                status.getReasonPhrase(),
+                code,
                 message,
-                request.getRequestURI()
+                details,
+                exception.getClass().getSimpleName(),
+                status.value()
+            )
         );
-
-        return ResponseEntity
-                .status(status)
-                .body(response);
     }
 }
