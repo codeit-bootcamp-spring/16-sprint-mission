@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.storage.local;
 
 import com.sprint.mission.discodeit.dto.data.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.binarycontent.FileProcessingException;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
@@ -57,7 +58,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
       log.info("파일 저장 완료: binaryContentId={}, size={}", binaryContentId, bytes.length);
     } catch (IOException e) {
       log.error("파일 저장 실패: binaryContentId={}", binaryContentId);
-      throw new RuntimeException(e);
+      throw new FileProcessingException(binaryContentId.toString(), e);
     }
     return binaryContentId;
   }

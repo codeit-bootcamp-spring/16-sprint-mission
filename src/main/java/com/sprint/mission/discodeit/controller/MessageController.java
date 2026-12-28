@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.request.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageCreateRequest;
 import com.sprint.mission.discodeit.dto.request.MessageUpdateRequest;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
+import com.sprint.mission.discodeit.exception.binarycontent.FileProcessingException;
 import com.sprint.mission.discodeit.service.MessageService;
 import java.io.IOException;
 import java.time.Instant;
@@ -63,7 +64,7 @@ public class MessageController implements MessageApi {
                 );
               } catch (IOException e) {
                 log.error("첨부파일 읽기 실패: fileName={}", file.getOriginalFilename(), e);
-                throw new RuntimeException(e);
+                throw new FileProcessingException(file.getOriginalFilename(), e);
               }
             })
             .toList())
