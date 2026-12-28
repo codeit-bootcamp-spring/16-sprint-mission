@@ -16,6 +16,11 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * 업로드 파일을 BinaryContentDto.Request로 변환하고 검증한다.
+ * 이 DTO는 컨트롤러의 파라미터로 바인딩되지 않고 MultipartFile로 직접 생성되므로
+ * {@code @Valid}로 검증할 수 없어 Validator를 직접 호출한다.
+ */
 @Component
 @RequiredArgsConstructor
 public class ContentValidator {
