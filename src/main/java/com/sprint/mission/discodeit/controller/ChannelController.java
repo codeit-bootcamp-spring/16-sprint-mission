@@ -35,8 +35,6 @@ public class ChannelController implements ChannelApi {
 
         ChannelDto channelDto = channelService.createPublicChannel(request);
 
-        log.debug("공개 채널 생성 응답 - channelId={}", channelDto.id());
-
         return ResponseEntity.status(HttpStatus.CREATED).body(channelDto);
     }
 
@@ -48,8 +46,6 @@ public class ChannelController implements ChannelApi {
         log.debug("비공개 채널 생성 요청");
 
         ChannelDto channelDto = channelService.createPrivateChannel(request);
-
-        log.debug("비공개 채널 생성 응답 - channelId={}", channelDto.id());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(channelDto);
     }
@@ -64,10 +60,6 @@ public class ChannelController implements ChannelApi {
         List<ChannelDto> channelDtos =
                 channelService.findAccessibleChannelsByUserId(userId);
 
-        log.debug("접근 가능 채널 목록 조회 응답 - channelId={}, count={}",
-                channelDtos.stream().map(ChannelDto::id).toList(),
-                channelDtos.size());
-
         return ResponseEntity.ok(channelDtos);
     }
 
@@ -75,14 +67,12 @@ public class ChannelController implements ChannelApi {
     @PatchMapping("/{channelId}")
     public ResponseEntity<ChannelDto> update(
             @PathVariable UUID channelId,
-            @RequestBody PublicChannelUpdateRequest request
+            @Valid @RequestBody PublicChannelUpdateRequest request
     ) {
         log.debug("채널 수정 요청 - channelId={}", channelId);
 
         ChannelDto channelDto =
                 channelService.updateChannel(channelId, request);
-
-        log.debug("채널 수정 응답 - channelId={}", channelDto.id());
 
         return ResponseEntity.ok(channelDto);
     }
@@ -97,6 +87,5 @@ public class ChannelController implements ChannelApi {
 
         channelService.deleteChannel(channelId);
 
-        log.debug("채널 삭제 응답 - channelId={}", channelId);
     }
 }

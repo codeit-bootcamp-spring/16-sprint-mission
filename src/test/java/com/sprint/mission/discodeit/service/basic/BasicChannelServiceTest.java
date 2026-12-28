@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.EntityValidationException;
 import com.sprint.mission.discodeit.dto.channel.ChannelDto;
 import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
@@ -130,7 +131,7 @@ class BasicChannelServiceTest {
 
         // when & then
         assertThrows(
-                IllegalArgumentException.class,
+                EntityValidationException.class,
                 () -> channelService.createPublicChannel(request)
         );
 

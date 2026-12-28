@@ -45,8 +45,6 @@ public class MessageController implements MessageApi {
         MessageDto messageDto =
                 messageService.createMessage(request, attachments);
 
-        log.debug("메시지 생성 응답 - messageId={}", messageDto.id());
-
         return ResponseEntity.status(HttpStatus.CREATED).body(messageDto);
     }
 
@@ -67,11 +65,6 @@ public class MessageController implements MessageApi {
         PageResponse<MessageDto> messageDtoPageResponse =
                 messageService.findAllMessagesByChannelId(channelId, cursor, pageable);
 
-        log.debug("채널 메시지 목록 조회 응답 - channelId={}, count={}, hasNext={}",
-                channelId,
-                messageDtoPageResponse.content().size(),
-                messageDtoPageResponse.hasNext());
-
         return ResponseEntity.ok(messageDtoPageResponse);
     }
 
@@ -79,14 +72,12 @@ public class MessageController implements MessageApi {
     @PatchMapping("/{messageId}")
     public ResponseEntity<MessageDto> update(
             @PathVariable UUID messageId,
-            @RequestBody MessageUpdateRequest request
+            @Valid @RequestBody MessageUpdateRequest request
     ) {
         log.debug("메시지 수정 요청 - messageId={}", messageId);
 
         MessageDto messageDto =
                 messageService.updateMessage(messageId, request);
-
-        log.debug("메시지 수정 응답 - messageId={}", messageDto.id());
 
         return ResponseEntity.ok(messageDto);
     }
@@ -101,6 +92,5 @@ public class MessageController implements MessageApi {
 
         messageService.deleteMessage(messageId);
 
-        log.debug("메시지 삭제 응답 - messageId={}", messageId);
     }
 }
