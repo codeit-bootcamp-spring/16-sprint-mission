@@ -1,4 +1,9 @@
 spring:
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+
   datasource:
     url: jdbc:h2:mem:discodeit;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
