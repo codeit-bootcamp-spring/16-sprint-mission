@@ -18,7 +18,7 @@ spring:
 
 logging:
   level:
-    root: debug
+    root: info
     org.hibernate.SQL: debug
     org.hibernate.orm.jdbc.bind: trace
 
