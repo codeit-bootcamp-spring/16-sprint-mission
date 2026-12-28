@@ -48,12 +48,15 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
   public UUID put(UUID binaryContentId, byte[] bytes) {
     Path filePath = resolvePath(binaryContentId);
+    log.debug("파일 저장 시작: binaryContentId={}", binaryContentId);
     if (Files.exists(filePath)) {
       throw new IllegalArgumentException("File with key " + binaryContentId + " already exists");
     }
     try (OutputStream outputStream = Files.newOutputStream(filePath)) {
       outputStream.write(bytes);
+      log.info("파일 저장 완료: binaryContentId={}, size={}", binaryContentId, bytes.length);
     } catch (IOException e) {
+      log.error("파일 저장 실패: binaryContentId={}", binaryContentId);
       throw new RuntimeException(e);
     }
     return binaryContentId;
@@ -78,9 +81,11 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
   @Override
   public ResponseEntity<Resource> download(BinaryContentDto metaData) {
+    log.debug("파일 다운로드 시작: binaryContentId={}, fileName={}", metaData.id(), metaData.fileName());
     InputStream inputStream = get(metaData.id());
     Resource resource = new InputStreamResource(inputStream);
 
+    log.info("파일 다운로드 완료: binaryContentId={}", metaData.id());
     return ResponseEntity
         .status(HttpStatus.OK)
         .header(HttpHeaders.CONTENT_DISPOSITION,
