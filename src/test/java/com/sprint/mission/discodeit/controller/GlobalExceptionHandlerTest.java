@@ -22,14 +22,14 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void 한_필드가_여러_검증에_걸려도_필드별_메시지를_모두_담아_400을_응답한다() throws Exception {
-        String name = "a ".repeat(51); // 공백 포함 + 100자 초과
+        String name = " ".repeat(101);
 
         mockMvc.perform(post("/api/channels/public")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + name + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-                .andExpect(jsonPath("$.details.name").value(containsString("공백을 포함해서는 안됩니다.")))
+                .andExpect(jsonPath("$.details.name").value(containsString("비워 둘 수 없습니다.")))
                 .andExpect(jsonPath("$.details.name").value(containsString("100")))
                 .andExpect(jsonPath("$.details.description").exists());
     }

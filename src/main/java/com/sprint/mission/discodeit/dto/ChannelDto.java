@@ -1,11 +1,11 @@
 package com.sprint.mission.discodeit.dto;
 
 import com.sprint.mission.discodeit.entity.ChannelType;
-import com.sprint.mission.discodeit.validation.NotSpace;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,8 +22,7 @@ public class ChannelDto {
     @AllArgsConstructor
     @Getter
     public static class PublicCreateRequest {
-        @NotNull
-        @NotSpace
+        @NotBlank(message = "비워 둘 수 없습니다.")
         @Size(max = 100)
         private String name;
         @NotBlank
@@ -42,7 +41,8 @@ public class ChannelDto {
     @AllArgsConstructor
     @Getter
     public static class UpdateRequest {
-        @NotSpace
+        // @NotBlank는 null도 거절하므로, 보냈을 때만 공백이 아닌 문자가 있는지 검사
+        @Pattern(regexp = "(?s).*\\S.*", message = "비워 둘 수 없습니다.")
         @Size(max = 100)
         private String newName;
         @Size(min = 1, max = 500)
