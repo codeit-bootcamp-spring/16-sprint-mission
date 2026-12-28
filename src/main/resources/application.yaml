@@ -1,6 +1,11 @@
 spring:
   application:
-    name: discodeit
+    name: admin
+  boot:
+    admin:
+      client:
+        instance:
+          name: discodeit
   servlet:
     multipart:
       maxFileSize: 10MB # 파일 하나의 최대 크기
@@ -16,6 +21,8 @@ spring:
     #        default_batch_fetch_size: 100
     open-in-view: false
 
+server:
+  port: 9090
 
 logging:
   level:
