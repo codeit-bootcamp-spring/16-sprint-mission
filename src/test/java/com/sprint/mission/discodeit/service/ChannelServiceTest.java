@@ -1,6 +1,7 @@
 package com.sprint.mission.discodeit.service;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
+import com.sprint.mission.discodeit.dto.PageResponse;
 import com.sprint.mission.discodeit.dto.channel.FindAllChannelsRequest;
 import com.sprint.mission.discodeit.dto.channel.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
@@ -311,22 +312,26 @@ public class ChannelServiceTest {
     }
 
     @Test
-    @DisplayName("사용자 ID로 채널 목록 조회 실패")
-    void findAllByUserIdFail() {
+    @DisplayName("존재하지 않는 사용자 ID로 채널 목록 조회 시 빈 목록 반환")
+    void findAllByUserId_WhenUserNotExists_ReturnsEmptyList() {
         // given
-        UUID userId = UUID.randomUUID();
-        FindAllChannelsRequest request = new FindAllChannelsRequest(userId, null);
+        UUID invalidUserId = UUID.randomUUID();
+        FindAllChannelsRequest request = new FindAllChannelsRequest(invalidUserId, null);
         Pageable pageable = PageRequest.of(0, 10);
 
+        Slice<Channel> emptySlice = new SliceImpl<>(List.of(), pageable, false);
         given(channelRepository.findAllByUserIdWithCursor(
-                eq(userId),
+                eq(invalidUserId),
                 any(Instant.class),
                 eq(pageable)
-        )).willThrow(new RuntimeException());
+        )).willReturn(emptySlice);
 
-        // when & then
-        assertThatThrownBy(() -> channelService.findAllByUserId(request, pageable))
-                .isInstanceOf(RuntimeException.class);
+        // when
+        PageResponse<ChannelDto> response = channelService.findAllByUserId(request, pageable);
+
+        // then
+        assertThat(response.content()).isEmpty();
+        assertThat(response.hasNext()).isFalse();
 
         then(readStatusRepository).shouldHaveNoInteractions();
         then(messageRepository).shouldHaveNoInteractions();

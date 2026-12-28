@@ -265,25 +265,29 @@ public class MessageServiceTest {
     }
 
     @Test
-    @DisplayName("채널 메시지 목록 조회 실패")
-    void findMessagesByChannelIdWithCursorFail() {
+    @DisplayName("존재하지 않는 채널 ID로 메시지 목록 조회 시 빈 목록 반환")
+    void findMessagesByChannelIdWithCursor_WhenChannelNotExists_ReturnsEmptyList() {
         // given
-        Channel channel = ChannelFixture.createPublicChannel();
+        UUID invalidChannelId = UUID.randomUUID();
         Instant cursor = Instant.now();
 
-        MessageFindAllRequest request = MessageFixture.messageFindAllRequest(channel.getId(), cursor);
+        MessageFindAllRequest request = MessageFixture.messageFindAllRequest(invalidChannelId, cursor);
         Pageable pageable = PageRequest.of(0, 10);
 
+        Slice<Message> emptySlice = new SliceImpl<>(List.of(), pageable, false);
         given(messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(
-                channel.getId(), cursor, pageable
-        )).willThrow(new IllegalArgumentException());
+                invalidChannelId, cursor, pageable
+        )).willReturn(emptySlice);
 
-        // when & then
-        assertThatThrownBy(() -> messageService.findMessagesByChannelIdWithCursor(request, pageable))
-                .isInstanceOf(IllegalArgumentException.class);
+        // when
+        PageResponse<MessageDto> response = messageService.findMessagesByChannelIdWithCursor(request, pageable);
+
+        // then
+        assertThat(response.content().size()).isEqualTo(0);
+        assertThat(response.hasNext()).isFalse();
 
         then(messageRepository).should()
-                .findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channel.getId(), cursor, pageable);
+                .findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(invalidChannelId, cursor, pageable);
         then(messageRepository).should(never())
                 .fetchAttachmentsByMessages(anyList());
     }
