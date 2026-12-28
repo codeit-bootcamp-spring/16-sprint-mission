@@ -23,3 +23,8 @@ logging:
   level:
     com.sprint.mission.discodeit: DEBUG
     org.hibernate.orm.jdbc.bind: TRACE # SQL의 ?에 들어간 값을 확인한다.
+
+discodeit:
+  storage:
+    local:
+      root-path: build/test-storage # 파일은 롤백되지 않으므로 실제 저장소와 분리한다. gradlew clean으로 지워진다.
