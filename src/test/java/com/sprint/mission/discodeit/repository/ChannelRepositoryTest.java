@@ -2,6 +2,7 @@ package com.sprint.mission.discodeit.repository;
 
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
+import com.sprint.mission.discodeit.fixture.ChannelFixture;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,56 +26,39 @@ public class ChannelRepositoryTest {
 
     @Test
     @DisplayName("사용자가 조회할 수 있는 채널을 커서 기준으로 조회한다")
-    void findAllByUserIdWithCursor_Success() throws InterruptedException {
+    void findAllByUserIdWithCursor_success() throws InterruptedException {
         // given
-        channelRepository.save(new Channel("channel1", "description1", ChannelType.PUBLIC));
+        channelRepository.save(ChannelFixture.defaultChannel());
         Thread.sleep(20);
-        channelRepository.save(new Channel("channel2", "description2", ChannelType.PUBLIC));
+        channelRepository.save(ChannelFixture.defaultChannel());
         Thread.sleep(20);
-        channelRepository.save(new Channel("channel3", "description3", ChannelType.PUBLIC));
-
+        channelRepository.save(ChannelFixture.defaultChannel());
         channelRepository.flush();
-
         Instant cursor = Instant.now().plusSeconds(10);
 
         // when
-        Slice<Channel> result = channelRepository.findAllByUserIdWithCursor(
-                null,
-                cursor,
-                PageRequest.of(0, 2)
-        );
+        Slice<Channel> result =
+                channelRepository.findAllByUserIdWithCursor(null, cursor, PageRequest.of(0, 2));
 
         // then
-        assertThat(result.getContent()).hasSize(2);
-        assertThat(result.getContent())
+        assertThat(result.getContent()).hasSize(2)
                 .extracting(Channel::getType)
                 .containsOnly(ChannelType.PUBLIC);
-
         assertThat(result.hasNext()).isTrue();
-        assertThat(result.getNumberOfElements()).isEqualTo(2);
-        assertThat(result.getSize()).isEqualTo(2);
     }
 
     @Test
     @DisplayName("커서 이전에 생성된 채널이 없으면 빈 슬라이스를 반환한다")
-    void findAllByUserIdWithCursor_Empty() {
+    void findAllByUserIdWithCursor_fail_empty() {
         // given
-        Channel channel = new Channel("channel1", "description1", ChannelType.PUBLIC);
-        channelRepository.save(channel);
-        channelRepository.flush();
-
-        Instant cursor = Instant.MIN;
+        channelRepository.saveAndFlush(ChannelFixture.defaultChannel());
 
         // when
-        Slice<Channel> result = channelRepository.findAllByUserIdWithCursor(
-                null,
-                cursor,
-                PageRequest.of(0, 10)
-        );
+        Slice<Channel> result =
+                channelRepository.findAllByUserIdWithCursor(null, Instant.MIN, PageRequest.of(0, 10));
 
         // then
         assertThat(result.getContent()).isEmpty();
-        assertThat(result.getNumberOfElements()).isZero();
         assertThat(result.hasNext()).isFalse();
     }
 }

@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoundException;
 import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentReadException;
 import com.sprint.mission.discodeit.fixture.BinaryContentFixture;
+import com.sprint.mission.discodeit.fixture.UserFixture;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
@@ -25,7 +26,6 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,23 +57,21 @@ public class BinaryContentServiceTest {
     @DisplayName("파일 메타데이터를 저장하고 저장소에 파일을 저장한다")
     void createAndSave_success() throws IOException {
         // given
-        MockMultipartFile multipartFile = BinaryContentFixture.createMultipartFile();
-        BinaryContent binaryContent = BinaryContentFixture.createBinaryContent();
-
+        MockMultipartFile file = BinaryContentFixture.defaultMultipartFile();
+        BinaryContent binaryContent = BinaryContentFixture.builder().id(UUID.randomUUID()).build();
+        ArgumentCaptor<BinaryContent> captor = ArgumentCaptor.forClass(BinaryContent.class);
         given(binaryContentRepository.save(any(BinaryContent.class))).willReturn(binaryContent);
 
         // when
-        BinaryContent result = binaryContentService.createAndSaveEntityFromMultipartFile(multipartFile);
+        BinaryContent result = binaryContentService.createAndSaveEntityFromMultipartFile(file);
 
         // then
-        ArgumentCaptor<BinaryContent> captor = ArgumentCaptor.forClass(BinaryContent.class);
         then(binaryContentRepository).should().save(captor.capture());
-
-        assertThat(captor.getValue().getFileName()).isEqualTo(multipartFile.getOriginalFilename());
-        assertThat(captor.getValue().getSize()).isEqualTo(multipartFile.getSize());
-        assertThat(captor.getValue().getContentType()).isEqualTo(multipartFile.getContentType());
+        assertThat(captor.getValue().getFileName()).isEqualTo(file.getOriginalFilename());
+        assertThat(captor.getValue().getSize()).isEqualTo(file.getSize());
+        assertThat(captor.getValue().getContentType()).isEqualTo(file.getContentType());
         assertThat(result).isSameAs(binaryContent);
-        then(storage).should().put(binaryContent.getId(), multipartFile.getBytes());
+        then(storage).should().put(binaryContent.getId(), file.getBytes());
     }
 
     @Test
@@ -86,7 +84,7 @@ public class BinaryContentServiceTest {
         given(file.getContentType()).willReturn("image/jpeg");
         given(file.getBytes()).willThrow(new IOException());
         given(binaryContentRepository.save(any(BinaryContent.class)))
-                .willAnswer(invocation -> invocation.getArgument(0));
+                .willReturn(BinaryContentFixture.defaultBinaryContent());
 
         // when & then
         assertThatThrownBy(() -> binaryContentService.createAndSaveEntityFromMultipartFile(file))
@@ -101,14 +99,14 @@ public class BinaryContentServiceTest {
         // given
         UUID id = UUID.randomUUID();
         given(binaryContentRepository.findById(id))
-                .willReturn(Optional.of(createBinaryContent(id)));
+                .willReturn(Optional.of(BinaryContentFixture.builder().id(id).build()));
 
         // when
         BinaryContentDto result = binaryContentService.findById(id);
 
         // then
         assertThat(result.id()).isEqualTo(id);
-        assertThat(result.fileName()).isEqualTo("cat.jpg");
+        assertThat(result.fileName()).isEqualTo("profile.png");
     }
 
     @Test
@@ -130,7 +128,7 @@ public class BinaryContentServiceTest {
         UUID id1 = UUID.randomUUID();
         UUID id2 = UUID.randomUUID();
         given(binaryContentRepository.findAllById(List.of(id1, id2)))
-                .willReturn(List.of(createBinaryContent(id1), createBinaryContent(id2)));
+                .willReturn(List.of(BinaryContentFixture.builder().id(id1).build(), BinaryContentFixture.builder().id(id2).build()));
 
         // when
         List<BinaryContentDto> result = binaryContentService.findAllByIdIn(List.of(id1, id2, id1));
@@ -146,7 +144,7 @@ public class BinaryContentServiceTest {
         UUID id1 = UUID.randomUUID();
         UUID id2 = UUID.randomUUID();
         given(binaryContentRepository.findAllById(List.of(id1, id2)))
-                .willReturn(List.of(createBinaryContent(id1)));
+                .willReturn(List.of(BinaryContentFixture.builder().id(id1).build()));
 
         // when & then
         assertThatThrownBy(() -> binaryContentService.findAllByIdIn(List.of(id1, id2)))
@@ -158,9 +156,8 @@ public class BinaryContentServiceTest {
     void delete_success() {
         // given
         UUID id = UUID.randomUUID();
-        BinaryContent binaryContent = createBinaryContent(id);
-        User user = new User("kim", "kim@test.com", "password123");
-        user.setProfile(binaryContent);
+        BinaryContent binaryContent = BinaryContentFixture.builder().id(id).build();
+        User user = UserFixture.builder().profile(binaryContent).build();
 
         given(binaryContentRepository.findById(id)).willReturn(Optional.of(binaryContent));
         given(userRepository.findByProfileId(id)).willReturn(Optional.of(user));
@@ -185,11 +182,5 @@ public class BinaryContentServiceTest {
                 .isInstanceOf(BinaryContentNotFoundException.class);
 
         then(binaryContentRepository).should(never()).delete(any(BinaryContent.class));
-    }
-
-    private BinaryContent createBinaryContent(UUID id) {
-        BinaryContent binaryContent = new BinaryContent("cat.jpg", 4L, "image/jpeg");
-        ReflectionTestUtils.setField(binaryContent, "id", id);
-        return binaryContent;
     }
 }

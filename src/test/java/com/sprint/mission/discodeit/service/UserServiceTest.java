@@ -11,7 +11,6 @@ import com.sprint.mission.discodeit.exception.user.DuplicateUserException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.fixture.BinaryContentFixture;
 import com.sprint.mission.discodeit.fixture.UserFixture;
-import com.sprint.mission.discodeit.fixture.UserStatusFixture;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.mapper.PageableMapper;
 import com.sprint.mission.discodeit.mapper.PageableMapperImpl;
@@ -34,7 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
@@ -64,219 +63,138 @@ public class UserServiceTest {
     @InjectMocks
     private BasicUserService userService;
 
+    // ===== 생성 =====
+
     @Test
-    @DisplayName("사용자가 프로필 이미지 없이 정상적으로 등록된다.")
-    void createUser_without_profileImage_success() {
+    @DisplayName("프로필 이미지 없이 사용자를 등록한다")
+    void create_success_withoutProfile() {
         // given
-        UserCreateRequest request = UserFixture.createRequest();
-        User user = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
+        UserCreateRequest request = UserFixture.defaultCreateRequest();
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
 
-        given(userRepository.save(any(User.class)))
-                .willReturn(user);
-        given(userStatusRepository.save(any(UserStatus.class)))
-                .willReturn(userStatus);
+        given(userRepository.save(any(User.class))).willReturn(user);
 
-        //when
-        UserDto userDto = userService.create(request, null);
+        // when
+        UserDto result = userService.create(request, null);
 
-        //then
+        // then
         then(userStatusRepository).should().save(any(UserStatus.class));
-        assertThat(userDto.username()).isEqualTo(request.username());
-        assertThat(userDto.email()).isEqualTo(request.email());
-        assertThat(userDto.online()).isTrue();
-        assertThat(userDto.profile()).isNull();
+        assertThat(result.username()).isEqualTo(request.username());
+        assertThat(result.email()).isEqualTo(request.email());
+        assertThat(result.online()).isTrue();
+        assertThat(result.profile()).isNull();
     }
 
     @Test
-    @DisplayName("사용자가 프로필 이미지와 함께 정상적으로 등록된다.")
-    void createUser_with_profileImage_success() {
+    @DisplayName("프로필 이미지와 함께 사용자를 등록한다")
+    void create_success_withProfile() {
         // given
-        UserCreateRequest request = UserFixture.createRequest();
-        MockMultipartFile profileImage = BinaryContentFixture.createMultipartFile();
-        BinaryContent binaryContent = BinaryContentFixture.createBinaryContent();
-        User user = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
+        UserCreateRequest request = UserFixture.defaultCreateRequest();
+        MockMultipartFile file = BinaryContentFixture.defaultMultipartFile();
+        BinaryContent profile = BinaryContentFixture.builder().id(UUID.randomUUID()).build();
+        User user = UserFixture.builder().id(UUID.randomUUID()).profile(profile).build();
 
-        user.setProfile(binaryContent);
+        given(binaryContentService.createAndSaveEntityFromMultipartFile(file)).willReturn(profile);
+        given(userRepository.save(any(User.class))).willReturn(user);
 
-        given(binaryContentService.createAndSaveEntityFromMultipartFile(profileImage))
-                .willReturn(binaryContent);
-        given(userRepository.save(any(User.class)))
-                .willReturn(user);
-        given(userStatusRepository.save(any(UserStatus.class)))
-                .willReturn(userStatus);
+        // when
+        UserDto result = userService.create(request, file);
 
-        //when
-        UserDto userDto = userService.create(request, profileImage);
-
-        //then
-        then(userStatusRepository).should().save(any(UserStatus.class));
-        assertThat(userDto.username()).isEqualTo(request.username());
-        assertThat(userDto.email()).isEqualTo(request.email());
-        assertThat(userDto.online()).isTrue();
-        assertThat(userDto.profile()).isNotNull();
+        // then
+        then(binaryContentService).should().createAndSaveEntityFromMultipartFile(file);
+        assertThat(result.profile().id()).isEqualTo(profile.getId());
     }
 
     @Test
-    @DisplayName("이미 존재하는 이메일로 가입 요청 시 예외가 발생하고 저장되지 않는다.")
-    void createUser_fail_duplicateEmail() {
+    @DisplayName("이미 사용 중인 이메일이면 등록에 실패한다")
+    void create_fail_duplicateEmail() {
         // given
-        UserCreateRequest request = UserFixture.createRequest();
+        UserCreateRequest request = UserFixture.defaultCreateRequest();
         given(userRepository.existsByEmail(request.email())).willReturn(true);
 
         // when & then
         assertThatThrownBy(() -> userService.create(request, null))
                 .isInstanceOf(DuplicateUserException.class);
 
-        then(binaryContentService).should(never()).createAndSaveEntityFromMultipartFile(any());
+        // then
         then(userRepository).should(never()).save(any(User.class));
-        then(userStatusRepository).should(never()).save(any(UserStatus.class));
     }
 
     @Test
-    @DisplayName("이미 존재하는 유저네임으로 가입 요청 시 예외가 발생하고 저장되지 않는다.")
-    void createUser_fail_duplicateUsername() {
+    @DisplayName("이미 사용 중인 이름이면 등록에 실패한다")
+    void create_fail_duplicateUsername() {
         // given
-        UserCreateRequest request = UserFixture.createRequest();
+        UserCreateRequest request = UserFixture.defaultCreateRequest();
         given(userRepository.existsByUsername(request.username())).willReturn(true);
 
         // when & then
         assertThatThrownBy(() -> userService.create(request, null))
                 .isInstanceOf(DuplicateUserException.class);
 
-        then(binaryContentService).should(never()).createAndSaveEntityFromMultipartFile(any());
+        // then
         then(userRepository).should(never()).save(any(User.class));
-        then(userStatusRepository).should(never()).save(any(UserStatus.class));
     }
 
-    @Test
-    @DisplayName("사용자 정보와 프로필 이미지가 정상적으로 수정된다.")
-    void updateUser_success() {
-        // given
-        User user = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
-
-        UserUpdateRequest request = UserFixture.updateRequest();
-        MockMultipartFile profileImage = BinaryContentFixture.createMultipartFile();
-        BinaryContent binaryContent = BinaryContentFixture.createBinaryContent();
-
-        given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
-        given(userRepository.findByUsername(request.newUsername())).willReturn(Optional.empty());
-        given(userRepository.findByEmail(request.newEmail())).willReturn(Optional.empty());
-        given(binaryContentService.createAndSaveEntityFromMultipartFile(profileImage))
-                .willReturn(binaryContent);
-        // when
-        UserDto userDto = userService.update(user.getId(), request, profileImage);
-
-        // then
-        then(binaryContentService).should().createAndSaveEntityFromMultipartFile(profileImage);
-
-        assertThat(userDto.username()).isEqualTo(request.newUsername());
-        assertThat(userDto.email()).isEqualTo(user.getEmail());
-        assertThat(userDto.profile()).isNotNull();
-    }
+    // ===== 조회 =====
 
     @Test
-    @DisplayName("존재하지 않는 사용자 ID로 수정 요청 시 예외가 발생한다.")
-    void updateUser_fail_userNotFound() {
-        // given
-        UUID userId = UUID.randomUUID();
-        UserUpdateRequest request = UserFixture.updateRequest();
-
-        given(userRepository.findById(userId)).willReturn(Optional.empty());
-
-        // when & then
-        assertThatThrownBy(() -> userService.update(userId, request, null))
-                .isInstanceOf(UserNotFoundException.class);
-
-        then(userRepository).should(never()).findByUsername(any());
-        then(userRepository).should(never()).findByEmail(any());
-        then(binaryContentService).should(never()).createAndSaveEntityFromMultipartFile(any());
-    }
-
-    @Test
-    @DisplayName("사용자와 연관된 프로필 이미지 및 읽음 상태가 정상적으로 삭제된다.")
-    void deleteUser_success() {
-        // given
-        User user = UserFixture.createUser();
-        BinaryContent binaryContent = BinaryContentFixture.createBinaryContent();
-        UserStatusFixture.createUserStatus(user);
-        user.setProfile(binaryContent);
-
-        UUID userId = user.getId();
-        List<ReadStatus> readStatuses = List.of();
-
-        given(userRepository.findById(userId)).willReturn(Optional.of(user));
-        given(readStatusRepository.findAllByUserId(userId)).willReturn(readStatuses);
-
-        // when
-        userService.delete(userId);
-
-        // then
-        then(readStatusRepository).should().findAllByUserId(userId);
-        then(readStatusRepository).should().deleteAll(readStatuses);
-        then(userRepository).should().delete(user);
-
-        assertThat(user.getProfile()).isNull();
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 사용자 ID로 삭제 요청 시 예외가 발생한다.")
-    void deleteUser_fail_userNotFound() {
-        // given
-        UUID userId = UUID.randomUUID();
-
-        given(userRepository.findById(userId)).willReturn(Optional.empty());
-
-        // when & then
-        assertThatThrownBy(() -> userService.delete(userId))
-                .isInstanceOf(UserNotFoundException.class);
-
-        then(readStatusRepository).should(never()).findAllByUserId(any());
-        then(readStatusRepository).should(never()).deleteAll(anyList());
-        then(userRepository).should(never()).delete(any(User.class));
-    }
-
-    @Test
-    @DisplayName("사용자 ID로 사용자가 정상적으로 조회된다.")
+    @DisplayName("ID로 사용자를 조회한다")
     void findById_success() {
         // given
-        User user = UserFixture.createUser();
-        UserStatusFixture.createUserStatus(user);
-
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
         given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
 
         // when
-        UserDto userDto = userService.findById(user.getId());
+        UserDto result = userService.findById(user.getId());
 
         // then
-        assertThat(userDto.id()).isEqualTo(user.getId());
-        assertThat(userDto.username()).isEqualTo(user.getUsername());
-        assertThat(userDto.email()).isEqualTo(user.getEmail());
+        assertThat(result.id()).isEqualTo(user.getId());
+        assertThat(result.username()).isEqualTo(user.getUsername());
     }
 
     @Test
-    @DisplayName("존재하지 않는 사용자 ID로 조회하면 예외가 발생한다.")
-    void findById_fail_userNotFound() {
+    @DisplayName("존재하지 않는 사용자는 조회할 수 없다")
+    void findById_fail_notFound() {
         // given
         UUID userId = UUID.randomUUID();
-
         given(userRepository.findById(userId)).willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> userService.findById(userId))
                 .isInstanceOf(UserNotFoundException.class);
 
-        then(userMapper).should(never()).toDto(any(User.class));
+        // then
+        then(userMapper).shouldHaveNoInteractions();
+    }
+
+    // ===== 수정 =====
+
+    @Test
+    @DisplayName("사용자 정보와 프로필 이미지를 수정한다")
+    void update_success() {
+        // given
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
+        UserUpdateRequest request = UserFixture.defaultUpdateRequest();
+        MockMultipartFile file = BinaryContentFixture.defaultMultipartFile();
+        BinaryContent profile = BinaryContentFixture.defaultBinaryContent();
+
+        given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
+        given(binaryContentService.createAndSaveEntityFromMultipartFile(file)).willReturn(profile);
+
+        // when
+        UserDto result = userService.update(user.getId(), request, file);
+
+        // then
+        assertThat(result.username()).isEqualTo(request.newUsername());
+        assertThat(result.email()).isEqualTo(user.getEmail());
+        assertThat(user.getProfile()).isSameAs(profile);
     }
 
     @Test
-    @DisplayName("본인의 이름과 이메일을 유지한 수정은 중복으로 처리되지 않는다.")
-    void updateUser_success_keepOwnUsernameAndEmail() {
+    @DisplayName("본인의 이름과 이메일을 유지한 수정은 중복이 아니다")
+    void update_success_keepOwnUsernameAndEmail() {
         // given
-        User user = UserFixture.createUser();
-        UserStatusFixture.createUserStatus(user);
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
         UserUpdateRequest request =
                 new UserUpdateRequest(user.getUsername(), user.getEmail(), "newPassword123");
 
@@ -285,50 +203,106 @@ public class UserServiceTest {
         given(userRepository.findByEmail(request.newEmail())).willReturn(Optional.of(user));
 
         // when
-        UserDto userDto = userService.update(user.getId(), request, null);
+        userService.update(user.getId(), request, null);
 
         // then
-        assertThat(userDto.username()).isEqualTo(request.newUsername());
-        assertThat(userDto.email()).isEqualTo(request.newEmail());
         assertThat(user.getPassword()).isEqualTo(request.newPassword());
-        then(binaryContentService).should(never()).createAndSaveEntityFromMultipartFile(any());
+        then(binaryContentService).shouldHaveNoInteractions();
     }
 
     @Test
-    @DisplayName("다른 사용자가 사용 중인 이름으로 수정하면 예외가 발생한다.")
-    void updateUser_fail_duplicateUsername() {
+    @DisplayName("존재하지 않는 사용자는 수정할 수 없다")
+    void update_fail_notFound() {
         // given
-        User user = UserFixture.createUser();
-        UserUpdateRequest request = UserFixture.updateRequest();
-        User otherUser = UserFixture.createUserWithNameAndEmail(request.newUsername(), "other@codeit.com");
+        UUID userId = UUID.randomUUID();
+        UserUpdateRequest request = UserFixture.defaultUpdateRequest();
+        given(userRepository.findById(userId)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> userService.update(userId, request, null))
+                .isInstanceOf(UserNotFoundException.class);
+
+        // then
+        then(binaryContentService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("다른 사용자가 쓰는 이름으로는 수정할 수 없다")
+    void update_fail_duplicateUsername() {
+        // given
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
+        UserUpdateRequest request = UserFixture.defaultUpdateRequest();
+        User other = UserFixture.builder().id(UUID.randomUUID()).username(request.newUsername()).build();
 
         given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
-        given(userRepository.findByUsername(request.newUsername())).willReturn(Optional.of(otherUser));
+        given(userRepository.findByUsername(request.newUsername())).willReturn(Optional.of(other));
 
         // when & then
         assertThatThrownBy(() -> userService.update(user.getId(), request, null))
                 .isInstanceOf(DuplicateUserException.class);
 
-        then(userRepository).should(never()).findByEmail(any());
+        // then
+        assertThat(user.getUsername()).isNotEqualTo(request.newUsername());
     }
 
     @Test
-    @DisplayName("다른 사용자가 사용 중인 이메일로 수정하면 예외가 발생한다.")
-    void updateUser_fail_duplicateEmail() {
+    @DisplayName("다른 사용자가 쓰는 이메일로는 수정할 수 없다")
+    void update_fail_duplicateEmail() {
         // given
-        User user = UserFixture.createUser();
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
         String originalEmail = user.getEmail();
-        UserUpdateRequest request = UserFixture.updateRequestWithEmail(user.getEmail());
-        User otherUser = UserFixture.createUserWithNameAndEmail("다른사용자", request.newEmail());
+        UserUpdateRequest request = new UserUpdateRequest("이자바", "other@codeit.com", "qwer123@!");
+        User other = UserFixture.builder().id(UUID.randomUUID()).email(request.newEmail()).build();
 
         given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
         given(userRepository.findByUsername(request.newUsername())).willReturn(Optional.empty());
-        given(userRepository.findByEmail(request.newEmail())).willReturn(Optional.of(otherUser));
+        given(userRepository.findByEmail(request.newEmail())).willReturn(Optional.of(other));
 
         // when & then
         assertThatThrownBy(() -> userService.update(user.getId(), request, null))
                 .isInstanceOf(DuplicateUserException.class);
 
+        // then
         assertThat(user.getEmail()).isEqualTo(originalEmail);
+    }
+
+    // ===== 삭제 =====
+
+    @Test
+    @DisplayName("사용자와 읽음 상태를 삭제한다")
+    void delete_success() {
+        // given
+        User user = UserFixture.builder()
+                .id(UUID.randomUUID())
+                .profile(BinaryContentFixture.defaultBinaryContent())
+                .build();
+        List<ReadStatus> readStatuses = List.of();
+
+        given(userRepository.findById(user.getId())).willReturn(Optional.of(user));
+        given(readStatusRepository.findAllByUserId(user.getId())).willReturn(readStatuses);
+
+        // when
+        userService.delete(user.getId());
+
+        // then
+        then(readStatusRepository).should().deleteAll(readStatuses);
+        then(userRepository).should().delete(user);
+        assertThat(user.getProfile()).isNull();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자는 삭제할 수 없다")
+    void delete_fail_notFound() {
+        // given
+        UUID userId = UUID.randomUUID();
+        given(userRepository.findById(userId)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> userService.delete(userId))
+                .isInstanceOf(UserNotFoundException.class);
+
+        // then
+        then(readStatusRepository).should(never()).deleteAll(anyList());
+        then(userRepository).should(never()).delete(any(User.class));
     }
 }

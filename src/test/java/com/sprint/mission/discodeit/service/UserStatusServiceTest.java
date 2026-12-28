@@ -51,14 +51,14 @@ public class UserStatusServiceTest {
     // ===== 생성 =====
 
     @Test
-    @DisplayName("사용자 상태가 정상적으로 생성된다.")
+    @DisplayName("사용자 상태가 정상적으로 생성된다")
     void create_success() {
         // given
         UUID userId = UUID.randomUUID();
         Instant lastActiveTime = Instant.now();
         UserStatusCreateRequest request = new UserStatusCreateRequest(userId, lastActiveTime);
-        User user = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
+        UserStatus userStatus = UserStatusFixture.builder().id(UUID.randomUUID()).user(user).build();
         ArgumentCaptor<UserStatus> captor = ArgumentCaptor.forClass(UserStatus.class);
 
         given(userRepository.findById(userId)).willReturn(Optional.of(user));
@@ -77,14 +77,14 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("이미 상태 정보가 존재하면 생성에 실패한다.")
+    @DisplayName("이미 상태 정보가 존재하면 생성에 실패한다")
     void create_fail_duplicate() {
         // given
         UUID userId = UUID.randomUUID();
         UserStatusCreateRequest request = new UserStatusCreateRequest(userId, Instant.now());
 
         given(userRepository.findById(userId))
-                .willReturn(Optional.of(UserFixture.createUser()));
+                .willReturn(Optional.of(UserFixture.defaultUser()));
         given(userStatusRepository.existsByUserId(userId)).willReturn(true);
 
         // when & then
@@ -95,7 +95,7 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 사용자이면 생성에 실패한다.")
+    @DisplayName("존재하지 않는 사용자이면 생성에 실패한다")
     void create_fail_userNotFound() {
         // given
         UUID userId = UUID.randomUUID();
@@ -113,11 +113,11 @@ public class UserStatusServiceTest {
     // ===== 수정 =====
 
     @Test
-    @DisplayName("마지막 활동 시간이 정상적으로 수정된다.")
+    @DisplayName("마지막 활동 시간이 정상적으로 수정된다")
     void update_success() {
         // given
         UUID id = UUID.randomUUID();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(UserFixture.createUser());
+        UserStatus userStatus = UserStatusFixture.builder().id(UUID.randomUUID()).build();
         Instant newLastActiveAt = Instant.now().plusSeconds(60);
         UserStatusUpdateRequest request = new UserStatusUpdateRequest(newLastActiveAt);
 
@@ -132,7 +132,7 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 상태 정보는 수정할 수 없다.")
+    @DisplayName("존재하지 않는 상태 정보는 수정할 수 없다")
     void update_fail_notFound() {
         // given
         UUID id = UUID.randomUUID();
@@ -146,12 +146,12 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("사용자 ID로 마지막 활동 시간이 정상적으로 수정된다.")
+    @DisplayName("사용자 ID로 마지막 활동 시간이 정상적으로 수정된다")
     void updateByUserId_success() {
         // given
-        User user = UserFixture.createUser();
+        User user = UserFixture.builder().id(UUID.randomUUID()).build();
         UUID userId = user.getId();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
+        UserStatus userStatus = UserStatusFixture.builder().id(UUID.randomUUID()).user(user).build();
         Instant newLastActiveAt = Instant.now().plusSeconds(60);
         UserStatusUpdateRequest request = new UserStatusUpdateRequest(newLastActiveAt);
 
@@ -166,7 +166,7 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("상태 정보가 없는 사용자 ID로는 수정할 수 없다.")
+    @DisplayName("상태 정보가 없는 사용자 ID로는 수정할 수 없다")
     void updateByUserId_fail_notFound() {
         // given
         UUID userId = UUID.randomUUID();
@@ -182,11 +182,11 @@ public class UserStatusServiceTest {
     // ===== 삭제 =====
 
     @Test
-    @DisplayName("사용자 상태가 정상적으로 삭제된다.")
+    @DisplayName("사용자 상태가 정상적으로 삭제된다")
     void delete_success() {
         // given
         UUID id = UUID.randomUUID();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(UserFixture.createUser());
+        UserStatus userStatus = UserStatusFixture.builder().id(UUID.randomUUID()).build();
 
         given(userStatusRepository.findById(id)).willReturn(Optional.of(userStatus));
 
@@ -198,7 +198,7 @@ public class UserStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 상태 정보는 삭제할 수 없다.")
+    @DisplayName("존재하지 않는 상태 정보는 삭제할 수 없다")
     void delete_fail_notFound() {
         // given
         UUID id = UUID.randomUUID();

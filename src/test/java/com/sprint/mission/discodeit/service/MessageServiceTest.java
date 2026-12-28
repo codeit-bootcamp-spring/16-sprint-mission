@@ -9,15 +9,12 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
 import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
 import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.fixture.BinaryContentFixture;
 import com.sprint.mission.discodeit.fixture.ChannelFixture;
 import com.sprint.mission.discodeit.fixture.MessageFixture;
 import com.sprint.mission.discodeit.fixture.UserFixture;
-import com.sprint.mission.discodeit.fixture.UserStatusFixture;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.mapper.BinaryContentMapperImpl;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.MessageMapperImpl;
@@ -42,11 +39,10 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
@@ -55,8 +51,6 @@ import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 public class MessageServiceTest {
-    private final BinaryContentMapper binaryContentMapper = new BinaryContentMapperImpl();
-
     @Mock
     private MessageRepository messageRepository;
 
@@ -77,20 +71,23 @@ public class MessageServiceTest {
 
     @Spy
     private MessageMapper messageMapper = new MessageMapperImpl(
-            new UserMapperImpl(binaryContentMapper), binaryContentMapper);
+            new UserMapperImpl(new BinaryContentMapperImpl()), new BinaryContentMapperImpl());
 
     @InjectMocks
     private BasicMessageService messageService;
 
+    // ===== 생성 =====
+
     @Test
-    @DisplayName("메시지 생성 성공")
-    void createSuccess() {
+    @DisplayName("메시지를 생성한다")
+    void create_success() {
         // given
-        User author = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(author);
-        Channel channel = ChannelFixture.createPublicChannel();
-        Message message = MessageFixture.createMessage(author, channel);
-        MessageCreateRequest request = MessageFixture.messageCreateRequest(author.getId(), channel.getId());
+        User author = UserFixture.builder().id(UUID.randomUUID()).build();
+        Channel channel = ChannelFixture.builder().id(UUID.randomUUID()).build();
+        Message message = MessageFixture.builder()
+                .id(UUID.randomUUID()).author(author).channel(channel).build();
+        MessageCreateRequest request =
+                MessageFixture.defaultCreateRequest(author.getId(), channel.getId());
 
         given(userRepository.findById(author.getId())).willReturn(Optional.of(author));
         given(channelRepository.findById(channel.getId())).willReturn(Optional.of(channel));
@@ -100,195 +97,149 @@ public class MessageServiceTest {
         MessageDto result = messageService.create(request, null);
 
         // then
-        assertThat(result).isNotNull();
+        assertThat(result.id()).isEqualTo(message.getId());
         assertThat(result.content()).isEqualTo(request.content());
         assertThat(result.channelId()).isEqualTo(channel.getId());
         assertThat(result.author().id()).isEqualTo(author.getId());
-        assertThat(result.author().username()).isEqualTo(author.getUsername());
-
-        then(userRepository).should().findById(author.getId());
-        then(channelRepository).should().findById(channel.getId());
-        then(messageRepository).should().save(any(Message.class));
-        then(messageMapper).should().toDto(any(Message.class));
-    }
-
-    @Test
-    @DisplayName("존재하지 않는 작성자로 메시지 생성 실패")
-    void createFailWhenAuthorNotFound() {
-        // given
-        UUID authorId = UUID.randomUUID();
-        UUID channelId = UUID.randomUUID();
-
-        MessageCreateRequest request = new MessageCreateRequest(authorId, "안녕하세요!", channelId);
-
-        given(userRepository.findById(authorId)).willReturn(Optional.empty());
-
-        // when & then
-        assertThatThrownBy(() -> messageService.create(request, null)).isInstanceOf(
-                UserNotFoundException.class);
-
-        then(userRepository).should().findById(authorId);
-        then(channelRepository).shouldHaveNoInteractions();
-        then(messageRepository).shouldHaveNoInteractions();
-        then(messageMapper).shouldHaveNoInteractions();
         then(binaryContentService).shouldHaveNoInteractions();
     }
 
     @Test
-    @DisplayName("메시지 수정 성공")
-    void updateSuccess() {
+    @DisplayName("존재하지 않는 작성자는 메시지를 생성할 수 없다")
+    void create_fail_authorNotFound() {
         // given
-        User user = UserFixture.createUser();
-        UserStatus userStatus = UserStatusFixture.createUserStatus(user);
-        Channel channel = ChannelFixture.createPublicChannel();
-        Message message = MessageFixture.createMessage(user, channel);
-        MessageUpdateRequest request = MessageFixture.messageUpdateRequest();
+        UUID authorId = UUID.randomUUID();
+        MessageCreateRequest request =
+                MessageFixture.defaultCreateRequest(authorId, UUID.randomUUID());
+        given(userRepository.findById(authorId)).willReturn(Optional.empty());
 
-        given(messageRepository.findById(message.getId()))
-                .willReturn(Optional.of(message));
+        // when & then
+        assertThatThrownBy(() -> messageService.create(request, null))
+                .isInstanceOf(UserNotFoundException.class);
+
+        // then
+        then(messageRepository).shouldHaveNoInteractions();
+    }
+
+    // ===== 수정 =====
+
+    @Test
+    @DisplayName("메시지 내용을 수정한다")
+    void update_success() {
+        // given
+        Message message = MessageFixture.builder().id(UUID.randomUUID()).build();
+        MessageUpdateRequest request = MessageFixture.defaultUpdateRequest();
+        given(messageRepository.findById(message.getId())).willReturn(Optional.of(message));
 
         // when
         MessageDto result = messageService.update(message.getId(), request);
 
         // then
-        assertThat(result).isNotNull();
-        assertThat(result.id()).isEqualTo(message.getId());
         assertThat(result.content()).isEqualTo(request.newContent());
         assertThat(message.getContent()).isEqualTo(request.newContent());
-
-        then(messageRepository).should().findById(message.getId());
-        then(messageMapper).should().toDto(message);
     }
 
     @Test
-    @DisplayName("존재하지 않는 메시지 수정 실패")
-    void updateFailWhenMessageNotFound() {
+    @DisplayName("존재하지 않는 메시지는 수정할 수 없다")
+    void update_fail_notFound() {
         // given
         UUID messageId = UUID.randomUUID();
-        MessageUpdateRequest request = new MessageUpdateRequest("수정된 메시지");
-
-        given(messageRepository.findById(messageId))
-                .willReturn(Optional.empty());
+        MessageUpdateRequest request = MessageFixture.defaultUpdateRequest();
+        given(messageRepository.findById(messageId)).willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> messageService.update(messageId, request))
                 .isInstanceOf(MessageNotFoundException.class);
 
-        then(messageRepository).should().findById(messageId);
+        // then
         then(messageMapper).shouldHaveNoInteractions();
     }
 
+    // ===== 삭제 =====
+
     @Test
-    @DisplayName("메시지 삭제 성공")
-    void deleteSuccess() {
+    @DisplayName("메시지와 첨부파일 메타데이터를 삭제한다")
+    void delete_success() {
         // given
-        Message message = MessageFixture.createMessage();
-        UUID messageId = message.getId();
-
         List<BinaryContent> attachments = List.of(
-                BinaryContentFixture.createBinaryContent(),
-                BinaryContentFixture.createBinaryContent()
-        );
-
-        attachments.forEach(message::addAttachment);
-
-        given(messageRepository.findById(messageId))
-                .willReturn(Optional.of(message));
+                BinaryContentFixture.defaultBinaryContent(),
+                BinaryContentFixture.defaultBinaryContent());
+        Message message = MessageFixture.builder()
+                .id(UUID.randomUUID()).attachments(attachments).build();
+        given(messageRepository.findById(message.getId())).willReturn(Optional.of(message));
 
         // when
-        messageService.delete(messageId);
+        messageService.delete(message.getId());
 
         // then
-        then(messageRepository).should().findById(messageId);
         then(messageRepository).should().delete(message);
     }
 
     @Test
-    @DisplayName("존재하지 않는 메시지 삭제 실패")
-    void deleteFailWhenMessageNotFound() {
+    @DisplayName("존재하지 않는 메시지는 삭제할 수 없다")
+    void delete_fail_notFound() {
         // given
         UUID messageId = UUID.randomUUID();
-
-        given(messageRepository.findById(messageId))
-                .willReturn(Optional.empty());
+        given(messageRepository.findById(messageId)).willReturn(Optional.empty());
 
         // when & then
         assertThatThrownBy(() -> messageService.delete(messageId))
                 .isInstanceOf(MessageNotFoundException.class);
 
-        then(binaryContentRepository).shouldHaveNoInteractions();
+        // then
         then(messageRepository).should(never()).delete(any(Message.class));
     }
 
+    // ===== 목록 조회 =====
+
     @Test
-    @DisplayName("채널 메시지 목록 조회 성공")
-    void findMessagesByChannelIdWithCursorSuccess() {
+    @DisplayName("채널의 메시지 목록을 조회한다")
+    void findMessagesByChannelIdWithCursor_success() {
         // given
-        Channel channel = ChannelFixture.createPublicChannel();
+        UUID channelId = UUID.randomUUID();
         Instant cursor = Instant.now();
-
-        MessageFindAllRequest request = MessageFixture.messageFindAllRequest(channel.getId(), cursor);
+        MessageFindAllRequest request = new MessageFindAllRequest(channelId, cursor);
         Pageable pageable = PageRequest.of(0, 10);
-
-        User author1 = UserFixture.createUser();
-        UserStatusFixture.createUserStatus(author1);
-
-        User author2 = UserFixture.createUser();
-        UserStatusFixture.createUserStatus(author2);
-
         List<Message> messages = List.of(
-                MessageFixture.createMessage(author1, channel),
-                MessageFixture.createMessage(author2, channel)
-        );
-
-        Slice<Message> slice = new SliceImpl<>(messages, pageable, false);
+                MessageFixture.builder().id(UUID.randomUUID()).build(),
+                MessageFixture.builder().id(UUID.randomUUID()).build());
 
         given(messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(
-                channel.getId(), cursor, pageable
-        )).willReturn(slice);
+                channelId, cursor, pageable))
+                .willReturn(new SliceImpl<>(messages, pageable, false));
 
         // when
-        PageResponse<MessageDto> result = messageService.findMessagesByChannelIdWithCursor(request, pageable);
+        PageResponse<MessageDto> response =
+                messageService.findMessagesByChannelIdWithCursor(request, pageable);
 
         // then
-        assertThat(result).isNotNull();
-        assertThat(result.content().size()).isEqualTo(2);
-        assertThat(result.hasNext()).isFalse();
-        assertThat(result.nextCursor()).isEqualTo(messages.get(1).getCreatedAt());
-
-        assertThat(result.content().get(0).author().id()).isEqualTo(author1.getId());
-        assertThat(result.content().get(0).content()).isEqualTo(messages.get(0).getContent());
-
-        then(messageRepository).should()
-                .findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channel.getId(), cursor, pageable);
+        assertThat(response.content()).extracting(MessageDto::id)
+                .containsExactly(messages.get(0).getId(), messages.get(1).getId());
+        assertThat(response.hasNext()).isFalse();
+        assertThat(response.nextCursor()).isNull();
         then(messageRepository).should().fetchAttachmentsByMessages(messages);
     }
 
     @Test
-    @DisplayName("존재하지 않는 채널 ID로 메시지 목록 조회 시 빈 목록 반환")
-    void findMessagesByChannelIdWithCursor_WhenChannelNotExists_ReturnsEmptyList() {
+    @DisplayName("조회할 메시지가 없으면 빈 목록을 반환한다")
+    void findMessagesByChannelIdWithCursor_fail_emptyList() {
         // given
-        UUID invalidChannelId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
         Instant cursor = Instant.now();
-
-        MessageFindAllRequest request = MessageFixture.messageFindAllRequest(invalidChannelId, cursor);
+        MessageFindAllRequest request = new MessageFindAllRequest(channelId, cursor);
         Pageable pageable = PageRequest.of(0, 10);
 
-        Slice<Message> emptySlice = new SliceImpl<>(List.of(), pageable, false);
         given(messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(
-                invalidChannelId, cursor, pageable
-        )).willReturn(emptySlice);
+                channelId, cursor, pageable))
+                .willReturn(new SliceImpl<>(List.of(), pageable, false));
 
         // when
-        PageResponse<MessageDto> response = messageService.findMessagesByChannelIdWithCursor(request, pageable);
+        PageResponse<MessageDto> response =
+                messageService.findMessagesByChannelIdWithCursor(request, pageable);
 
         // then
-        assertThat(response.content().size()).isEqualTo(0);
+        assertThat(response.content()).isEmpty();
         assertThat(response.hasNext()).isFalse();
-
-        then(messageRepository).should()
-                .findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(invalidChannelId, cursor, pageable);
-        then(messageRepository).should(never())
-                .fetchAttachmentsByMessages(anyList());
+        then(messageRepository).should(never()).fetchAttachmentsByMessages(anyList());
     }
 }

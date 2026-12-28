@@ -7,16 +7,17 @@ import com.sprint.mission.discodeit.dto.channel.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.Message;
-import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.fixture.ChannelFixture;
+import com.sprint.mission.discodeit.fixture.MessageFixture;
+import com.sprint.mission.discodeit.fixture.ReadStatusFixture;
+import com.sprint.mission.discodeit.fixture.UserFixture;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import jakarta.persistence.EntityManager;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -44,29 +46,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 class ChannelApiIntegrationTest {
+
     private static final String BASE_URL = "/api/channels";
 
     @Autowired
     private MockMvc mockMvc;
-
     @Autowired
     private ObjectMapper objectMapper;
-
     @Autowired
     private EntityManager em;
-
     @Autowired
     private ChannelRepository channelRepository;
-
     @Autowired
     private ReadStatusRepository readStatusRepository;
-
     @Autowired
     private MessageRepository messageRepository;
-
     @Autowired
     private UserRepository userRepository;
-
     @Autowired
     private UserStatusRepository userStatusRepository;
 
@@ -78,9 +74,11 @@ class ChannelApiIntegrationTest {
         // given
         PublicChannelCreateRequest request = new PublicChannelCreateRequest("공지", "공지 채널");
 
-        // when & then
-        String response = mockMvc.perform(json(post(BASE_URL + "/public"), request))
-                .andExpect(status().isCreated())
+        // when
+        ResultActions result = mockMvc.perform(json(post(BASE_URL + "/public"), request));
+
+        // then
+        String response = result.andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.type").value("PUBLIC"))
                 .andExpect(jsonPath("$.name").value("공지"))
@@ -88,8 +86,6 @@ class ChannelApiIntegrationTest {
                 .andExpect(jsonPath("$.participants").isEmpty())
                 .andExpect(jsonPath("$.lastMessageAt").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
-
-        // then
         flushAndClear();
 
         UUID channelId = UUID.fromString(JsonPath.read(response, "$.id"));
@@ -100,17 +96,17 @@ class ChannelApiIntegrationTest {
 
     @Test
     @DisplayName("이름이 공백이면 공개 채널 생성에 실패한다")
-    void createPublicChannel_blankName() throws Exception {
+    void createPublicChannel_fail_blankName() throws Exception {
         // given
         PublicChannelCreateRequest request = new PublicChannelCreateRequest(" ", "설명");
 
-        // when & then
-        mockMvc.perform(json(post(BASE_URL + "/public"), request))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
-                .andExpect(jsonPath("$.details.name").exists());
+        // when
+        ResultActions result = mockMvc.perform(json(post(BASE_URL + "/public"), request));
 
         // then
+        result.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
+                .andExpect(jsonPath("$.details.name").exists());
         assertThat(channelRepository.count()).isZero();
     }
 
@@ -123,14 +119,14 @@ class ChannelApiIntegrationTest {
         flushAndClear();
         PrivateChannelCreateRequest request = new PrivateChannelCreateRequest(List.of(kimId, leeId));
 
-        // when & then
-        String response = mockMvc.perform(json(post(BASE_URL + "/private"), request))
-                .andExpect(status().isCreated())
+        // when
+        ResultActions result = mockMvc.perform(json(post(BASE_URL + "/private"), request));
+
+        // then
+        String response = result.andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("PRIVATE"))
                 .andExpect(jsonPath("$.participants[*].username", containsInAnyOrder("kim", "lee")))
                 .andReturn().getResponse().getContentAsString();
-
-        // then
         flushAndClear();
 
         UUID channelId = UUID.fromString(JsonPath.read(response, "$.id"));
@@ -140,16 +136,16 @@ class ChannelApiIntegrationTest {
 
     @Test
     @DisplayName("존재하지 않는 참여자가 있으면 비공개 채널 생성에 실패한다")
-    void createPrivateChannel_userNotFound() throws Exception {
+    void createPrivateChannel_fail_userNotFound() throws Exception {
         // given
         PrivateChannelCreateRequest request = new PrivateChannelCreateRequest(List.of(UUID.randomUUID()));
 
-        // when & then
-        mockMvc.perform(json(post(BASE_URL + "/private"), request))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+        // when
+        ResultActions result = mockMvc.perform(json(post(BASE_URL + "/private"), request));
 
         // then
+        result.andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
         assertThat(channelRepository.count()).isZero();
     }
 
@@ -163,13 +159,13 @@ class ChannelApiIntegrationTest {
         flushAndClear();
         PublicChannelUpdateRequest request = new PublicChannelUpdateRequest("새 이름", "새 설명");
 
-        // when & then
-        mockMvc.perform(json(patch(BASE_URL + "/{channelId}", channelId), request))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("새 이름"))
-                .andExpect(jsonPath("$.description").value("새 설명"));
+        // when
+        ResultActions result = mockMvc.perform(json(patch(BASE_URL + "/{channelId}", channelId), request));
 
         // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("새 이름"))
+                .andExpect(jsonPath("$.description").value("새 설명"));
         flushAndClear();
 
         Channel updated = channelRepository.findById(channelId).orElseThrow();
@@ -179,27 +175,31 @@ class ChannelApiIntegrationTest {
 
     @Test
     @DisplayName("비공개 채널은 수정할 수 없다")
-    void updateChannel_private() throws Exception {
+    void updateChannel_fail_private() throws Exception {
         // given
-        UUID channelId = channelRepository.save(new Channel(ChannelType.PRIVATE)).getId();
+        UUID channelId = channelRepository.save(ChannelFixture.builder().type(ChannelType.PRIVATE).build()).getId();
         flushAndClear();
         PublicChannelUpdateRequest request = new PublicChannelUpdateRequest("새 이름", "새 설명");
 
-        // when & then
-        mockMvc.perform(json(patch(BASE_URL + "/{channelId}", channelId), request))
-                .andExpect(status().isBadRequest())
+        // when
+        ResultActions result = mockMvc.perform(json(patch(BASE_URL + "/{channelId}", channelId), request));
+
+        // then
+        result.andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PRIVATE_CHANNEL_UPDATE_NOT_ALLOWED"));
     }
 
     @Test
     @DisplayName("존재하지 않는 채널을 수정하면 404를 반환한다")
-    void updateChannel_notFound() throws Exception {
+    void updateChannel_fail_notFound() throws Exception {
         // given
         PublicChannelUpdateRequest request = new PublicChannelUpdateRequest("새 이름", "새 설명");
 
-        // when & then
-        mockMvc.perform(json(patch(BASE_URL + "/{channelId}", UUID.randomUUID()), request))
-                .andExpect(status().isNotFound())
+        // when
+        ResultActions result = mockMvc.perform(json(patch(BASE_URL + "/{channelId}", UUID.randomUUID()), request));
+
+        // then
+        result.andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CHANNEL_NOT_FOUND"));
     }
 
@@ -211,18 +211,18 @@ class ChannelApiIntegrationTest {
         // given
         User user = saveUser("kim", "kim@test.com");
         Channel channel = savePublicChannel();
-        readStatusRepository.save(new ReadStatus(user, channel));
-        Message message = messageRepository.save(new Message(user, channel, "안녕하세요"));
+        readStatusRepository.save(ReadStatusFixture.builder().user(user).channel(channel).build());
+        Message message = messageRepository.save(MessageFixture.builder().author(user).channel(channel).build());
         UUID userId = user.getId();
         UUID channelId = channel.getId();
         UUID messageId = message.getId();
         flushAndClear();
 
-        // when & then
-        mockMvc.perform(delete(BASE_URL + "/{channelId}", channelId))
-                .andExpect(status().isNoContent());
+        // when
+        ResultActions result = mockMvc.perform(delete(BASE_URL + "/{channelId}", channelId));
 
         // then
+        result.andExpect(status().isNoContent());
         flushAndClear();
 
         assertThat(channelRepository.existsById(channelId)).isFalse();
@@ -233,26 +233,29 @@ class ChannelApiIntegrationTest {
 
     @Test
     @DisplayName("존재하지 않는 채널을 삭제하면 404를 반환한다")
-    void deleteChannel_notFound() throws Exception {
-        // when & then
-        mockMvc.perform(delete(BASE_URL + "/{channelId}", UUID.randomUUID()))
-                .andExpect(status().isNotFound())
+    void deleteChannel_fail_notFound() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(delete(BASE_URL + "/{channelId}", UUID.randomUUID()));
+
+        // then
+        result.andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CHANNEL_NOT_FOUND"));
     }
 
     // ===== 헬퍼 =====
 
     private User saveUser(String username, String email) {
-        User user = userRepository.save(new User(username, email, "password123"));
-        userStatusRepository.save(new UserStatus(user, Instant.now()));
+        User user = userRepository.save(UserFixture.builder().username(username).email(email).build());
+        userStatusRepository.save(user.getStatus());
         return user;
     }
 
     private Channel savePublicChannel() {
-        return channelRepository.save(new Channel("공지", "공지 채널", ChannelType.PUBLIC));
+        return channelRepository.save(ChannelFixture.builder().name("공지").description("공지 채널").build());
     }
 
-    private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder builder, Object body) {
+    private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder builder, Object body)
+            throws Exception {
         return builder
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsBytes(body));

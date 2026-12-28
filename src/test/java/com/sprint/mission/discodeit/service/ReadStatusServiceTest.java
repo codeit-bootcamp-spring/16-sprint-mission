@@ -70,15 +70,15 @@ public class ReadStatusServiceTest {
     // ===== 생성 =====
 
     @Test
-    @DisplayName("읽음 상태가 정상적으로 생성된다.")
+    @DisplayName("읽음 상태가 정상적으로 생성된다")
     void create_success() {
         // given
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         ReadStatusCreateRequest request = new ReadStatusCreateRequest(channelId, userId, Instant.now());
-        User user = UserFixture.createUser();
-        Channel channel = ChannelFixture.createPublicChannel();
-        ReadStatus readStatus = ReadStatusFixture.createReadStatus();
+        User user = UserFixture.defaultUser();
+        Channel channel = ChannelFixture.defaultChannel();
+        ReadStatus readStatus = ReadStatusFixture.builder().id(UUID.randomUUID()).build();
         ArgumentCaptor<ReadStatus> captor = ArgumentCaptor.forClass(ReadStatus.class);
 
         given(userRepository.findById(userId)).willReturn(Optional.of(user));
@@ -98,7 +98,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("이미 읽음 상태가 존재하면 생성에 실패한다.")
+    @DisplayName("이미 읽음 상태가 존재하면 생성에 실패한다")
     void create_fail_duplicate() {
         // given
         UUID userId = UUID.randomUUID();
@@ -106,11 +106,11 @@ public class ReadStatusServiceTest {
         ReadStatusCreateRequest request = new ReadStatusCreateRequest(channelId, userId, Instant.now());
 
         given(userRepository.findById(userId))
-                .willReturn(Optional.of(UserFixture.createUser()));
+                .willReturn(Optional.of(UserFixture.defaultUser()));
         given(channelRepository.findById(channelId))
-                .willReturn(Optional.of(ChannelFixture.createPublicChannel()));
+                .willReturn(Optional.of(ChannelFixture.defaultChannel()));
         given(readStatusRepository.findByChannelIdAndUserId(channelId, userId))
-                .willReturn(Optional.of(ReadStatusFixture.createReadStatus()));
+                .willReturn(Optional.of(ReadStatusFixture.defaultReadStatus()));
 
         // when & then
         assertThatThrownBy(() -> readStatusService.create(request))
@@ -120,7 +120,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 사용자이면 생성에 실패한다.")
+    @DisplayName("존재하지 않는 사용자이면 생성에 실패한다")
     void create_fail_userNotFound() {
         // given
         UUID userId = UUID.randomUUID();
@@ -137,7 +137,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 채널이면 생성에 실패한다.")
+    @DisplayName("존재하지 않는 채널이면 생성에 실패한다")
     void create_fail_channelNotFound() {
         // given
         UUID userId = UUID.randomUUID();
@@ -145,7 +145,7 @@ public class ReadStatusServiceTest {
         ReadStatusCreateRequest request = new ReadStatusCreateRequest(channelId, userId, Instant.now());
 
         given(userRepository.findById(userId))
-                .willReturn(Optional.of(UserFixture.createUser()));
+                .willReturn(Optional.of(UserFixture.defaultUser()));
         given(channelRepository.findById(channelId)).willReturn(Optional.empty());
 
         // when & then
@@ -158,13 +158,13 @@ public class ReadStatusServiceTest {
     // ===== 목록 조회 =====
 
     @Test
-    @DisplayName("사용자의 읽음 상태 목록이 정상적으로 조회된다.")
+    @DisplayName("사용자의 읽음 상태 목록이 정상적으로 조회된다")
     void findAllByUserId_success() {
         // given
         UUID userId = UUID.randomUUID();
         ReadStatusFindAllRequest request = new ReadStatusFindAllRequest(userId, null);
         Pageable pageable = PageRequest.of(0, 10);
-        ReadStatus readStatus = ReadStatusFixture.createReadStatus();
+        ReadStatus readStatus = ReadStatusFixture.builder().id(UUID.randomUUID()).build();
 
         given(readStatusRepository.findAllByUserIdAndCreatedAtLessThanOrderByCreatedAtDesc(
                 eq(userId), any(Instant.class), eq(pageable)))
@@ -181,7 +181,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("조회할 읽음 상태가 없으면 빈 목록을 반환한다.")
+    @DisplayName("조회할 읽음 상태가 없으면 빈 목록을 반환한다")
     void findAllByUserId_fail_emptyList() {
         // given
         UUID userId = UUID.randomUUID();
@@ -205,11 +205,11 @@ public class ReadStatusServiceTest {
     // ===== 수정 =====
 
     @Test
-    @DisplayName("마지막 읽음 시간이 정상적으로 수정된다.")
+    @DisplayName("마지막 읽음 시간이 정상적으로 수정된다")
     void update_success() {
         // given
         UUID id = UUID.randomUUID();
-        ReadStatus readStatus = ReadStatusFixture.createReadStatus();
+        ReadStatus readStatus = ReadStatusFixture.builder().id(UUID.randomUUID()).build();
         Instant newLastReadAt = Instant.now().plusSeconds(60);
         ReadStatusUpdateRequest request = new ReadStatusUpdateRequest(newLastReadAt);
 
@@ -224,7 +224,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 읽음 상태는 수정할 수 없다.")
+    @DisplayName("존재하지 않는 읽음 상태는 수정할 수 없다")
     void update_fail_notFound() {
         // given
         UUID id = UUID.randomUUID();
@@ -240,11 +240,11 @@ public class ReadStatusServiceTest {
     // ===== 삭제 =====
 
     @Test
-    @DisplayName("읽음 상태가 정상적으로 삭제된다.")
+    @DisplayName("읽음 상태가 정상적으로 삭제된다")
     void delete_success() {
         // given
         UUID id = UUID.randomUUID();
-        ReadStatus readStatus = ReadStatusFixture.createReadStatus();
+        ReadStatus readStatus = ReadStatusFixture.builder().id(UUID.randomUUID()).build();
 
         given(readStatusRepository.findById(id)).willReturn(Optional.of(readStatus));
 
@@ -256,7 +256,7 @@ public class ReadStatusServiceTest {
     }
 
     @Test
-    @DisplayName("존재하지 않는 읽음 상태는 삭제할 수 없다.")
+    @DisplayName("존재하지 않는 읽음 상태는 삭제할 수 없다")
     void delete_fail_notFound() {
         // given
         UUID id = UUID.randomUUID();

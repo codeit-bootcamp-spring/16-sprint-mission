@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.repository;
 
-
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.fixture.UserFixture;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,20 +23,19 @@ public class UserRepositoryTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private UserStatusRepository userStatusRepository;
+
     @Test
     @DisplayName("커서 이전에 생성된 사용자를 생성일 내림차순으로 조회한다")
-    void findAllByCreatedAtLessThanOrderByCreatedAtDesc_Success() throws InterruptedException {
+    void findAllByCreatedAtLessThanOrderByCreatedAtDesc_success() throws InterruptedException {
         // given
-        userRepository.save(new User("user1", "user1@test.com", "password"));
+        saveUser("user1");
         Thread.sleep(20);
-
-        userRepository.save(new User("user2", "user2@test.com", "password"));
+        saveUser("user2");
         Thread.sleep(20);
-
-        userRepository.save(new User("user3", "user3@test.com", "password"));
-
+        saveUser("user3");
         userRepository.flush();
-
         Instant cursor = Instant.now().plusSeconds(10);
 
         // when
@@ -44,33 +43,31 @@ public class UserRepositoryTest {
                 .findAllByCreatedAtLessThanOrderByCreatedAtDesc(cursor, PageRequest.of(0, 2));
 
         // then
-        assertThat(result.getContent()).hasSize(2);
-        assertThat(result.getContent())
-                .extracting(User::getUsername)
+        assertThat(result.getContent()).extracting(User::getUsername)
                 .containsExactly("user3", "user2");
-
         assertThat(result.hasNext()).isTrue();
-        assertThat(result.getNumberOfElements()).isEqualTo(2);
-        assertThat(result.getSize()).isEqualTo(2);
     }
 
     @Test
     @DisplayName("커서 이전에 생성된 사용자가 없으면 빈 슬라이스를 반환한다")
-    void findAllByCreatedAtLessThanOrderByCreatedAtDescIdDesc_Empty() {
+    void findAllByCreatedAtLessThanOrderByCreatedAtDesc_fail_empty() {
         // given
-        User user = new User("user1", "user1@test.com", "password");
-        userRepository.save(user);
+        saveUser("user1");
         userRepository.flush();
-
-        Instant cursor = Instant.MIN;
 
         // when
         Slice<User> result = userRepository
-                .findAllByCreatedAtLessThanOrderByCreatedAtDesc(cursor, PageRequest.of(0, 10));
+                .findAllByCreatedAtLessThanOrderByCreatedAtDesc(Instant.MIN, PageRequest.of(0, 10));
 
         // then
         assertThat(result.getContent()).isEmpty();
-        assertThat(result.getNumberOfElements()).isZero();
         assertThat(result.hasNext()).isFalse();
+    }
+
+    private void saveUser(String username) {
+        User user = userRepository.save(UserFixture.builder().username(username).email(username + "@test.com").build());
+        if (user.getStatus() != null) {
+            userStatusRepository.save(user.getStatus());
+        }
     }
 }

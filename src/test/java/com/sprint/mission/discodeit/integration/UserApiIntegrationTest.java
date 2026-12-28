@@ -4,14 +4,14 @@ import com.sprint.mission.discodeit.dto.user.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.user.UserUpdateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.fixture.BinaryContentFixture;
+import com.sprint.mission.discodeit.fixture.UserFixture;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import jakarta.persistence.EntityManager;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
@@ -40,23 +41,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 class UserApiIntegrationTest {
+
+    // UserController의 @RequestMapping 값과 맞춰주세요.
     private static final String BASE_URL = "/api/users";
 
     @Autowired
     private MockMvc mockMvc;
-
     @Autowired
     private ObjectMapper objectMapper;
-
     @Autowired
     private EntityManager em;
-
     @Autowired
     private UserRepository userRepository;
-
     @Autowired
     private UserStatusRepository userStatusRepository;
-
     @Autowired
     private BinaryContentRepository binaryContentRepository;
 
@@ -71,19 +69,19 @@ class UserApiIntegrationTest {
         // given
         UserCreateRequest request = new UserCreateRequest("kim", "kim@test.com", "password123");
 
-        // when & then
-        mockMvc.perform(multipart(BASE_URL)
-                        .file(jsonPart("userCreateRequest", request))
-                        .file(profilePart()))
-                .andExpect(status().isCreated())
+        // when
+        ResultActions result = mockMvc.perform(multipart(BASE_URL)
+                .file(jsonPart("userCreateRequest", request))
+                .file(profilePart()));
+
+        // then
+        result.andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.username").value("kim"))
                 .andExpect(jsonPath("$.email").value("kim@test.com"))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.profile.fileName").value("profile.png"))
                 .andExpect(jsonPath("$.online").value(true));
-
-        // then
         flushAndClear();
 
         User saved = userRepository.findByUsername("kim").orElseThrow();
@@ -94,19 +92,19 @@ class UserApiIntegrationTest {
 
     @Test
     @DisplayName("이미 사용 중인 이메일로 생성하면 409를 반환한다")
-    void createUser_duplicateEmail() throws Exception {
+    void createUser_fail_duplicateEmail() throws Exception {
         // given
         saveUser("kim", "kim@test.com");
         flushAndClear();
         UserCreateRequest request = new UserCreateRequest("lee", "kim@test.com", "password123");
 
-        // when & then
-        mockMvc.perform(multipart(BASE_URL)
-                        .file(jsonPart("userCreateRequest", request)))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"));
+        // when
+        ResultActions result = mockMvc.perform(multipart(BASE_URL)
+                .file(jsonPart("userCreateRequest", request)));
 
         // then
+        result.andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"));
         assertThat(userRepository.count()).isEqualTo(1);
     }
 
@@ -120,14 +118,14 @@ class UserApiIntegrationTest {
         flushAndClear();
         UserUpdateRequest request = new UserUpdateRequest("newKim", "new@test.com", "newPassword1");
 
-        // when & then
-        mockMvc.perform(multipart(HttpMethod.PATCH, BASE_URL + "/{userId}", userId)
-                        .file(jsonPart("userUpdateRequest", request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("newKim"))
-                .andExpect(jsonPath("$.email").value("new@test.com"));
+        // when
+        ResultActions result = mockMvc.perform(multipart(HttpMethod.PATCH, BASE_URL + "/{userId}", userId)
+                .file(jsonPart("userUpdateRequest", request)));
 
         // then
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("newKim"))
+                .andExpect(jsonPath("$.email").value("new@test.com"));
         flushAndClear();
 
         User updated = userRepository.findById(userId).orElseThrow();
@@ -138,14 +136,16 @@ class UserApiIntegrationTest {
 
     @Test
     @DisplayName("존재하지 않는 사용자를 수정하면 404를 반환한다")
-    void updateUser_notFound() throws Exception {
+    void updateUser_fail_notFound() throws Exception {
         // given
         UserUpdateRequest request = new UserUpdateRequest("newKim", null, null);
 
-        // when & then
-        mockMvc.perform(multipart(HttpMethod.PATCH, BASE_URL + "/{userId}", UUID.randomUUID())
-                        .file(jsonPart("userUpdateRequest", request)))
-                .andExpect(status().isNotFound())
+        // when
+        ResultActions result = mockMvc.perform(multipart(HttpMethod.PATCH, BASE_URL + "/{userId}", UUID.randomUUID())
+                .file(jsonPart("userUpdateRequest", request)));
+
+        // then
+        result.andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
@@ -156,18 +156,18 @@ class UserApiIntegrationTest {
     void deleteUser_success() throws Exception {
         // given
         BinaryContent profile = binaryContentRepository.save(
-                new BinaryContent("profile.png", 3L, MediaType.IMAGE_PNG_VALUE));
+                BinaryContentFixture.defaultBinaryContent());
         User user = saveUser("kim", "kim@test.com");
         user.setProfile(profile);
         UUID userId = user.getId();
         UUID profileId = profile.getId();
         flushAndClear();
 
-        // when & then
-        mockMvc.perform(delete(BASE_URL + "/{userId}", userId))
-                .andExpect(status().isNoContent());
+        // when
+        ResultActions result = mockMvc.perform(delete(BASE_URL + "/{userId}", userId));
 
         // then
+        result.andExpect(status().isNoContent());
         flushAndClear();
 
         assertThat(userRepository.existsById(userId)).isFalse();
@@ -177,10 +177,12 @@ class UserApiIntegrationTest {
 
     @Test
     @DisplayName("존재하지 않는 사용자를 삭제하면 404를 반환한다")
-    void deleteUser_notFound() throws Exception {
-        // when & then
-        mockMvc.perform(delete(BASE_URL + "/{userId}", UUID.randomUUID()))
-                .andExpect(status().isNotFound())
+    void deleteUser_fail_notFound() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(delete(BASE_URL + "/{userId}", UUID.randomUUID()));
+
+        // then
+        result.andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
@@ -194,9 +196,11 @@ class UserApiIntegrationTest {
         saveUser("lee", "lee@test.com");
         flushAndClear();
 
-        // when & then
-        mockMvc.perform(get(BASE_URL))
-                .andExpect(status().isOk())
+        // when
+        ResultActions result = mockMvc.perform(get(BASE_URL));
+
+        // then
+        result.andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[*].username", containsInAnyOrder("kim", "lee")))
                 .andExpect(jsonPath("$.content[*].online", containsInAnyOrder(true, true)));
@@ -204,36 +208,31 @@ class UserApiIntegrationTest {
 
     @Test
     @DisplayName("사용자가 없으면 빈 목록을 반환한다")
-    void findAllUsers_empty() throws Exception {
-        // when & then
-        mockMvc.perform(get(BASE_URL))
-                .andExpect(status().isOk())
+    void findAllUsers_fail_emptyList() throws Exception {
+        // when
+        ResultActions result = mockMvc.perform(get(BASE_URL));
+
+        // then
+        result.andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
     }
 
     // ===== 헬퍼 =====
 
     private User saveUser(String username, String email) {
-        User user = userRepository.save(new User(username, email, "password123"));
-        userStatusRepository.save(new UserStatus(user, Instant.now()));
+        User user = userRepository.save(UserFixture.builder().username(username).email(email).build());
+        userStatusRepository.save(user.getStatus());
         return user;
     }
 
     private MockMultipartFile jsonPart(String name, Object value) throws Exception {
         return new MockMultipartFile(
-                name,
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                objectMapper.writeValueAsBytes(value)
-        );
+                name, "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(value));
     }
 
     private MockMultipartFile profilePart() {
         return new MockMultipartFile(
-                "profile",
-                "profile.png",
-                MediaType.IMAGE_PNG_VALUE,
-                new byte[]{1, 2, 3});
+                "profile", "profile.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1, 2, 3});
     }
 
     // 1차 캐시를 비워, 검증할 때 DB에서 다시 읽도록 합니다.
