@@ -54,7 +54,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, metrics, info, loggers
+        include: health, metrics, info, loggers, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true # 프로메테우스에서 p95 같은 응답 시간 분위수를 계산할 수 있게 한다.
 
 discodeit:
   repository:
