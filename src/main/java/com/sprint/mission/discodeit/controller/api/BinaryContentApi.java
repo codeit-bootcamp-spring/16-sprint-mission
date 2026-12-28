@@ -1,7 +1,6 @@
 package com.sprint.mission.discodeit.controller.api;
 
 import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
-import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
@@ -47,7 +46,7 @@ public interface BinaryContentApi {
 
     @Operation(summary = "여러 첨부 파일 조회")
     @ApiResponse(responseCode = "200", description = "첨부 파일 목록 조회 성공")
-    List<BinaryContentDto> findAllByIds(
+    ResponseEntity<List<BinaryContentDto>> findAllByIds(
             @RequestParam List<UUID> binaryContentIds
     );
 }

@@ -42,3 +42,6 @@ out/
 ### data file ###
 .discodeit/
 /storage/
+
+### Log files ###
+/.logs/

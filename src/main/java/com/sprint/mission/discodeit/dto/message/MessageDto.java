@@ -13,15 +13,25 @@ import java.util.UUID;
 @Builder
 public record MessageDto(
 
+        @Schema(description = "메시지 ID")
         UUID id,
+
+        @Schema(description = "메시지 생성 시각")
         Instant createdAt,
+
+        @Schema(description = "메시지 수정 시각")
         Instant updatedAt,
 
-        @Schema(example = "안녕하세요!")
+        @Schema(description = "메시지 내용", example = "안녕하세요!")
         String content,
 
+        @Schema(description = "채널 ID")
         UUID channelId,
+
+        @Schema(description = "메시지 작성자 정보")
         UserDto author,
+
+        @Schema(description = "첨부 파일 목록")
         List<BinaryContentDto> attachments
 ) {
 }

@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.storage;
 import com.sprint.mission.discodeit.dto.binarycontent.BinaryContentDto;
 
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
+@Slf4j
 @Component
 @ConditionalOnProperty(
         name = "discodeit.storage.type",
@@ -56,6 +58,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
         try {
             Files.write(path, bytes);
+            log.info("파일 저장 완료 - binaryContentId={}, size={}", id, bytes.length);
             return id;
         } catch (IOException e) {
             throw new UncheckedIOException("파일 저장 실패", e);
@@ -67,7 +70,9 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         Path path = resolvePath(id);
 
         try {
-            return Files.newInputStream(path);
+            InputStream stream = Files.newInputStream(path);
+            log.debug("파일 스트림 열기 완료 - binaryContentId={}", id);
+            return stream;
         } catch (IOException e) {
             throw new UncheckedIOException("파일 조회 실패", e);
         }

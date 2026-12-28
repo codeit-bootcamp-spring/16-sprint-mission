@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.dto.channel.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,7 +28,7 @@ public interface ChannelApi {
 
     @Operation(summary = "Public Channel 생성")
     @ApiResponse(responseCode = "201", description = "Public Channel이 성공적으로 생성됨")
-    ChannelDto createPublic(
+    ResponseEntity<ChannelDto> createPublic(
             @Valid @RequestBody PublicChannelCreateRequest request
     );
 
@@ -50,7 +51,7 @@ public interface ChannelApi {
                     )
             )
     )
-    ChannelDto createPrivate(
+    ResponseEntity<ChannelDto> createPrivate(
             @Valid @RequestBody PrivateChannelCreateRequest request
     );
 
@@ -73,7 +74,7 @@ public interface ChannelApi {
                     )
             )
     )
-    List<ChannelDto> findAccessible(
+    ResponseEntity<List<ChannelDto>> findAccessible(
             @RequestParam UUID userId
     );
 
@@ -113,7 +114,7 @@ public interface ChannelApi {
                     )
             )
     )
-    ChannelDto update(
+    ResponseEntity<ChannelDto> update(
             @PathVariable UUID channelId,
             @RequestBody PublicChannelUpdateRequest request
     );

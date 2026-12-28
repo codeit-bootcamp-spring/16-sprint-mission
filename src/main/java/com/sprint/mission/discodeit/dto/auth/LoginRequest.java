@@ -13,11 +13,15 @@ import lombok.NoArgsConstructor;
 @Builder
 public class LoginRequest {
 
-    @Schema(example = "user1234")
     @NotBlank(message = "사용자 이름은 필수입니다.")
+    @Schema(description = "사용자 이름", example = "user1234")
     private String username;
 
-    @Schema(example = "1234")
     @NotBlank(message = "비밀번호는 필수입니다.")
+    @Schema(
+            description = "사용자 비밀번호",
+            example = "1234",
+            format = "password"
+    )
     private String password;
 }

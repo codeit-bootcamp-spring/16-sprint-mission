@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.dto.readstatus.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -88,7 +89,7 @@ public interface ReadStatusApi {
                     }
             )
     )
-    ReadStatusDto create(
+    ResponseEntity<ReadStatusDto> create(
             @Valid @RequestBody ReadStatusCreateRequest dto
     );
 
@@ -111,7 +112,7 @@ public interface ReadStatusApi {
                     )
             )
     )
-    ReadStatusDto update(
+    ResponseEntity<ReadStatusDto> update(
             @PathVariable UUID readStatusId,
             @RequestBody ReadStatusUpdateRequest request
     );
@@ -135,7 +136,7 @@ public interface ReadStatusApi {
                     )
             )
     )
-    List<ReadStatusDto> findAllUserReadStatuses(
+    ResponseEntity<List<ReadStatusDto>> findAllUserReadStatuses(
             @RequestParam UUID userId
     );
 }

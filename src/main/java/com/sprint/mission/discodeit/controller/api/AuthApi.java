@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.exception.ErrorResponse;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,5 +55,5 @@ public interface AuthApi {
                     )
             )
     )
-    UserDto login(@Valid @RequestBody LoginRequest request);
+    ResponseEntity<UserDto> login(@Valid @RequestBody LoginRequest request);
 }
