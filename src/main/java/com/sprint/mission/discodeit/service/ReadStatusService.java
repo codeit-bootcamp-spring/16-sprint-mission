@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ReadStatusService {
-    ReadStatus create(ReadStatusDto.Request request);
+    ReadStatusDto.Response create(ReadStatusDto.Request request);
     ReadStatus find(UUID statusId);
-    List<ReadStatus> findAllByUserId(UUID userId);
-    ReadStatus update(UUID readStatusId, ReadStatusDto.UpdateReq request);
+    List<ReadStatusDto.Response> findAllByUserId(UUID userId);
+    ReadStatusDto.Response update(UUID readStatusId, ReadStatusDto.UpdateReq request);
     void delete(UUID statusId);
 }

@@ -151,7 +151,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -232,7 +232,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -291,7 +291,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -351,7 +351,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -382,7 +382,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -413,7 +413,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -509,7 +509,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -538,7 +538,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -597,7 +597,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -626,7 +626,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -725,7 +725,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -756,7 +756,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -857,7 +857,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -920,7 +920,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -985,7 +985,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1014,7 +1014,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1073,7 +1073,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1102,7 +1102,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1143,7 +1143,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1207,7 +1207,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1227,7 +1227,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1266,7 +1266,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1325,7 +1325,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1364,7 +1364,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1393,7 +1393,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(400); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }
@@ -1413,7 +1413,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.path).to.be.a(\"string\"); });"
+                  "pm.test(\"ErrorResponse 형식\", () => { const e = pm.response.json(); pm.expect(e.status).to.eql(404); pm.expect(e.message).to.be.a(\"string\"); pm.expect(e.code).to.be.a(\"string\"); });"
                 ]
               }
             }

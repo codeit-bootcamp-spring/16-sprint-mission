@@ -2,14 +2,13 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.ErrorResponse;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
-import com.sprint.mission.discodeit.entity.ReadStatus;
-import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +23,6 @@ import java.util.UUID;
 @RequestMapping("/api/readStatuses")
 public class ReadStatusController {
     private final ReadStatusService readStatusService;
-    private final ReadStatusMapper readStatusMapper;
 
     @Operation(summary = "읽음 상태 생성", description = "사용자가 채널을 마지막으로 읽은 시각을 기록합니다.")
     @ApiResponse(responseCode = "201", description = "생성 성공")
@@ -33,8 +31,8 @@ public class ReadStatusController {
     @ApiResponse(responseCode = "404", description = "해당 사용자 또는 채널이 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
-    public ResponseEntity<ReadStatusDto.Response> createReadStatus(@RequestBody ReadStatusDto.Request request) {
-        ReadStatusDto.Response response = readStatusMapper.toDto(readStatusService.create(request));
+    public ResponseEntity<ReadStatusDto.Response> createReadStatus(@RequestBody @Valid ReadStatusDto.Request request) {
+        ReadStatusDto.Response response = readStatusService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -45,10 +43,9 @@ public class ReadStatusController {
     @ApiResponse(responseCode = "404", description = "해당 읽음 상태가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{readStatusId}")
-    public ResponseEntity<ReadStatusDto.Response> updateReadStatus(@RequestBody ReadStatusDto.UpdateReq request,
+    public ResponseEntity<ReadStatusDto.Response> updateReadStatus(@RequestBody @Valid ReadStatusDto.UpdateReq request,
                                                                @PathVariable UUID readStatusId) {
-        ReadStatus updatedStatus = readStatusService.update(readStatusId, request);
-        ReadStatusDto.Response response = readStatusMapper.toDto(updatedStatus);
+        ReadStatusDto.Response response = readStatusService.update(readStatusId, request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
@@ -58,8 +55,7 @@ public class ReadStatusController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public ResponseEntity<List<ReadStatusDto.Response>> getReadStatus(@RequestParam UUID userId) {
-        List<ReadStatus> readStatuses = readStatusService.findAllByUserId(userId);
-        List<ReadStatusDto.Response> response = readStatusMapper.toDtoList(readStatuses);
+        List<ReadStatusDto.Response> response = readStatusService.findAllByUserId(userId);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 

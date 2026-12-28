@@ -2,8 +2,6 @@ package com.sprint.mission.discodeit.controller;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.ErrorResponse;
-import com.sprint.mission.discodeit.entity.BinaryContent;
-import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,7 +23,6 @@ import java.util.UUID;
 public class BinaryContentController {
 
     private final BinaryContentService binaryContentService;
-    private final BinaryContentMapper binaryContentMapper;
     private final BinaryContentStorage binaryContentStorage;
 
     @Operation(summary = "단건 조회", description = "id로 파일 단건 조회")
@@ -34,8 +31,7 @@ public class BinaryContentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{binaryContentId}")
     public ResponseEntity<BinaryContentDto.Response> getContent(@PathVariable("binaryContentId") UUID contentId) {
-        BinaryContent binaryContent = binaryContentService.find(contentId);
-        return ResponseEntity.ok().body(binaryContentMapper.toDto(binaryContent));
+        return ResponseEntity.ok().body(binaryContentService.find(contentId));
     }
 
     @Operation(summary = "다건 조회", description = "id 리스트를 통해 다건 조회")
@@ -44,8 +40,7 @@ public class BinaryContentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public ResponseEntity<List<BinaryContentDto.Response>> getContents(@RequestParam("binaryContentIds") List<UUID> contentIds) {
-        List<BinaryContent> binaryContents = binaryContentService.findAllByIdIn(contentIds);
-        return ResponseEntity.ok(binaryContentMapper.toDtoList(binaryContents));
+        return ResponseEntity.ok(binaryContentService.findAllByIdIn(contentIds));
     }
 
     @Operation(summary = "파일 다운로드", description = "id로 파일 원본을 다운로드")
@@ -54,7 +49,6 @@ public class BinaryContentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{binaryContentId}/download")
     public ResponseEntity<?> download(@PathVariable("binaryContentId") UUID contentId) {
-        BinaryContent binaryContent = binaryContentService.find(contentId);
-        return binaryContentStorage.download(binaryContentMapper.toDto(binaryContent));
+        return binaryContentStorage.download(binaryContentService.find(contentId));
     }
 }

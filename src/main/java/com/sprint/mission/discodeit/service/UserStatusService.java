@@ -17,7 +17,7 @@ public interface UserStatusService {
 
     UserStatus update(UUID statusId, UserDto.UpdateReq request);
 
-    UserStatus updateByUserId(UUID userId, Instant request);
+    UserStatusDto.Response updateByUserId(UUID userId, Instant request);
 
     void delete(UUID statusId);
 }

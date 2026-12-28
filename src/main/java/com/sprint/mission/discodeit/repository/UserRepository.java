@@ -12,7 +12,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     // 응답에 profile, userStatus가 필요하므로 한 번의 join 쿼리로 함께 조회
     @EntityGraph(attributePaths = {"profile", "userStatus"})
-    Optional<User> findByUsernameAndPassword(@NonNull String username, @NonNull String password);
+    Optional<User> findByUsername(@NonNull String username);
 
     @EntityGraph(attributePaths = {"profile", "userStatus"})
     List<User> findAll();

@@ -38,3 +38,7 @@ out/
 
 ### Discodeit local data ###
 .discodeit/
+*.log
+
+### Logs ###
+.logs/

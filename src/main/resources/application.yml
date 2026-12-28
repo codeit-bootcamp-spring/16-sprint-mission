@@ -8,6 +8,7 @@ spring:
       filter:
         enabled: true # HTML 폼에서 _method 파라미터로 DELETE/PUT 요청을 보낼 수 있게 함
   jpa:
+    open-in-view: false
     properties:
       hibernate:
         default_batch_fetch_size: 100
@@ -15,6 +16,49 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 50MB
+
+logging:
+  level:
+    root: INFO
+
+# 안쪽 클래스 이름이 같은 DTO(UserDto.Response, MessageDto.Response 등)가 문서에서 섞이지 않게 함
+springdoc:
+  use-fqn: true
+
+info:
+  app:
+    name: Discodeit
+    version: 1.7.0
+    java-version: 17
+    spring-boot-version: 4.1.2
+  datasource:
+    url: ${spring.datasource.url}
+    driver-class-name: ${spring.datasource.driver-class-name}
+  jpa:
+    ddl-auto: ${spring.jpa.hibernate.ddl-auto}
+  storage:
+    type: ${discodeit.storage.type}
+    path: ${discodeit.storage.local.root-path}
+  multipart:
+    max-file-size: ${spring.servlet.multipart.max-file-size}
+    max-request-size: ${spring.servlet.multipart.max-request-size}
+
+
+management:
+  info:
+    env:
+      enabled: true
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics, info, loggers, prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true # 프로메테우스에서 p95 같은 응답 시간 분위수를 계산할 수 있게 한다.
 
 discodeit:
   repository:

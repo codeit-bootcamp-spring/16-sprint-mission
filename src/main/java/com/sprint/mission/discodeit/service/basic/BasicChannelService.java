@@ -2,10 +2,15 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +18,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicChannelService implements ChannelService {
@@ -24,25 +30,26 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto.Response createPublicChannel(ChannelDto.Request request) {
+    public ChannelDto.Response createPublicChannel(ChannelDto.PublicCreateRequest request) {
+        log.debug("Public 채널 생성 시작: channelName={}", request.getName());
         Channel channel = channelMapper.toEntity(request);
         channel.setType(ChannelType.PUBLIC);
-        return toDto(channelRepository.save(channel));
+        ChannelDto.Response dto = toDto(channelRepository.save(channel));
+        log.info("Public 채널 생성 완료: channelName={}, channelId={}", dto.getName(), dto.getId());
+        return dto;
     }
 
     @Override
     @Transactional
     public ChannelDto.Response createPrivateChannel(List<UUID> participantIds) {
-        if (participantIds == null || participantIds.isEmpty()
-                || participantIds.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("유효한 참여자가 필요합니다.");
-        }
-
+        log.debug("Private 채널 생성 시작: participantCount={}", participantIds.size());
         // 중복된 참여자는 한 번만 등록
         List<UUID> userIds = participantIds.stream().distinct().toList();
         List<User> users = userRepository.findAllById(userIds);
         if (users.size() != userIds.size()) {
-            throw new NoSuchElementException("존재하지 않는 유저가 포함되어 있습니다.");
+            List<UUID> foundIds = users.stream().map(User::getId).toList();
+            List<UUID> missingIds = userIds.stream().filter(id -> !foundIds.contains(id)).toList();
+            throw new UserNotFoundException(Map.of("userIds", missingIds));
         }
 
         Channel channel = new Channel();
@@ -55,46 +62,57 @@ public class BasicChannelService implements ChannelService {
             readStatus.setChannel(channel);
             readStatusRepository.save(readStatus);
         }
-        return toDto(channel);
+        ChannelDto.Response dto = toDto(channel);
+        log.info("Private 채널 생성 완료: channelId={}, participantCount={}", channel.getId(), users.size());
+        return dto;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Channel find(UUID channelId) {
-        return channelRepository.findById(channelId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 채널은 존재하지 않음"));
+        Channel channel = channelRepository.findById(channelId)
+                .orElseThrow(() -> new ChannelNotFoundException(Map.of("channelId", channelId)));
+        log.debug("채널 조회 완료: channelId={}", channelId);
+        return channel;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ChannelDto.Response> findAllByUserId(UUID userId) {
         if (!userRepository.existsById(userId)) {
-            throw new NoSuchElementException("해당 id의 회원이 없음");
+            throw new UserNotFoundException(Map.of("userId", userId));
         }
-        return toDtos(channelRepository.findAllByUserId(userId));
+        List<ChannelDto.Response> channels = toDtos(channelRepository.findAllByUserId(userId));
+        log.debug("유저별 채널 조회 완료: userId={}, channelCount={}", userId, channels.size());
+        return channels;
     }
 
     @Override
     @Transactional
-    public ChannelDto.Response update(UUID channelId, ChannelDto.Request request) {
+    public ChannelDto.Response update(UUID channelId, ChannelDto.UpdateRequest request) {
+        log.debug("채널 업데이트 시작: channelId={}", channelId);
         Channel channel = find(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalStateException("PRIVATE 채널은 수정할 수 없음");
+            throw new PrivateChannelUpdateException(Map.of("channelId", channelId));
         }
 
-        channel.update(request.getName(), request.getDescription());
-        return toDto(channelRepository.save(channel));
+        channel.update(request.getNewName(), request.getNewDescription());
+        ChannelDto.Response dto = toDto(channelRepository.save(channel));
+        log.info("채널 업데이트 완료: channelId={}", channelId);
+        return dto;
     }
 
     @Override
-    @Transactional // 메시지·첨부파일·채널 삭제를 한 번에 flush해야 함 (나눠지면 삭제된 메시지의 컬렉션이 남아 커밋 실패)
+    @Transactional
     public void delete(UUID channelId) {
+        log.debug("채널 삭제 시작: channelId={}", channelId);
         Channel channel = find(channelId);
 
-        // 메시지를 JPA로 지워야 첨부파일도 orphanRemoval로 함께 삭제됨 (DB CASCADE로는 첨부파일이 남음, ReadStatus는 DB가 CASCADE로 삭제)
-        messageRepository.deleteAll(messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId));
+        List<Message> messages = messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId);
+        messageRepository.deleteAll(messages);
         channelRepository.delete(channel);
+        log.info("채널 삭제 완료: channelId={}, deletedMessageCount={}", channelId, messages.size());
     }
 
     private ChannelDto.Response toDto(Channel channel) {

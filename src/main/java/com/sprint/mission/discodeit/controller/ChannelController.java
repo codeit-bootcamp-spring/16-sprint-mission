@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,7 @@ public class ChannelController {
     @Operation(summary = "공개 채널 생성", description = "누구나 볼 수 있는 공개 채널을 생성합니다.")
     @ApiResponse(responseCode = "201", description = "생성 성공")
     @PostMapping("/public")
-    public ResponseEntity<ChannelDto.Response> createPublicChannel(@RequestBody ChannelDto.Request request) {
+    public ResponseEntity<ChannelDto.Response> createPublicChannel(@RequestBody @Valid ChannelDto.PublicCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPublicChannel(request));
     }
 
@@ -37,7 +38,7 @@ public class ChannelController {
     @ApiResponse(responseCode = "404", description = "참여자 중 존재하지 않는 사용자가 있음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/private")
-    public ResponseEntity<ChannelDto.Response> createPrivateChannel(@RequestBody ChannelDto.Request request) {
+    public ResponseEntity<ChannelDto.Response> createPrivateChannel(@RequestBody @Valid ChannelDto.PrivateCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(channelService.createPrivateChannel(request.getParticipantIds()));
     }
 
@@ -48,7 +49,7 @@ public class ChannelController {
     @ApiResponse(responseCode = "404", description = "해당 채널이 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{channelId}")
-    public ResponseEntity<ChannelDto.Response> updateChannel(@RequestBody ChannelDto.Request request,
+    public ResponseEntity<ChannelDto.Response> updateChannel(@RequestBody @Valid ChannelDto.UpdateRequest request,
                                                          @PathVariable UUID channelId) {
         return ResponseEntity.ok(channelService.update(channelId, request));
     }

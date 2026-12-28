@@ -1,0 +1,18 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    # 접속 정보는 환경 변수로만 주입한다. 기본값이 없어 누락되면 기동에 실패한다.
+    url: ${DB_URL} # 예: jdbc:postgresql://localhost:5432/discodeit
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate # 운영 테이블은 변경하지 않고 엔티티와 일치하는지만 검사한다.
+
+
+logging:
+  level:
+    com.sprint.mission.discodeit: INFO

@@ -4,89 +4,101 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
+import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicUserStatusService implements UserStatusService {
     private final UserRepository userRepository;
     private final UserStatusRepository userStatusRepository;
+    private final UserStatusMapper userStatusMapper;
 
     @Override
     @Transactional
     public UserStatus create(UserStatusDto.Request request) {
+        log.debug("유저 상태 생성 시작: userId={}", request.getUserId());
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 유저는 존재하지 않음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", request.getUserId())));
 
         if (userStatusRepository.findByUserId(request.getUserId()).isPresent()) {
-            throw new IllegalStateException("해당 id의 user status는 이미 존재함");
+            throw new UserStatusAlreadyExistsException(Map.of("userId", request.getUserId()));
         }
 
         UserStatus newStatus = new UserStatus();
         newStatus.addUser(user);
-        return userStatusRepository.save(newStatus);
+        UserStatus savedStatus = userStatusRepository.save(newStatus);
+        log.info("유저 상태 생성 완료: userStatusId={}, userId={}", savedStatus.getId(), user.getId());
+        return savedStatus;
     }
 
     @Override
     @Transactional(readOnly = true)
     public UserStatus find(UUID statusId) {
-        return userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+        UserStatus userStatus = userStatusRepository.findById(statusId)
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
+        log.debug("유저 상태 조회 완료: userStatusId={}", statusId);
+        return userStatus;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserStatus> findAll() {
-        return userStatusRepository.findAll();
+        List<UserStatus> userStatuses = userStatusRepository.findAll();
+        log.debug("유저 상태 전체 조회 완료: userStatusCount={}", userStatuses.size());
+        return userStatuses;
     }
 
     @Override
     @Transactional
     public UserStatus update(UUID statusId, UserDto.UpdateReq request) {
-        if (request.getNewLastActiveAt() == null) {
-            throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
-        }
-
         UserStatus userStatus = userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
 
         userStatus.update(request.getNewLastActiveAt());
-        return userStatusRepository.save(userStatus);
+        UserStatus updatedStatus = userStatusRepository.save(userStatus);
+        log.debug("유저 상태 업데이트 완료: userStatusId={}", statusId); // 활동할 때마다 호출되므로 INFO로 남기지 않음
+        return updatedStatus;
     }
 
     @Override
     @Transactional
-    public UserStatus updateByUserId(UUID userId, Instant newLastActiveAt) {
-        if (newLastActiveAt == null) {
-            throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
-        }
-
+    public UserStatusDto.Response updateByUserId(UUID userId, Instant newLastActiveAt) {
         if (!userRepository.existsById(userId)) {
-            throw new NoSuchElementException("해당 id의 유저는 존재하지 않음");
+            throw new UserNotFoundException(Map.of("userId", userId));
         }
 
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() -> new NoSuchElementException("해당 유저의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("userId", userId)));
 
         userStatus.update(newLastActiveAt);
-        return userStatusRepository.save(userStatus);
+        UserStatus updatedStatus = userStatusRepository.save(userStatus);
+        log.debug("유저 상태 업데이트 완료: userId={}", userId); // 활동할 때마다 호출되므로 INFO로 남기지 않음
+        return userStatusMapper.toDto(updatedStatus);
     }
 
     @Override
     @Transactional
     public void delete(UUID statusId) {
+        log.debug("유저 상태 삭제 시작: userStatusId={}", statusId);
         UserStatus userStatus = userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
         userStatusRepository.delete(userStatus);
+        log.info("유저 상태 삭제 완료: userStatusId={}", statusId);
     }
 }

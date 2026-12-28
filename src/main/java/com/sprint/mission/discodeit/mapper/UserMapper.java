@@ -14,5 +14,5 @@ public interface UserMapper {
 
     List<UserDto.Response> toDtoList(List<User> users);
 
-    User toEntity(UserDto.Request request);
+    User toEntity(UserDto.CreateRequest request);
 }

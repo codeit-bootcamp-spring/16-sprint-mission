@@ -18,5 +18,5 @@ public interface ChannelMapper {
     ChannelDto.Response toDto(Channel channel, List<User> participants, Instant lastMessageAt);
 
     @Mapping(target = "type", ignore = true) // 타입은 서비스가 생성 경로에 따라 정함
-    Channel toEntity(ChannelDto.Request request);
+    Channel toEntity(ChannelDto.PublicCreateRequest request);
 }

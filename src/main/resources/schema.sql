@@ -58,6 +58,8 @@ CREATE TABLE messages
     author_id  UUID REFERENCES users (id) ON DELETE SET NULL
 );
 
+CREATE INDEX idx_messages_channel_id_created_at ON messages (channel_id, created_at);
+
 CREATE TABLE message_attachments
 (
     message_id    UUID REFERENCES messages (id) ON DELETE CASCADE        NOT NULL,

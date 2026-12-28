@@ -9,9 +9,9 @@ import java.util.UUID;
 public interface BinaryContentService {
     BinaryContent create(BinaryContentDto.Request request);
 
-    BinaryContent find(UUID contentId);
+    BinaryContentDto.Response find(UUID contentId);
 
-    List<BinaryContent> findAllByIdIn(List<UUID> contentIds);
+    List<BinaryContentDto.Response> findAllByIdIn(List<UUID> contentIds);
 
     void delete(UUID contentId);
 }

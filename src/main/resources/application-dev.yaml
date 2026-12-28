@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:discodeit # 인메모리 DB라 앱을 종료하면 데이터가 사라진다.
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create
+    show-sql: true # 객체 조작이 어떤 SQL로 바뀌는지 확인한다.
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      mode: never # 내장 DB는 schema.sql을 자동 실행하므로, 엔티티 기준 테이블 생성과 겹치지 않게 끈다.
+
+logging:
+  level:
+    com.sprint.mission.discodeit: DEBUG

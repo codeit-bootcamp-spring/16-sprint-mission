@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.dto;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,6 +15,7 @@ public class UserStatusDto {
     @AllArgsConstructor
     @Getter
     public static class Request {
+        @NotNull
         private UUID userId;
     }
 

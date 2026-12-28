@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s # 로컬에서 변화를 바로 보려고 기본값(1분)보다 짧게 둔다.
+
+scrape_configs:
+  - job_name: discodeit
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # 컨테이너 안에서 호스트(Mac)에서 실행 중인 앱에 접근하는 주소. prod 프로필은 8081이다.
+      - targets: ['host.docker.internal:8080']

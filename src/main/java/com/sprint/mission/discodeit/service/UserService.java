@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface UserService {
-    User create(User request, BinaryContentDto.Request profile);
+    UserDto.Response create(UserDto.CreateRequest request, BinaryContentDto.Request profile);
     User find(UUID userId);
-    List<User> findAll();
-    User update(UUID id, BinaryContentDto.Request profile, UserDto.Request request);
+    List<UserDto.Response> findAll();
+    UserDto.Response update(UUID id, BinaryContentDto.Request profile, UserDto.UpdateRequest request);
     void delete(UUID userId);
 }
