@@ -5,45 +5,79 @@ import com.sprint.mission.discodeit.dto.data.ChannelDto;
 import com.sprint.mission.discodeit.dto.request.PrivateChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateRequest;
-import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.service.ChannelService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Slf4j
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/channels")
-@RequiredArgsConstructor
 public class ChannelController implements ChannelApi {
-    private final ChannelService channelService;
 
-    @Override
-    public ResponseEntity<ChannelDto> createPublicChannel(PublicChannelCreateRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.create(request));
-    }
+  private final ChannelService channelService;
 
-    @Override
-    public ResponseEntity<ChannelDto> createPrivateChannel(PrivateChannelCreateRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(channelService.create(request));
-    }
+  @PostMapping(path = "public")
+  public ResponseEntity<ChannelDto> create(@Valid @RequestBody PublicChannelCreateRequest request) {
+    log.debug("공개 채널 생성 요청 - name={}", request.name());
+    ChannelDto createdChannel = channelService.create(request);
+    log.info("공개 채널 생성 완료 - channelId={}", createdChannel.id());
+    return ResponseEntity
+        .status(HttpStatus.CREATED)
+        .body(createdChannel);
+  }
 
-    @Override
-    public ResponseEntity<List<ChannelDto>> findAllByUserId(UUID userId) {
-        return ResponseEntity.ok(channelService.findAllByUserId(userId));
-    }
+  @PostMapping(path = "private")
+  public ResponseEntity<ChannelDto> create(@Valid @RequestBody PrivateChannelCreateRequest request) {
+    log.debug("비공개 채널 생성 요청 - participantCount={}", request.participantIds());
+    ChannelDto createdChannel = channelService.create(request);
+    log.info("비공개 채널 생성 완료 -channelId={}", createdChannel.id());
+    return ResponseEntity
+        .status(HttpStatus.CREATED)
+        .body(createdChannel);
+  }
 
-    @Override
-    public ResponseEntity<ChannelDto> updateChannel(UUID channelId, PublicChannelUpdateRequest request) {
-        return ResponseEntity.ok(channelService.update(channelId, request));
-    }
+  @PatchMapping(path = "{channelId}")
+  public ResponseEntity<ChannelDto> update(@PathVariable("channelId") UUID channelId,
+     @Valid @RequestBody PublicChannelUpdateRequest request) {
+    log.debug("채널 수정 요청 -channelId={}", channelId);
+    ChannelDto updatedChannel = channelService.update(channelId, request);
+    log.info("채널 수정 완료 - channelId={}", updatedChannel.id());
+    return ResponseEntity
+        .status(HttpStatus.OK)
+        .body(updatedChannel);
+  }
 
-    @Override
-    public ResponseEntity<Void> deleteChannel(UUID channelId) {
-        channelService.delete(channelId);
-        return ResponseEntity.noContent().build();
-    }
+  @DeleteMapping(path = "{channelId}")
+  public ResponseEntity<Void> delete(@PathVariable("channelId") UUID channelId) {
+    log.debug("채널 삭제 요청 - channelId={}", channelId);
+    channelService.delete(channelId);
+    log.info("채널 삭제 완료 - channelId={}", channelId);
+    return ResponseEntity
+        .status(HttpStatus.NO_CONTENT)
+        .build();
+  }
+
+  @GetMapping
+  public ResponseEntity<List<ChannelDto>> findAll(@RequestParam("userId") UUID userId) {
+    List<ChannelDto> channels = channelService.findAllByUserId(userId);
+    return ResponseEntity
+        .status(HttpStatus.OK)
+        .body(channels);
+  }
 }
