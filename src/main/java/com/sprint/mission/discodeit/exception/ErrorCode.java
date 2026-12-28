@@ -12,6 +12,7 @@ public enum ErrorCode {
     CHANNEL_NOT_FOUND(404, "해당 채널을 찾을 수 없습니다."),
     DUPLICATE_CHANNEL_NAME(409, "해당 이름을 가진 채널이 이미 존재합니다."),
     PRIVATE_CHANNEL_UPDATE(400, "비공개 채널은 수정할 수 없습니다."),
+    DUPLICATE_CHANNEL_CONTENT(409, "해당 채널의 내용이 수정되지 않았습니다."),
 
     // 메세지
     MESSAGE_NOT_FOUND(404, "해당 메세지를 찾을 수 없습니다."),

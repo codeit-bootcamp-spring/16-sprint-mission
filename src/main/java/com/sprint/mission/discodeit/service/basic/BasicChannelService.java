@@ -7,8 +7,11 @@ import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
+import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
 import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.channel.PublicChannelNameDuplicateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -42,6 +45,10 @@ public class BasicChannelService implements ChannelService {
     String name = request.name();
     String description = request.description();
 
+    if(channelRepository.existsByChannelName(request.name())) {
+      throw new PublicChannelNameDuplicateException(request.name());
+    }
+
     log.info("Public 채널 생성 요청: name={}, description={}", name, description);
     Channel channel = new Channel(ChannelType.PUBLIC, name, description);
 
@@ -54,17 +61,31 @@ public class BasicChannelService implements ChannelService {
   @Transactional
   @Override
   public ChannelDto create(PrivateChannelCreateRequest request) {
-    Channel channel = new Channel(ChannelType.PRIVATE, null, null);
+    List<UUID> participantIds = request.participantIds().stream().distinct().toList();
     log.info("Private 채널 생성 요청: participantCount={}, participantIds={}",
-            request.participantIds().size(), request.participantIds());
+            participantIds.size(), participantIds);
+
+    List<User> users = userRepository.findAllById(participantIds);
+    if (users.size() != participantIds.size()) {
+      List<UUID> foundIds = users.stream().map(User::getId).toList();
+      UUID missingId = participantIds.stream()
+              .filter(id -> !foundIds.contains(id))
+              .findFirst()
+              .orElseThrow();
+      log.warn("Private 채널 생성 실패 -> 존재하지 않는 사용자: userId={}", missingId);
+      throw new UserNotFoundException(missingId);
+    }
+
+    Channel channel = new Channel(ChannelType.PRIVATE, null, null);
     channelRepository.save(channel);
 
-    List<ReadStatus> readStatuses = userRepository.findAllById(request.participantIds()).stream()
-        .map(user -> new ReadStatus(user, channel, channel.getCreatedAt()))
-        .toList();
+    List<ReadStatus> readStatuses = users.stream()
+            .map(user -> new ReadStatus(user, channel, channel.getCreatedAt()))
+            .toList();
     readStatusRepository.saveAll(readStatuses);
 
-    log.info("Private 채널 생성 완료: id={}, participantCount={}", channel.getId(), readStatuses.size());
+    log.info("Private 채널 생성 완료: id={}, participantCount={}",
+            channel.getId(), readStatuses.size());
     return channelMapper.toDto(channel);
   }
 
@@ -105,6 +126,11 @@ public class BasicChannelService implements ChannelService {
             });
     if (channel.getType().equals(ChannelType.PRIVATE)) {
       throw new PrivateChannelUpdateException(channelId);
+    }
+    if (newName != null && !newName.equals(channel.getName())
+            && channelRepository.existsByChannelName(newName)) {
+      log.warn("채널 수정 실패 -> 채널 이름 중복: channelId={}, newName={}", channelId, newName);
+      throw new PublicChannelNameDuplicateException(newName);
     }
     channel.update(newName, newDescription);
     log.info("채널 수정 성공: channelId={}, name={}, description={}",
