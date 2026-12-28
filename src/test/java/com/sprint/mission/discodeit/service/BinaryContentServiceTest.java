@@ -19,6 +19,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -65,9 +66,13 @@ public class BinaryContentServiceTest {
         BinaryContent result = binaryContentService.createAndSaveEntityFromMultipartFile(multipartFile);
 
         // then
-        assertThat(result.getFileName()).isEqualTo(binaryContent.getFileName());
-        assertThat(result.getSize()).isEqualTo(binaryContent.getSize());
-        assertThat(result.getContentType()).isEqualTo(binaryContent.getContentType());
+        ArgumentCaptor<BinaryContent> captor = ArgumentCaptor.forClass(BinaryContent.class);
+        then(binaryContentRepository).should().save(captor.capture());
+
+        assertThat(captor.getValue().getFileName()).isEqualTo(multipartFile.getOriginalFilename());
+        assertThat(captor.getValue().getSize()).isEqualTo(multipartFile.getSize());
+        assertThat(captor.getValue().getContentType()).isEqualTo(multipartFile.getContentType());
+        assertThat(result).isSameAs(binaryContent);
         then(storage).should().put(binaryContent.getId(), multipartFile.getBytes());
     }
 
