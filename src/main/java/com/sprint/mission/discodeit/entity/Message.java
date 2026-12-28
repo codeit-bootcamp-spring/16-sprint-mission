@@ -16,7 +16,8 @@ import java.util.UUID;
 @NoArgsConstructor
 @Getter
 @Setter
-@Table(name = "messages")
+@Table(name = "messages",
+        indexes = @Index(name = "idx_messages_channel_id_created_at", columnList = "channel_id, created_at"))
 public class Message extends BaseUpdatableEntity {
     @Column(columnDefinition = "TEXT")
     private String content;
