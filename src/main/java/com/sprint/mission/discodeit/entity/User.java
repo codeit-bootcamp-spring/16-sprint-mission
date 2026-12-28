@@ -1,7 +1,7 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,32 +9,29 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
-@NoArgsConstructor
 @Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)  // JPA를 위한 기본 생성자
 public class User extends BaseUpdatableEntity {
-  @Column(nullable = false, unique = true, length = 50)
+
+  @Column(length = 50, nullable = false, unique = true)
   private String username;
-
-  @Column(nullable = false, unique = true, length = 100)
+  @Column(length = 100, nullable = false, unique = true)
   private String email;
-
-  @Column(nullable = false, length = 60)
+  @Column(length = 60, nullable = false)
   private String password;
-
-  @OneToOne(fetch = FetchType.LAZY,
-          cascade = CascadeType.ALL,
-          orphanRemoval = true)
-  @JoinColumn(name = "profile_id", unique = true)
-  private BinaryContent profile;     // BinaryContent
-
-  @OneToOne(mappedBy = "user",
-          cascade = CascadeType.ALL,
-          orphanRemoval = true)
+  @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+  @JoinColumn(name = "profile_id", columnDefinition = "uuid")
+  private BinaryContent profile;
+  @JsonManagedReference
+  @Setter(AccessLevel.PROTECTED)
+  @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private UserStatus status;
 
   public User(String username, String email, String password, BinaryContent profile) {
@@ -44,15 +41,8 @@ public class User extends BaseUpdatableEntity {
     this.profile = profile;
   }
 
-  public void setStatus(UserStatus status) {
-    this.status = status; //User -> status 연결
-
-    if(status.getUser() != this) { // 전달받은 status의 유저 필드와 현재 유저객체를 비교
-      status.setUser(this); // 동일하지 않다면 (맨 처음 연결되어있지 않다면) status -> user 연결
-    }
-  }
-
-  public void update(String newUsername, String newEmail, String newPassword, BinaryContent newProfile) {
+  public void update(String newUsername, String newEmail, String newPassword,
+      BinaryContent newProfile) {
     if (newUsername != null && !newUsername.equals(this.username)) {
       this.username = newUsername;
     }
@@ -62,9 +52,8 @@ public class User extends BaseUpdatableEntity {
     if (newPassword != null && !newPassword.equals(this.password)) {
       this.password = newPassword;
     }
-    if (newProfile != null && !newProfile.equals(this.profile)) {
+    if (newProfile != null) {
       this.profile = newProfile;
     }
   }
-
 }

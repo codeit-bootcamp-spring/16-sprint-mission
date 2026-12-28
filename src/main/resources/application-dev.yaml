@@ -1,0 +1,77 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:discodeit
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      # 개발용 H2 테이블을 앱 시작 시 만들고 종료 시 제거한다.
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        # SQL 로그에 줄바꿈과 들여쓰기를 적용한다.
+        format_sql: true
+
+  sql:
+    init:
+      # 테이블 생성은 Hibernate가 맡으므로 schema.sql 자동 실행을 끈다.
+      mode: never
+
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+
+
+logging:
+  level:
+    com.sprint.mission.discodeit: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # /actuator/ 아래에 이 네 주소를 노출한다.
+        include: health,info,metrics,loggers
+
+  endpoint:
+    loggers:
+      # 실행 중인 로그 레벨을 조회할 수 있다.
+      access: read-only
+
+  info:
+    env:
+      # 아래 info: 블록을 /actuator/info 응답에 포함한다.
+      enabled: true
+
+info:
+  app:
+    name: Discodeit
+    version: "1.7.0"
+    java-version: "17"
+    spring-boot-version: "4.1.1"
+
+  datasource:
+    # 위의 H2 연결 설정을 참조한다.
+    url: "${spring.datasource.url}"
+    driver-class-name: "${spring.datasource.driver-class-name}"
+
+  jpa:
+    ddl-auto: "${spring.jpa.hibernate.ddl-auto}"
+
+  storage:
+    # 공통 application.yaml의 저장소 설정을 참조한다.
+    type: "${discodeit.storage.type}"
+    path: "${discodeit.storage.local.root-path}"
+
+  multipart:
+    # 공통 application.yaml의 파일 업로드 제한을 참조한다.
+    max-file-size: "${spring.servlet.multipart.max-file-size}"
+    max-request-size: "${spring.servlet.multipart.max-request-size}"

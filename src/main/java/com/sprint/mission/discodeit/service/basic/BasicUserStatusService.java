@@ -5,99 +5,94 @@ import com.sprint.mission.discodeit.dto.request.UserStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.request.UserStatusUpdateRequest;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
 import com.sprint.mission.discodeit.service.UserStatusService;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
 @Service
-@Transactional(readOnly = true)
 public class BasicUserStatusService implements UserStatusService {
 
   private final UserStatusRepository userStatusRepository;
   private final UserRepository userRepository;
   private final UserStatusMapper userStatusMapper;
 
-  @Override
   @Transactional
+  @Override
   public UserStatusDto create(UserStatusCreateRequest request) {
     UUID userId = request.userId();
+
     User user = userRepository.findById(userId)
-            .orElseThrow(() -> new NoSuchElementException(
-                    "User with id " + userId + " does not exist")
-            );
+        .orElseThrow(() -> new UserNotFoundException(userId));
+    Optional.ofNullable(user.getStatus())
+        .ifPresent(status -> {
+          throw new UserStatusAlreadyExistsException(userId);
+        });
 
-    if (userStatusRepository.findByUserId(userId).isPresent()) {
-      throw new IllegalArgumentException("UserStatus with id " + userId + " already exists");
-    }
-
-    UserStatus userStatus = new UserStatus(request.lastActiveAt()); // userStatus 객체 생성
-    user.setStatus(userStatus); // 위에서 찾은 User에 연결 (양방향 편의 메서드)
-
-    UserStatus savedStatus = userStatusRepository.save(userStatus);
-    return userStatusMapper.toDto(savedStatus);
+    Instant lastActiveAt = request.lastActiveAt();
+    UserStatus userStatus = new UserStatus(user, lastActiveAt);
+    userStatusRepository.save(userStatus);
+    return userStatusMapper.toDto(userStatus);
   }
 
   @Override
   public UserStatusDto find(UUID userStatusId) {
-    UserStatus findStatus = userStatusRepository.findById(userStatusId)
-            .orElseThrow(
-                    () -> new NoSuchElementException("UserStatus with id " + userStatusId + " not found"));
-
-    return userStatusMapper.toDto(findStatus);
+    return userStatusRepository.findById(userStatusId)
+        .map(userStatusMapper::toDto)
+        .orElseThrow(
+            () -> new UserStatusNotFoundException(userStatusId));
   }
 
   @Override
   public List<UserStatusDto> findAll() {
     return userStatusRepository.findAll().stream()
-            .map(userStatusMapper::toDto)
-            .toList();
+        .map(userStatusMapper::toDto)
+        .toList();
   }
 
-  @Override
   @Transactional
+  @Override
   public UserStatusDto update(UUID userStatusId, UserStatusUpdateRequest request) {
     Instant newLastActiveAt = request.newLastActiveAt();
 
     UserStatus userStatus = userStatusRepository.findById(userStatusId)
-            .orElseThrow(
-                    () -> new NoSuchElementException("UserStatus with id " + userStatusId + " not found"));
+        .orElseThrow(
+            () -> new UserStatusNotFoundException(userStatusId));
     userStatus.update(newLastActiveAt);
 
-    UserStatus savedStatus = userStatusRepository.save(userStatus);
-    return userStatusMapper.toDto(savedStatus);
+    return userStatusMapper.toDto(userStatus);
   }
 
-  @Override
   @Transactional
+  @Override
   public UserStatusDto updateByUserId(UUID userId, UserStatusUpdateRequest request) {
     Instant newLastActiveAt = request.newLastActiveAt();
 
     UserStatus userStatus = userStatusRepository.findByUserId(userId)
-            .orElseThrow(
-                    () -> new NoSuchElementException("UserStatus with userId " + userId + " not found"));
+        .orElseThrow(
+            () -> UserStatusNotFoundException.forUser(userId));
     userStatus.update(newLastActiveAt);
 
-    UserStatus savedStatus = userStatusRepository.save(userStatus);
-    return userStatusMapper.toDto(savedStatus);
+    return userStatusMapper.toDto(userStatus);
   }
 
-  @Override
   @Transactional
+  @Override
   public void delete(UUID userStatusId) {
     if (!userStatusRepository.existsById(userStatusId)) {
-      throw new NoSuchElementException("UserStatus with id " + userStatusId + " not found");
+      throw new UserStatusNotFoundException(userStatusId);
     }
     userStatusRepository.deleteById(userStatusId);
   }

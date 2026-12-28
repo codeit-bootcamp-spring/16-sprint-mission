@@ -9,109 +9,129 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.mapper.PageResponseMapper;
+import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Service
 public class BasicMessageService implements MessageService {
 
-  private final MessageRepository messageRepository;
-  private final ChannelRepository channelRepository;
-  private final UserRepository userRepository;
-  private final BinaryContentStorage binaryContentStorage;
-  private final MessageMapper messageMapper;
-  private final PageResponseMapper pageResponseMapper;
+    private final MessageRepository messageRepository;
+    //
+    private final ChannelRepository channelRepository;
+    private final UserRepository userRepository;
+    private final MessageMapper messageMapper;
+    private final BinaryContentStorage binaryContentStorage;
+    private final BinaryContentRepository binaryContentRepository;
+    private final PageResponseMapper pageResponseMapper;
 
-  @Override
-  @Transactional
-  public MessageDto create(
-          MessageCreateRequest request,
-          List<BinaryContentCreateRequest> attachmentRequests
-  ) {
-    UUID channelId = request.channelId();
-    Channel channel = channelRepository.findById(channelId)
-            .orElseThrow(() -> new NoSuchElementException(
-                    "Channel with id " + channelId + " does not exist"));
+    @Transactional
+    @Override
+    public MessageDto create(MessageCreateRequest messageCreateRequest,
+                             List<BinaryContentCreateRequest> binaryContentCreateRequests) {
+        UUID channelId = messageCreateRequest.channelId();
+        UUID authorId = messageCreateRequest.authorId();
 
-    UUID authorId = request.authorId();
-    User author = userRepository.findById(authorId)
-            .orElseThrow(() -> new NoSuchElementException(
-                    "Author with id " + authorId + " does not exist"));
+        Channel channel = channelRepository.findById(channelId)
+                .orElseThrow(
+                        () -> new ChannelNotFoundException(channelId));
+        User author = userRepository.findById(authorId)
+                .orElseThrow(
+                        () -> new UserNotFoundException(authorId)
+                );
 
-    List<BinaryContent> attachments = attachmentRequests.stream()
-            .map(this::storeAttachment)
-            .collect(Collectors.toCollection(ArrayList::new));
+        List<BinaryContent> attachments = binaryContentCreateRequests.stream()
+                .map(attachmentRequest -> {
+                    String fileName = attachmentRequest.fileName();
+                    String contentType = attachmentRequest.contentType();
+                    byte[] bytes = attachmentRequest.bytes();
 
-    Message message = new Message(request.content(), channel, author, attachments);
-    return messageMapper.toDto(messageRepository.save(message));
-  }
+                    BinaryContent binaryContent = new BinaryContent(fileName, (long) bytes.length,
+                            contentType);
+                    binaryContentRepository.save(binaryContent);
+                    binaryContentStorage.put(binaryContent.getId(), bytes);
+                    return binaryContent;
+                })
+                .toList();
 
-  @Override
-  public MessageDto find(UUID messageId) {
-    return messageMapper.toDto(findMessageOrThrow(messageId));
-  }
+        String content = messageCreateRequest.content();
+        Message message = new Message(
+                content,
+                channel,
+                author,
+                attachments
+        );
 
-  @Override
-  public PageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
-    Pageable pageable = PageRequest.of(
-            page, 50, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        messageRepository.save(message);
+        return messageMapper.toDto(message);
+    }
 
-    Slice<MessageDto> messages = messageRepository
-            .findAllByChannelId(channelId, pageable)
-            .map(messageMapper::toDto);
+    @Transactional(readOnly = true)
+    @Override
+    public MessageDto find(UUID messageId) {
+        return messageRepository.findById(messageId)
+                .map(messageMapper::toDto)
+                .orElseThrow(
+                        () -> new MessageNotFoundException(messageId));
+    }
 
-    return pageResponseMapper.fromSlice(messages);
-  }
+    @Transactional(readOnly = true)
+    @Override
+    public PageResponse<MessageDto> findAllByChannelId(UUID channelId, Instant createAt,
+                                                       Pageable pageable) {
+        Slice<MessageDto> slice = messageRepository.findAllByChannelIdWithAuthor(channelId,
+                        Optional.ofNullable(createAt).orElse(Instant.now()),
+                        pageable)
+                .map(messageMapper::toDto);
 
-  @Override
-  @Transactional
-  public MessageDto update(UUID messageId, MessageUpdateRequest request) {
-    Message message = findMessageOrThrow(messageId);
-    message.update(request.newContent());
+        Instant nextCursor = null;
+        if (!slice.getContent().isEmpty()) {
+            nextCursor = slice.getContent().get(slice.getContent().size() - 1)
+                    .createdAt();
+        }
 
-    // 수정 시각을 DTO에 담기 전에 Auditing이 실행되도록 반영.
-    messageRepository.flush();
+        return pageResponseMapper.fromSlice(slice, nextCursor);
+    }
 
-    return messageMapper.toDto(message);
-  }
+    @Transactional
+    @Override
+    public MessageDto update(UUID messageId, MessageUpdateRequest request) {
+        String newContent = request.newContent();
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(
+                        () -> new MessageNotFoundException(messageId));
+        message.update(newContent);
+        return messageMapper.toDto(message);
+    }
 
-  @Override
-  @Transactional
-  public void delete(UUID messageId) {
-    messageRepository.delete(findMessageOrThrow(messageId));
-  }
+    @Transactional
+    @Override
+    public void delete(UUID messageId) {
+        if (!messageRepository.existsById(messageId)) {
+            throw new MessageNotFoundException(messageId);
+        }
 
-  private Message findMessageOrThrow(UUID messageId) {
-    return messageRepository.findById(messageId)
-            .orElseThrow(() -> new NoSuchElementException(
-                    "Message with id " + messageId + " not found"));
-  }
-
-  private BinaryContent storeAttachment(BinaryContentCreateRequest request) {
-    byte[] bytes = request.bytes();
-    BinaryContent attachment = new BinaryContent(
-            request.fileName(), (long) bytes.length, request.contentType());
-
-    binaryContentStorage.put(attachment.getId(), bytes);
-    return attachment;
-  }
+        messageRepository.deleteById(messageId);
+    }
 }

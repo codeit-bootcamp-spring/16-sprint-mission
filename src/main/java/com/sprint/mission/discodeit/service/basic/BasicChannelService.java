@@ -7,122 +7,104 @@ import com.sprint.mission.discodeit.dto.request.PublicChannelUpdateRequest;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
 import com.sprint.mission.discodeit.entity.ReadStatus;
-import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
-import java.time.Instant;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Service
 public class BasicChannelService implements ChannelService {
 
   private final ChannelRepository channelRepository;
-  private final UserRepository userRepository;
+  //
   private final ReadStatusRepository readStatusRepository;
   private final MessageRepository messageRepository;
+  private final UserRepository userRepository;
   private final ChannelMapper channelMapper;
 
-  @Override
   @Transactional
+  @Override
   public ChannelDto create(PublicChannelCreateRequest request) {
-    Channel channel = new Channel(
-            ChannelType.PUBLIC, request.name(), request.description());
+    String name = request.name();
+    String description = request.description();
+    Channel channel = new Channel(ChannelType.PUBLIC, name, description);
 
-    Channel savedChannel = channelRepository.save(channel);
-    return channelMapper.toDto(savedChannel, List.of(), null);
+    channelRepository.save(channel);
+    return channelMapper.toDto(channel);
   }
 
-  @Override
   @Transactional
+  @Override
   public ChannelDto create(PrivateChannelCreateRequest request) {
-    List<User> participants = request.participantIds().stream()
-            .distinct()
-            .map(userId -> userRepository.findById(userId)
-                    .orElseThrow(() -> new NoSuchElementException(
-                            "User with id " + userId + " not found")))
-            .toList();
+    Channel channel = new Channel(ChannelType.PRIVATE, null, null);
+    channelRepository.save(channel);
 
-    Channel savedChannel = channelRepository.save(
-            new Channel(ChannelType.PRIVATE, null, null));
+    List<ReadStatus> readStatuses = userRepository.findAllById(request.participantIds()).stream()
+        .map(user -> new ReadStatus(user, channel, channel.getCreatedAt()))
+        .toList();
+    readStatusRepository.saveAll(readStatuses);
 
-    participants.stream()
-            .map(user -> new ReadStatus(user, savedChannel, savedChannel.getCreatedAt()))
-            .forEach(readStatusRepository::save);
-
-    return channelMapper.toDto(savedChannel, participants, null);
+    return channelMapper.toDto(channel);
   }
 
+  @Transactional(readOnly = true)
   @Override
   public ChannelDto find(UUID channelId) {
-    return toDto(findChannelOrThrow(channelId));
+    return channelRepository.findById(channelId)
+        .map(channelMapper::toDto)
+        .orElseThrow(
+            () -> new ChannelNotFoundException(channelId));
   }
 
+  @Transactional(readOnly = true)
   @Override
   public List<ChannelDto> findAllByUserId(UUID userId) {
-    List<UUID> subscribedChannelIds = readStatusRepository.findAllByUserId(userId).stream()
-            .map(readStatus -> readStatus.getChannel().getId())
-            .toList();
+    List<UUID> mySubscribedChannelIds = readStatusRepository.findAllByUserId(userId).stream()
+        .map(ReadStatus::getChannel)
+        .map(Channel::getId)
+        .toList();
 
-    return channelRepository.findAll().stream()
-            .filter(channel -> channel.getType() == ChannelType.PUBLIC
-                    || subscribedChannelIds.contains(channel.getId()))
-            .map(this::toDto)
-            .toList();
+    return channelRepository.findAllByTypeOrIdIn(ChannelType.PUBLIC, mySubscribedChannelIds)
+        .stream()
+        .map(channelMapper::toDto)
+        .toList();
   }
 
-  @Override
   @Transactional
+  @Override
   public ChannelDto update(UUID channelId, PublicChannelUpdateRequest request) {
-    Channel channel = findChannelOrThrow(channelId);
-
-    if (channel.getType() == ChannelType.PRIVATE) {
-      throw new IllegalArgumentException("Private channel cannot be updated");
+    String newName = request.newName();
+    String newDescription = request.newDescription();
+    Channel channel = channelRepository.findById(channelId)
+        .orElseThrow(
+            () -> new ChannelNotFoundException(channelId));
+    if (channel.getType().equals(ChannelType.PRIVATE)) {
+      throw new PrivateChannelUpdateException(channelId);
     }
-
-    channel.update(request.newName(), request.newDescription());
-    return toDto(channel);
+    channel.update(newName, newDescription);
+    return channelMapper.toDto(channel);
   }
 
-  @Override
   @Transactional
+  @Override
   public void delete(UUID channelId) {
-    Channel channel = findChannelOrThrow(channelId);
+    if (!channelRepository.existsById(channelId)) {
+      throw new ChannelNotFoundException(channelId);
+    }
 
     messageRepository.deleteAllByChannelId(channelId);
     readStatusRepository.deleteAllByChannelId(channelId);
-    channelRepository.delete(channel);
-  }
 
-  private Channel findChannelOrThrow(UUID channelId) {
-    return channelRepository.findById(channelId)
-            .orElseThrow(() -> new NoSuchElementException(
-                    "Channel with id " + channelId + " not found"));
-  }
-
-  private ChannelDto toDto(Channel channel) {
-    Instant lastMessageAt = messageRepository
-            .findTopByChannel_IdOrderByCreatedAtDesc(channel.getId())
-            .map(MessageRepository.LastMessageAt::getCreatedAt)
-            .orElse(null);
-
-    List<User> participants = List.of();
-    if (channel.getType() == ChannelType.PRIVATE) {
-      participants = readStatusRepository.findAllByChannelId(channel.getId()).stream()
-              .map(ReadStatus::getUser)
-              .toList();
-    }
-
-    return channelMapper.toDto(channel, participants, lastMessageAt);
+    channelRepository.deleteById(channelId);
   }
 }
