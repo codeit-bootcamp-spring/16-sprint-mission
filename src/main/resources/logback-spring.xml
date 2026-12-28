@@ -1,5 +1,5 @@
 <configuration>
-    <property name="DISCODEIT_LOG_PATTERN" value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} - %msg%replace(%X{traceId}){'^(.+)$',' [traceId=$1]'}%n%ex"/>
+    <property name="DISCODEIT_LOG_PATTERN" value="%d{yy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %.36logger{36} [%X{traceId} | %X{requestMethod} | %X{requestUrl}] - %msg%n%ex"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
