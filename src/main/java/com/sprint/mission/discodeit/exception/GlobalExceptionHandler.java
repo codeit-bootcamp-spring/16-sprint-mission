@@ -1,10 +1,13 @@
 package com.sprint.mission.discodeit.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -22,17 +25,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DiscodeitException.class)
     public ResponseEntity<ErrorResponse> handleDiscodeitException(
-            DiscodeitException e,
-            HttpServletRequest request
+            DiscodeitException e
     ) {
         ErrorCode errorCode = e.getErrorCode();
 
         if (errorCode.getStatus().is5xxServerError()) {
-            log.error("서버 예외 발생 - method={}, uri={}, code={}, details={}",
-                    request.getMethod(), request.getRequestURI(), errorCode, e.getDetails(), e);
+            log.error("서버 예외 발생 - code={}, details={}",
+                    errorCode, e.getDetails(), e);
         } else {
-            log.warn("비즈니스 예외 발생 - method={}, uri={}, code={}, details={}",
-                    request.getMethod(), request.getRequestURI(), errorCode, e.getDetails());
+            log.warn("비즈니스 예외 발생 - code={}, details={}",
+                    errorCode, e.getDetails());
         }
 
         return error(errorCode, e.getDetails(), e);
@@ -40,30 +42,43 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({IOException.class, UncheckedIOException.class})
     public ResponseEntity<ErrorResponse> handleIOException(
-            Exception e,
-            HttpServletRequest request
+            Exception e
     ) {
-        log.error("파일 처리 실패 - method={}, uri={}",
-                request.getMethod(), request.getRequestURI(), e);
+        log.error("파일 처리 실패", e);
 
         return error(ErrorCode.FILE_STORAGE_ERROR, e);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
-            IllegalArgumentException e,
-            HttpServletRequest request
-    ) {
-        log.warn("잘못된 요청 - method={}, uri={}",
-                request.getMethod(), request.getRequestURI());
-
+    @ExceptionHandler({
+            IllegalArgumentException.class,
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class
+    })
+    public ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
+        log.warn("잘못된 요청 형식 - type={}", e.getClass().getSimpleName());
         return error(ErrorCode.INVALID_REQUEST, e);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpectedException(Exception e) {
+        if (e instanceof org.springframework.web.ErrorResponse response
+                && response.getStatusCode().is4xxClientError()) {
+            log.warn("요청 처리 실패 - type={}", e.getClass().getSimpleName());
+            return ResponseEntity.status(response.getStatusCode())
+                    .headers(response.getHeaders())
+                    .body(new ErrorResponse(java.time.Instant.now(), ErrorCode.INVALID_REQUEST.name(),
+                            ErrorCode.INVALID_REQUEST.getMessage(), Map.of(), e.getClass().getSimpleName(),
+                            response.getStatusCode().value()));
+        }
+        log.error("서버 내부 오류 발생", e);
+        return error(ErrorCode.INTERNAL_SERVER_ERROR, e);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
-            MethodArgumentNotValidException e,
-            HttpServletRequest request
+            MethodArgumentNotValidException e
     ) {
         String message = e.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": "
@@ -75,8 +90,7 @@ public class GlobalExceptionHandler {
                 .distinct()
                 .toList();
 
-        log.warn("요청 데이터 검증 실패 - method={}, uri={}, fields={}",
-                request.getMethod(), request.getRequestURI(), fields);
+        log.warn("요청 데이터 검증 실패 - fields={}", fields);
 
         return error(
                 ErrorCode.VALIDATION_FAILED,
@@ -87,11 +101,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceededException(
-            MaxUploadSizeExceededException e,
-            HttpServletRequest request
+            MaxUploadSizeExceededException e
     ) {
-        log.warn("파일 업로드 실패 - 최대 파일 크기 초과, method={}, uri={}",
-                request.getMethod(), request.getRequestURI());
+        log.warn("파일 업로드 실패 - 최대 파일 크기 초과");
 
         return error(ErrorCode.FILE_SIZE_EXCEEDED, e);
     }

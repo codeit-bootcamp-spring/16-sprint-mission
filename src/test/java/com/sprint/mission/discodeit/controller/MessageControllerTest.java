@@ -317,4 +317,38 @@ class MessageControllerTest {
 
         verify(messageService).deleteMessage(messageId);
     }
+
+    @Test
+    void rejectInvalidMessageRequests() throws Exception {
+        mockMvc.perform(patch("/api/messages/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.details.fields[0]").value("newContent"));
+
+        mockMvc.perform(patch("/api/messages/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        mockMvc.perform(delete("/api/messages/invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        mockMvc.perform(get("/api/messages"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        verifyNoInteractions(messageService);
+    }
+
+    @Test
+    void returnErrorResponseForUnexpectedFailure() throws Exception {
+        UUID id = UUID.randomUUID();
+        doThrow(new IllegalStateException()).when(messageService).deleteMessage(id);
+
+        mockMvc.perform(delete("/api/messages/{id}", id))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+                .andExpect(jsonPath("$.status").value(500));
+    }
 }
