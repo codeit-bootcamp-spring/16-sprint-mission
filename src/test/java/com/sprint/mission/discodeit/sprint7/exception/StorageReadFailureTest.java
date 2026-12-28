@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit;
+package com.sprint.mission.discodeit.sprint7.exception;
 
 import com.sprint.mission.discodeit.controller.BinaryContentController;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standal
 class StorageReadFailureTest {
 
     @Test
-    void returns500WhenStoredFileCannotBeRead() throws Exception {
+    void returns500WhenMetadataLookupFails() throws Exception {
         UUID fileId = UUID.randomUUID();
         var repository = mock(BinaryContentRepository.class);
         when(repository.findMetadataById(fileId)).thenThrow(new DataAccessResourceFailureException("read failed"));

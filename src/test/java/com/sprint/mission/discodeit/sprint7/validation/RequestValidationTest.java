@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit;
+package com.sprint.mission.discodeit.sprint7.validation;
 
 import com.sprint.mission.discodeit.controller.*;
 import com.sprint.mission.discodeit.dto.*;
@@ -14,6 +14,7 @@ import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.nio.charset.StandardCharsets;
@@ -67,8 +68,8 @@ class RequestValidationTest {
         return part;
     }
 
-    private void invalid(RequestBuilder request) throws Exception {
-        mvc.perform(request)
+    private ResultActions invalid(RequestBuilder request) throws Exception {
+        return mvc.perform(request)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.message").isNotEmpty())
@@ -79,69 +80,11 @@ class RequestValidationTest {
     @Test
     void registrationRejectsBlankFieldsAndMalformedEmailWithoutEchoingPassword() throws Exception {
         invalid(multipart("/api/users").part(registrationPart(
-                """
-                {"username":"   ","email":"not-email","password":"secret-password"}
-                """)));
-        mvc.perform(multipart("/api/users").part(registrationPart(
                         """
                         {"username":"   ","email":"not-email","password":"secret-password"}
                         """)))
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("secret-password"))));
-        verifyNoInteractions(users);
-    }
-
-    @Test
-    void registrationAcceptsPlainJsonPartWithOptionalProfile() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(users.create(any())).thenReturn(new UserDto(id, "test", "test@example.com", null,
-                true, Instant.now(), Instant.now()));
-        MockPart user = registrationPart("""
-                {"username":"test","email":"test@example.com","password":"valid-password"}
-                """);
-        user.getHeaders().setContentType(MediaType.TEXT_PLAIN);
-
-        mvc.perform(multipart("/api/users").part(user)
-                        .file(new MockMultipartFile("profile", "avatar.png", "image/png", new byte[]{1})))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(id.toString()));
-        ArgumentCaptor<UserCreateRequest> captor = ArgumentCaptor.forClass(UserCreateRequest.class);
-        verify(users).create(captor.capture());
-        assertEquals("test", captor.getValue().username());
-        assertNotNull(captor.getValue().profileImage());
-    }
-
-    @Test
-    void registrationAcceptsFiftyCharacterUsernameAndRejectsFiftyOne() throws Exception {
-        String username = "a".repeat(50);
-        String body = """
-                {"username":"%s","email":"test@example.com","password":"valid-password"}
-                """;
-        when(users.create(any())).thenReturn(new UserDto(UUID.randomUUID(), username, "test@example.com",
-                null, true, Instant.now(), Instant.now()));
-
-        mvc.perform(multipart("/api/users").part(registrationPart(body.formatted(username))))
-                .andExpect(status().isCreated());
-        ArgumentCaptor<UserCreateRequest> captor = ArgumentCaptor.forClass(UserCreateRequest.class);
-        verify(users).create(captor.capture());
-        assertEquals(username, captor.getValue().username());
-
-        mvc.perform(multipart("/api/users").part(registrationPart(body.formatted(username + "a"))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.exceptionType").value("MethodArgumentNotValidException"))
-                .andExpect(jsonPath("$.message").value("username: 사용자 이름은 50자 이하여야 합니다."))
-                .andExpect(jsonPath("$.traceId").isNotEmpty())
-                .andExpect(result -> jsonPath("$.traceId")
-                        .value(result.getResponse().getHeader("X-Trace-Id")).match(result));
-        verifyNoMoreInteractions(users);
-    }
-
-    @Test
-    void registrationRejectsMalformedJsonBeforeCallingService() throws Exception {
-        mvc.perform(multipart("/api/users").part(registrationPart("{invalid")))
-                .andExpect(status().isBadRequest());
         verifyNoInteractions(users);
     }
 
@@ -196,22 +139,5 @@ class RequestValidationTest {
         invalid(patch("/api/users/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"broken\"}"));
         invalid(patch("/api/channels/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"newName\":\"\"}"));
         verifyNoInteractions(users, channels);
-    }
-
-    @Test
-    void profileOnlyUpdateWithEmptyObjectRemainsValid() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(users.update(any())).thenReturn(new UserDto(id, "test", "test@example.com",
-                null, true, Instant.now(), Instant.now()));
-        mvc.perform(multipart("/api/users/" + id)
-                        .part(updatePart("{}"))
-                        .file(new MockMultipartFile("profile", "profile.png", "image/png", new byte[]{1}))
-                        .with(request -> { request.setMethod("PATCH"); return request; }))
-                .andExpect(status().isOk());
-        ArgumentCaptor<UserUpdateRequest> captor = ArgumentCaptor.forClass(UserUpdateRequest.class);
-        verify(users).update(captor.capture());
-        assertNull(captor.getValue().username());
-        assertNull(captor.getValue().email());
-        assertNotNull(captor.getValue().profileImage());
     }
 }

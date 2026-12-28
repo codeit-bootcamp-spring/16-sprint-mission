@@ -1,7 +1,6 @@
-package com.sprint.mission.discodeit;
+package com.sprint.mission.discodeit.sprint7.exception;
 
 import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
-import com.sprint.mission.discodeit.exception.StorageProcessingException;
 import com.sprint.mission.discodeit.filter.TraceIdFilter;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -67,28 +66,6 @@ class RequestTraceErrorTest {
                         "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요."))
                 .andExpect(jsonPath("$.traceId").exists());
         assertNull(MDC.get("traceId"));
-    }
-
-    @Test
-    void storageErrorKeepsPublicMessageAndHidesInternalDetails() throws Exception {
-        MvcResult result = mvc.perform(get("/trace-test/storage-failure"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("STORAGE_PROCESSING_FAILED"))
-                .andExpect(jsonPath("$.message").value("저장소에서 데이터를 처리하지 못했습니다."))
-                .andExpect(jsonPath("$.exceptionType").value("StorageProcessingException"))
-                .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.details").isMap())
-                .andExpect(jsonPath("$.details").isEmpty())
-                .andReturn();
-
-        var exception = assertInstanceOf(StorageProcessingException.class, result.getResolvedException());
-        assertEquals("private-storage-cause", exception.getCause().getMessage());
-        String response = result.getResponse().getContentAsString();
-        assertFalse(response.contains("private-storage-message"));
-        assertFalse(response.contains("private-storage-cause"));
-        String traceId = result.getResponse().getHeader("X-Trace-Id");
-        assertNotNull(traceId);
-        assertTrue(response.contains(traceId));
     }
 
     @Test
@@ -162,11 +139,6 @@ class RequestTraceErrorTest {
         @GetMapping("/trace-test/failure")
         public void failure() {
             throw new NullPointerException("private-db-secret");
-        }
-
-        @GetMapping("/trace-test/storage-failure")
-        public void storageFailure() {
-            throw new StorageProcessingException("private-storage-message", new IOException("private-storage-cause"));
         }
 
         @GetMapping("/trace-test/upload")

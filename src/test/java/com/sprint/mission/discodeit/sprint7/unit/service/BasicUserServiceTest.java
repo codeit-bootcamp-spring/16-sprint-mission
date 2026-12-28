@@ -1,4 +1,4 @@
-package com.sprint.mission.discodeit.unit.service;
+package com.sprint.mission.discodeit.sprint7.unit.service;
 
 import com.sprint.mission.discodeit.dto.UserCreateRequest;
 import com.sprint.mission.discodeit.dto.UserUpdateRequest;
