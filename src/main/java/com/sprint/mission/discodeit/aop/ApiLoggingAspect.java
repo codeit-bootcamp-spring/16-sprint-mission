@@ -5,13 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Slf4j
 @Aspect
-@Component
+//@Component // 요청 로깅은 MDCLoggingInterceptor로 대체하므로 일시적으로 빈 등록 해제
 public class ApiLoggingAspect {
     @Around("execution(* com.sprint.mission.discodeit.controller..*(..))")
     public Object logApi(ProceedingJoinPoint joinPoint) throws Throwable {
