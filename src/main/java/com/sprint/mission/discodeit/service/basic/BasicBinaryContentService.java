@@ -34,7 +34,6 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContent binaryContent = binaryContentRepository.save(
                 new BinaryContent(request.getFilename(), request.getSize(), request.getContentType()));
         binaryContentStorage.put(binaryContent.getId(), request.getBytes());
-        log.info("파일 생성 완료: contentId={}, size={}", binaryContent.getId(), binaryContent.getSize());
         return binaryContent;
     }
 
