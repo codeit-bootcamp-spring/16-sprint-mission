@@ -22,6 +22,12 @@ spring:
       # 테이블 생성은 Hibernate가 맡으므로 schema.sql 자동 실행을 끈다.
       mode: never
 
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+
+
 logging:
   level:
     com.sprint.mission.discodeit: DEBUG
