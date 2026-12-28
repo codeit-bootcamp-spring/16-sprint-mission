@@ -3,6 +3,7 @@ package com.sprint.mission.discodeit.controller;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.service.basic.BasicUserService;
 import com.sprint.mission.discodeit.service.basic.BasicUserStatusService;
 import com.sprint.mission.discodeit.validation.ContentValidator;
@@ -28,10 +29,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -156,5 +160,32 @@ public class UserControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    @DisplayName("유저 삭제 성공")
+    void delete_user_success_test() throws Exception {
+        // given
+        UUID userId = UUID.randomUUID();
+
+        // when, then
+        mvc.perform(delete("/api/users/{userId}", userId))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+        verify(userService).delete(userId);
+    }
+
+    @Test
+    @DisplayName("해당 id의 유저가 존재하지 않을 경우 유저 삭제 실패")
+    void delete_user_not_found_fail_test() throws Exception {
+        // given
+        UUID userId = UUID.randomUUID();
+        willThrow(new UserNotFoundException(Map.of("userId", userId))).given(userService).delete(userId);
+
+        // when, then
+        mvc.perform(delete("/api/users/{userId}", userId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"))
+                .andExpect(jsonPath("$.details.userId").value(userId.toString()));
     }
 }
