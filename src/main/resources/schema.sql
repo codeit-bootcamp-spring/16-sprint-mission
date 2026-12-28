@@ -74,5 +74,6 @@ CREATE TABLE message_attachments (
              ON DELETE CASCADE,                -- 메시지 삭제 시 이 연결 행도 삭제
      attachment_id uuid NOT NULL           -- NN. 첨부 파일 ID
          REFERENCES binary_contents (id)   -- FK. 파일 참조
-             ON DELETE CASCADE                 -- 파일 삭제 시 이 연결 행도 삭제
+             ON DELETE CASCADE,                -- 파일 삭제 시 이 연결 행도 삭제
+     CONSTRAINT uq_message_attachments_attachment_id UNIQUE (attachment_id)
 );

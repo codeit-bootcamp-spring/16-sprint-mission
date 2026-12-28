@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
@@ -10,6 +11,7 @@ import com.sprint.mission.discodeit.mapper.BinaryContentMapper;
 import org.springframework.http.ResponseEntity;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicBinaryContentService implements BinaryContentService {
 
     private final BinaryContentRepository binaryContentRepository;
@@ -31,14 +34,15 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     public BinaryContent create(BinaryContentCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("바이너리 콘텐츠 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("바이너리 콘텐츠 생성 요청은 null일 수 없습니다.");
         }
         byte[] data = request.data();
         if (request.fileName() == null || request.contentType() == null || data == null) {
-            throw new IllegalArgumentException("파일 이름, 콘텐츠 타입, 데이터는 필수입니다.");
+            throw new InvalidInputException("파일 이름, 콘텐츠 타입, 데이터는 필수입니다.");
         }
 
         BinaryContent binaryContent = new BinaryContent(request.fileName(), request.contentType(), data.length);
+        log.debug("파일 업로드 저장 처리 binaryContentId={} sizeBytes={}", binaryContent.getId(), data.length);
         binaryContentStorage.put(binaryContent.getId(), data);
         return binaryContentRepository.save(binaryContent);
     }
@@ -55,7 +59,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Transactional(readOnly = true)
     public List<BinaryContent> findAllByIdIn(List<UUID> ids) {
         if (ids == null) {
-            throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
+            throw new InvalidInputException("ID 목록은 null일 수 없습니다.");
         }
         if (ids.isEmpty()) {
             return List.of();
@@ -91,6 +95,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     @Transactional(readOnly = true)
     public BinaryContentMetadata findMetadataById(UUID id) {
+        log.debug("파일 메타데이터 조회 binaryContentId={}", id);
         return binaryContentRepository.findMetadataById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "BinaryContent with id " + id + " not found"));
@@ -100,7 +105,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Transactional(readOnly = true)
     public List<BinaryContentMetadata> findAllMetadataByIdIn(List<UUID> ids) {
         if (ids == null) {
-            throw new IllegalArgumentException("ID 목록은 null일 수 없습니다.");
+            throw new InvalidInputException("ID 목록은 null일 수 없습니다.");
         }
         List<UUID> requested = ids.stream().filter(Objects::nonNull).distinct().toList();
         if (requested.isEmpty()) {

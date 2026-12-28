@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.AuthLoginRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.User;
@@ -33,14 +34,14 @@ public class BasicAuthService implements AuthService {
 
         String storedPassword = user.getPassword();
         if (!accountPasswords.matches(request.password(), storedPassword)) {
-            throw new IllegalArgumentException("Wrong password");
+            throw new InvalidInputException("Wrong password");
         }
         if (accountPasswords.isLegacy(storedPassword)) {
             int changed = userRepository.upgradeLegacyPassword(
                     user.getId(), storedPassword, accountPasswords.encode(request.password()));
             if (changed == 0 && userRepository.findStoredPasswordById(user.getId())
                     .filter(password -> accountPasswords.matches(request.password(), password)).isEmpty()) {
-                throw new IllegalArgumentException("Wrong password");
+                throw new InvalidInputException("Wrong password");
             }
         }
 

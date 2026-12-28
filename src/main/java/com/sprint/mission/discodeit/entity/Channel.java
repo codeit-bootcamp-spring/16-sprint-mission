@@ -1,15 +1,14 @@
 package com.sprint.mission.discodeit.entity;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.entity.base.BaseUpdatableEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Transient;
 import lombok.AccessLevel;
 import lombok.Getter;
-import java.time.Instant;
 
 @Getter
 @Entity
@@ -24,8 +23,6 @@ public class Channel extends BaseUpdatableEntity {
     private String name;
     @Column(length = 500)
     private String description;
-    @Transient
-    private Instant lastMessageAt;
 
     protected Channel() {
     }
@@ -38,7 +35,7 @@ public class Channel extends BaseUpdatableEntity {
     public Channel(ChannelType type, String name, String description) {
         super();
         if (type == null) {
-            throw new IllegalArgumentException("Channel type cannot be null.");
+            throw new InvalidInputException("Channel type cannot be null.");
         }
         this.type = type;
         this.name = name;
@@ -48,11 +45,6 @@ public class Channel extends BaseUpdatableEntity {
     public void update(String name, String description) {
         this.name = name;
         this.description = description;
-        updateUpdatedAt();
-    }
-
-    public void updateLastMessageAt(Instant lastMessageAt) {
-        this.lastMessageAt = lastMessageAt;
     }
 
     public ChannelType getType() {

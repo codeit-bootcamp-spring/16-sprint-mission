@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.BinaryContentCreateRequest;
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.MessageCreateRequest;
@@ -26,6 +27,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
@@ -33,7 +35,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicMessageService implements MessageService {
 
     private static final int MESSAGE_PAGE_SIZE = 50;
@@ -64,9 +66,10 @@ public class BasicMessageService implements MessageService {
     @Override
     public MessageDto create(MessageCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("Message create request cannot be null.");
+            throw new InvalidInputException("Message create request cannot be null.");
         }
 
+        log.debug("메시지 생성 처리 channelId={} attachmentCount={}", request.channelId(), request.attachments().size());
         User author = userRepository.findById(request.authorId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Author with id " + request.authorId() + " not found"));
@@ -76,13 +79,13 @@ public class BasicMessageService implements MessageService {
 
         if (channel.getType() == ChannelType.PRIVATE
                 && readStatusRepository.findByUser_IdAndChannel_Id(author.getId(), channel.getId()).isEmpty()) {
-            throw new IllegalArgumentException("비공개 채널 참여자만 메시지를 작성할 수 있습니다.");
+            throw new InvalidInputException("비공개 채널 참여자만 메시지를 작성할 수 있습니다.");
         }
 
         List<BinaryContent> attachments = new ArrayList<>();
         for (BinaryContentCreateRequest file : request.attachments()) {
             if (file == null) {
-                throw new IllegalArgumentException("Attachment request cannot be null.");
+                throw new InvalidInputException("Attachment request cannot be null.");
             }
             attachments.add(binaryContentService.create(file));
         }
@@ -101,7 +104,7 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     public OffsetPageResponse<MessageDto> findAllByChannelId(UUID channelId, int page) {
         if (page < 0) {
-            throw new IllegalArgumentException("page는 0 이상이어야 합니다.");
+            throw new InvalidInputException("page는 0 이상이어야 합니다.");
         }
         validateChannelExists(channelId);
         var slice = toDtoSlice(messageRepository.findByChannel_Id(
@@ -113,47 +116,33 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     public PageResponse<MessageDto> findAllByChannelId(UUID channelId, MessageCursor cursor, int size) {
         if (size < 1 || size > MESSAGE_PAGE_SIZE) {
-            throw new IllegalArgumentException("size는 1 이상 50 이하여야 합니다.");
+            throw new InvalidInputException("size는 1 이상 50 이하여야 합니다.");
         }
         validateChannelExists(channelId);
 
-        Slice<Message> slice = cursor != null && cursor.id() != null
-                ? messageRepository.findBeforeCursor(
-                        channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, size))
-                : findWithoutSplittingTimestamp(channelId, cursor, size);
+        var page = PageRequest.of(0, size, NEWEST_FIRST);
+        Slice<Message> slice;
+        if (cursor == null) {
+            slice = messageRepository.findByChannel_Id(channelId, page);
+        } else if (cursor.id() != null) {
+            slice = messageRepository.findBeforeCursor(
+                    channelId, cursor.createdAt(), cursor.id(), PageRequest.of(0, size));
+        } else {
+            var ids = messageRepository.findIdsAtTimestamp(channelId, cursor.createdAt(), PageRequest.of(0, 2));
+            if (ids.size() > 1) {
+                throw new InvalidInputException(
+                        "같은 작성 시각의 메시지가 여러 건입니다. 다음 페이지를 조회하려면 cursorId를 함께 보내주세요.");
+            }
+            slice = messageRepository.findByChannel_IdAndCreatedAtLessThan(channelId, cursor.createdAt(), page);
+        }
 
         return pageResponseMapper.fromSlice(toDtoSlice(slice),
                 last -> new MessageCursor(last.createdAt(), last.id()));
     }
 
-    private Slice<Message> findWithoutSplittingTimestamp(UUID channelId, MessageCursor cursor, int size) {
-        var requestedPage = PageRequest.of(0, size, NEWEST_FIRST);
-        var probe = PageRequest.of(0, size + 1, NEWEST_FIRST);
-        var rows = (cursor == null
-                ? messageRepository.findByChannel_Id(channelId, probe)
-                : messageRepository.findByChannel_IdAndCreatedAtLessThan(channelId, cursor.createdAt(), probe))
-                .getContent();
-        if (rows.size() <= size) {
-            return new SliceImpl<>(rows, requestedPage, false);
-        }
-
-        Instant boundary = rows.get(size).getCreatedAt();
-        int end = size;
-        while (end > 0 && rows.get(end - 1).getCreatedAt().equals(boundary)) {
-            end--;
-        }
-        if (end > 0) {
-            return new SliceImpl<>(rows.subList(0, end), requestedPage, true);
-        }
-
-        // A time-only cursor cannot split a group that alone exceeds the page size.
-        return new SliceImpl<>(messageRepository.findAllByChannel_IdAndCreatedAtOrderByIdDesc(channelId, boundary),
-                requestedPage, messageRepository.existsByChannel_IdAndCreatedAtLessThan(channelId, boundary));
-    }
-
     private void validateChannelExists(UUID channelId) {
         if (!channelRepository.existsById(channelId)) {
-            throw new IllegalArgumentException("Not Found channel id: " + channelId);
+            throw new ResourceNotFoundException("Channel with id " + channelId + " not found");
         }
     }
 
@@ -186,12 +175,13 @@ public class BasicMessageService implements MessageService {
     @Override
     public MessageDto update(MessageUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("Message update request cannot be null.");
+            throw new InvalidInputException("Message update request cannot be null.");
         }
         if (request.messageId() == null) {
-            throw new IllegalArgumentException("Message ID cannot be null.");
+            throw new InvalidInputException("Message ID cannot be null.");
         }
 
+        log.debug("메시지 수정 처리 messageId={}", request.messageId());
         Message message = findMessage(request.messageId());
         message.update(request.content());
         messageRepository.flush();
@@ -205,6 +195,7 @@ public class BasicMessageService implements MessageService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("메시지 삭제 처리 messageId={}", id);
         deleteMessages(List.of(findMessage(id)));
     }
 

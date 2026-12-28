@@ -10,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface MessageRepository extends JpaRepository<Message, UUID> {
@@ -32,11 +31,13 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
                                     @Param("id") UUID id,
                                     Pageable pageable);
 
-    List<Message> findAllByChannel_IdAndCreatedAtOrderByIdDesc(UUID channelId, Instant createdAt);
-
-    boolean existsByChannel_IdAndCreatedAtLessThan(UUID channelId, Instant createdAt);
-
-    Optional<Message> findFirstByChannel_IdOrderByCreatedAtDesc(UUID channelId);
+    @Query("""
+            select m.id from Message m
+            where m.channel.id = :channelId and m.createdAt = :createdAt
+            """)
+    List<UUID> findIdsAtTimestamp(@Param("channelId") UUID channelId,
+                                  @Param("createdAt") Instant createdAt,
+                                  Pageable pageable);
 
     @Query("""
             select m.channel.id as channelId, max(m.createdAt) as createdAt

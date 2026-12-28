@@ -38,4 +38,5 @@ out/
 
 ### Local files ###
 /.discodeit/
+/.logs/
 .DS_Store

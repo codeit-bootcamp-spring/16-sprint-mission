@@ -1,12 +1,15 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.repository.UserRepository;
-import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +28,7 @@ import java.util.UUID;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicUserService implements UserService {
 
     private final UserRepository userRepository;
@@ -37,7 +41,7 @@ public class BasicUserService implements UserService {
     @Override
     public UserDto create(UserCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 생성 요청은 null일 수 없습니다.");
         }
 
         validateUsername(request.username());
@@ -45,15 +49,16 @@ public class BasicUserService implements UserService {
         validateEmail(request.email());
 
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
+            throw UserAlreadyExistsException.forUsername();
         }
 
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw UserAlreadyExistsException.forEmail();
         }
 
         BinaryContent profile = null;
         BinaryContentCreateRequest profileRequest = request.profileImage();
+        log.debug("사용자 생성 처리 profileProvided={}", profileRequest != null);
 
         if (profileRequest != null) {
             profile = binaryContentService.create(profileRequest);
@@ -85,11 +90,12 @@ public class BasicUserService implements UserService {
     @Override
     public UserDto update(UserUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("사용자 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("사용자 수정 요청은 null일 수 없습니다.");
         }
 
+        log.debug("사용자 수정 처리 userId={} profileProvided={}", request.userId(), request.profileImage() != null);
         User user = userRepository.findById(request.userId())
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new UserNotFoundException(request.userId()));
 
         String username = request.username() == null ? user.getUsername() : request.username();
         String email = request.email() == null ? user.getEmail() : request.email();
@@ -103,11 +109,11 @@ public class BasicUserService implements UserService {
         validateEmail(email);
 
         if (userRepository.existsByUsernameIgnoreCaseAndIdNot(username, user.getId())) {
-            throw new IllegalArgumentException("이미 사용 중인 사용자 이름입니다.");
+            throw UserAlreadyExistsException.forUsername();
         }
 
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId())) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw UserAlreadyExistsException.forEmail();
         }
 
         BinaryContent profile = user.getProfile();
@@ -129,8 +135,9 @@ public class BasicUserService implements UserService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("사용자 삭제 처리 userId={}", id);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         UUID profileId = user.getProfileId();
         userRepository.delete(user);
@@ -141,24 +148,24 @@ public class BasicUserService implements UserService {
 
     private void validateEmail(String email) {
         if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("이메일은 비어 있을 수 없습니다.");
+            throw new InvalidInputException("이메일은 비어 있을 수 없습니다.");
         }
 
         String emailPattern = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
         if (!email.matches(emailPattern)) {
-            throw new IllegalArgumentException("올바른 이메일 형식이 아닙니다: " + email);
+            throw new InvalidInputException("올바른 이메일 형식이 아닙니다: " + email);
         }
     }
 
     private void validateUsername(String username) {
         if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("사용자 이름은 비어 있을 수 없습니다.");
+            throw new InvalidInputException("사용자 이름은 비어 있을 수 없습니다.");
         }
     }
 
     private void validatePassword(String password) {
         if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("비밀번호는 비어 있을 수 없습니다.");
+            throw new InvalidInputException("비밀번호는 비어 있을 수 없습니다.");
         }
     }
 }

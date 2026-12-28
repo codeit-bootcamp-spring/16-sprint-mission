@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.ReadStatusCreateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusUpdateRequest;
 import com.sprint.mission.discodeit.dto.ReadStatusDto;
@@ -32,10 +33,10 @@ public class BasicReadStatusService implements ReadStatusService {
     @Override
     public ReadStatusDto create(ReadStatusCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("읽음 상태 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("읽음 상태 생성 요청은 null일 수 없습니다.");
         }
         if (request.userId() == null || request.channelId() == null || request.lastReadAt() == null) {
-            throw new IllegalArgumentException("사용자, 채널, 마지막 읽은 시각은 필수입니다.");
+            throw new InvalidInputException("사용자, 채널, 마지막 읽은 시각은 필수입니다.");
         }
 
         User user = userRepository.findById(request.userId())
@@ -47,7 +48,7 @@ public class BasicReadStatusService implements ReadStatusService {
 
         if (readStatusRepository.findByUser_IdAndChannel_Id(
                 request.userId(), request.channelId()).isPresent()) {
-            throw new IllegalArgumentException("해당 사용자의 채널 읽음 상태가 이미 존재합니다.");
+            throw new InvalidInputException("해당 사용자의 채널 읽음 상태가 이미 존재합니다.");
         }
 
         ReadStatus readStatus = new ReadStatus(
@@ -73,10 +74,10 @@ public class BasicReadStatusService implements ReadStatusService {
     @Override
     public ReadStatusDto update(ReadStatusUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("읽음 상태 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("읽음 상태 수정 요청은 null일 수 없습니다.");
         }
         if (request.id() == null || request.lastReadAt() == null) {
-            throw new IllegalArgumentException("읽음 상태 ID와 마지막 읽은 시각은 필수입니다.");
+            throw new InvalidInputException("읽음 상태 ID와 마지막 읽은 시각은 필수입니다.");
         }
 
         ReadStatus readStatus = findById(request.id());

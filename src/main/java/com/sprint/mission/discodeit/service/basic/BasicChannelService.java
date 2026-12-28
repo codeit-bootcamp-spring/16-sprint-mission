@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.service.basic;
 
+import com.sprint.mission.discodeit.exception.InvalidInputException;
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.dto.ChannelUpdateRequest;
 import com.sprint.mission.discodeit.dto.PrivateChannelCreateRequest;
@@ -7,11 +8,12 @@ import com.sprint.mission.discodeit.dto.PublicChannelCreateRequest;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ChannelType;
-import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.exception.PrivateChannelMinimumParticipantsException;
 import com.sprint.mission.discodeit.exception.ResourceNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -20,6 +22,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ChannelService;
 import com.sprint.mission.discodeit.service.MessageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +39,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @RequiredArgsConstructor
+@Slf4j
 public class BasicChannelService implements ChannelService {
 
     private final ChannelRepository channelRepository;
@@ -49,8 +53,9 @@ public class BasicChannelService implements ChannelService {
     @Override
     public ChannelDto createPublic(PublicChannelCreateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("공개 채널 생성 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("공개 채널 생성 요청은 null일 수 없습니다.");
         }
+        log.debug("채널 생성 처리 channelType={}", ChannelType.PUBLIC);
         Channel channel = channelRepository.save(new Channel(ChannelType.PUBLIC, request.name(), request.description()));
         return channelMapper.toDto(channel, null, List.of(), Map.of());
     }
@@ -63,7 +68,7 @@ public class BasicChannelService implements ChannelService {
 
         List<UUID> participantIds = new LinkedHashSet<>(request.participantUserIds()).stream().toList();
         if (participantIds.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("참여자 ID는 null일 수 없습니다.");
+            throw new InvalidInputException("참여자 ID는 null일 수 없습니다.");
         }
         if (participantIds.size() < 2) {
             throw new PrivateChannelMinimumParticipantsException();
@@ -73,10 +78,11 @@ public class BasicChannelService implements ChannelService {
                 .collect(Collectors.toMap(User::getId, Function.identity()));
         for (UUID participantId : participantIds) {
             if (!participants.containsKey(participantId)) {
-                throw new IllegalArgumentException("참여자를 찾을 수 없습니다: " + participantId);
+                throw new ResourceNotFoundException("참여자를 찾을 수 없습니다: " + participantId);
             }
         }
 
+        log.debug("채널 생성 처리 channelType={} participantCount={}", ChannelType.PRIVATE, participantIds.size());
         Channel channel = channelRepository.save(new Channel(ChannelType.PRIVATE, null, null));
         Instant createdAt = Instant.now();
         for (UUID participantId : participantIds) {
@@ -93,8 +99,9 @@ public class BasicChannelService implements ChannelService {
                 ? readStatusRepository.findParticipantsByChannelIds(List.of(id)).stream()
                         .map(ReadStatusRepository.ChannelParticipant::getUserId).toList()
                 : List.of();
-        Instant latest = messageRepository.findFirstByChannel_IdOrderByCreatedAtDesc(id)
-                .map(Message::getCreatedAt)
+        Instant latest = messageRepository.findLatestByChannelIds(List.of(id)).stream()
+                .findFirst()
+                .map(MessageRepository.LatestMessage::getCreatedAt)
                 .orElse(null);
         return channelMapper.toDto(channel, latest, participants, userDtoReader.findByIds(participants));
     }
@@ -136,11 +143,12 @@ public class BasicChannelService implements ChannelService {
     @Override
     public void update(ChannelUpdateRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("채널 수정 요청은 null일 수 없습니다.");
+            throw new InvalidInputException("채널 수정 요청은 null일 수 없습니다.");
         }
+        log.debug("채널 수정 처리 channelId={}", request.channelId());
         Channel channel = findChannelOrThrow(request.channelId());
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalArgumentException("비공개 채널은 수정할 수 없습니다.");
+            throw new PrivateChannelUpdateException(channel.getId());
         }
         String name = request.name() == null ? channel.getName() : request.name();
         String description = request.description() == null ? channel.getDescription() : request.description();
@@ -149,6 +157,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     public void delete(UUID id) {
+        log.debug("채널 삭제 처리 channelId={}", id);
         Channel channel = findChannelOrThrow(id);
         messageService.deleteAllByChannelId(id);
         channelRepository.delete(channel);
@@ -156,6 +165,6 @@ public class BasicChannelService implements ChannelService {
 
     private Channel findChannelOrThrow(UUID id) {
         return channelRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("채널을 찾을 수 없습니다: " + id));
+                .orElseThrow(() -> new ChannelNotFoundException(id));
     }
 }

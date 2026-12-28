@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:${spring.datasource.name:discodeit_test};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:h2-postgresql-types.sql
+        - classpath:schema.sql
+
+logging:
+  level:
+    root: INFO
+    com.sprint.mission.discodeit: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+
+discodeit:
+  storage:
+    local:
+      root-path: build/test-binary-storage
