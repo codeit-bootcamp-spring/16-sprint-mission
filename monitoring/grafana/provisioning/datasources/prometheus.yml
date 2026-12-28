@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus # 대시보드 JSON이 이 값으로 데이터 소스를 찾는다.
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090 # compose.yaml의 서비스 이름
+    isDefault: true
+    jsonData:
+      timeInterval: 5s # prometheus.yml의 scrape_interval과 같게 둔다.
