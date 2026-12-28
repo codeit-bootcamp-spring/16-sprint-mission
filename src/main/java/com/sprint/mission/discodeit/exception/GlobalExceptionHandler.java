@@ -1,11 +1,14 @@
 package com.sprint.mission.discodeit.exception;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -56,4 +59,24 @@ public class GlobalExceptionHandler {
     );
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
   }
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<ErrorResponse> handleMethodArgumentNotValidException(
+          MethodArgumentNotValidException e
+  ) {
+    Map<String, Object> fieldErrors = new LinkedHashMap<>();
+    for (FieldError error : e.getBindingResult().getFieldErrors()) {
+      fieldErrors.put(error.getField(), error.getDefaultMessage());
+    }
+
+    log.warn("요청 유효성 검증 실패 - errors={}", fieldErrors);
+
+    ErrorResponse response = ErrorResponse.of(
+            ErrorCode.INVALID_REQUEST,
+            e,
+            fieldErrors
+    );
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+  }
+
 }
