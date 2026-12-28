@@ -1,4 +1,9 @@
 spring:
+  boot:
+    admin:
+      client:
+        url: http://localhost:9090
+
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL:jdbc:postgresql://localhost:5432/discodeit}
