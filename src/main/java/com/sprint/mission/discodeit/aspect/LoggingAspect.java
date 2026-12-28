@@ -19,15 +19,8 @@ public class LoggingAspect {
         String method = joinPoint.getSignature().toShortString();
         long start = System.nanoTime();
 
-        log.debug("{} 실행 시작", method);
-
         try {
-            Object result = joinPoint.proceed();
-            log.debug("{} 실행 성공", method);
-            return result;
-        } catch (Throwable e) {
-            log.debug("{} 실행 실패 - exception={}", method, e.getClass().getSimpleName());
-            throw e;
+            return joinPoint.proceed();
         } finally {
             long duration = (System.nanoTime() - start) / 1_000_000;
             log.debug("{} 실행 시간 = {}ms", method, duration);

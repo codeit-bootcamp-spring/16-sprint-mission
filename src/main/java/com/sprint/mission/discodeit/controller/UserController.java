@@ -44,8 +44,6 @@ public class UserController implements UserApi {
 
         UserDto userDto = userService.createUser(request, profile);
 
-        log.debug("사용자 생성 응답 - userId={}", userDto.id());
-
         return ResponseEntity.status(HttpStatus.CREATED).body(userDto);
     }
 
@@ -55,8 +53,6 @@ public class UserController implements UserApi {
         log.debug("사용자 목록 조회 요청");
 
         List<UserDto> userDtos = userService.findAllUsers();
-
-        log.debug("사용자 목록 조회 응답 - count={}", userDtos.size());
 
         return ResponseEntity.ok(userDtos);
     }
@@ -76,8 +72,6 @@ public class UserController implements UserApi {
 
         UserDto userDto = userService.updateUser(userId, request, profile);
 
-        log.debug("사용자 수정 응답 - userId={}", userDto.id());
-
         return ResponseEntity.ok(userDto);
     }
 
@@ -91,7 +85,6 @@ public class UserController implements UserApi {
 
         userService.deleteUser(userId);
 
-        log.debug("사용자 삭제 응답 - userId={}", userId);
     }
 
     @Override
@@ -104,8 +97,6 @@ public class UserController implements UserApi {
 
         UserStatusDto userStatusDto =
                 userStatusService.updateUserStatusByUserId(userId, request);
-
-        log.debug("사용자 상태 수정 응답 - userId={}", userId);
 
         return ResponseEntity.ok(userStatusDto);
     }

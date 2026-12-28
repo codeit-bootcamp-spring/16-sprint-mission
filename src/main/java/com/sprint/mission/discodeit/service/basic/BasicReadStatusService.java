@@ -86,7 +86,7 @@ public class BasicReadStatusService implements ReadStatusService {
         ReadStatusDto readStatusDto =
                 readStatusMapper.readStatusToReadStatusDto(readStatus);
 
-        log.info("읽음 상태 조회 성공 - readStatusId={}", readStatusDto.id());
+        log.debug("읽음 상태 조회 성공 - readStatusId={}", readStatusDto.id());
 
         return readStatusDto;
     }
@@ -103,7 +103,7 @@ public class BasicReadStatusService implements ReadStatusService {
                         readStatusRepository.findByUserId(userId)
                 );
 
-        log.info("사용자 읽음 상태 목록 조회 성공 - userId={}, count={}",
+        log.debug("사용자 읽음 상태 목록 조회 성공 - userId={}, count={}",
                 userId, readStatusDtos.size());
 
         return readStatusDtos;

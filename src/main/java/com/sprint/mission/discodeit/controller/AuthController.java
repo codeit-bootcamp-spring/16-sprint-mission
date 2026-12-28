@@ -32,8 +32,6 @@ public class AuthController implements AuthApi {
 
         UserDto userDto = authService.login(request);
 
-        log.debug("로그인 응답 - userId={}", userDto.id());
-
         return ResponseEntity.ok(userDto);
     }
 }

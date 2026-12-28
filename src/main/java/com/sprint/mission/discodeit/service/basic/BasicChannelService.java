@@ -100,7 +100,7 @@ public class BasicChannelService implements ChannelService {
         ChannelDto channelDto =
                 channelMapper.channelToChannelDto(channel);
 
-        log.info("채널 참여 가능 확인 - userId={}, channelId={}",
+        log.debug("채널 참여 가능 확인 - userId={}, channelId={}",
                 userId, channelId);
 
         return channelDto;
@@ -130,7 +130,7 @@ public class BasicChannelService implements ChannelService {
         ChannelDto channelDto =
                 channelMapper.channelToChannelDto(channel);
 
-        log.info("채널 조회 성공 - channelId={}", channelDto.id());
+        log.debug("채널 조회 성공 - channelId={}", channelDto.id());
 
         return channelDto;
     }
@@ -157,15 +157,10 @@ public class BasicChannelService implements ChannelService {
             }
         }
 
-        log.debug("접근 가능 채널 조회 상세 - userId={}, publicCount={}, privateCount={}",
-                userId,
-                publicChannels.size(),
-                accessibleChannels.size() - publicChannels.size());
-
         List<ChannelDto> channelDtos =
                 channelMapper.channelsToChannelDtos(accessibleChannels);
 
-        log.info("접근 가능 채널 목록 조회 성공 - userId={}, count={}",
+        log.debug("접근 가능 채널 목록 조회 성공 - userId={}, count={}",
                 userId, channelDtos.size());
 
         return channelDtos;

@@ -135,7 +135,7 @@ public class BasicMessageService implements MessageService {
         MessageDto messageDto =
                 messageMapper.messageToMessageDto(message);
 
-        log.info("메시지 조회 성공 - messageId={}", messageDto.id());
+        log.debug("메시지 조회 성공 - messageId={}", messageDto.id());
 
         return messageDto;
     }
@@ -182,7 +182,7 @@ public class BasicMessageService implements MessageService {
         PageResponse<MessageDto> pageResponse =
                 pageResponseMapper.fromSlice(messageDtos, nextCursor);
 
-        log.info("채널 메시지 목록 조회 성공 - channelId={}, count={}",
+        log.debug("채널 메시지 목록 조회 성공 - channelId={}, count={}",
                 channelId, messageDtos.getNumberOfElements());
 
         return pageResponse;

@@ -74,7 +74,7 @@ public class BasicUserService implements UserService {
 
         UserDto userDto = userMapper.userToUserDto(user);
 
-        log.info("사용자 조회 성공 - userId={}", userDto.id());
+        log.debug("사용자 조회 성공 - userId={}", userDto.id());
 
         return userDto;
     }
@@ -85,7 +85,7 @@ public class BasicUserService implements UserService {
         List<UserDto> userDtos =
                 userMapper.usersToUserDtos(userRepository.findAll());
 
-        log.info("사용자 목록 조회 성공 - count={}", userDtos.size());
+        log.debug("사용자 목록 조회 성공 - count={}", userDtos.size());
 
         return userDtos;
     }
@@ -150,9 +150,6 @@ public class BasicUserService implements UserService {
                 savedBinaryContent.getId(),
                 profile.getBytes()
         );
-
-        log.debug("프로필 이미지 저장 성공 - binaryContentId={}, size={}",
-                savedBinaryContent.getId(), profile.getSize());
 
         return savedBinaryContent;
     }

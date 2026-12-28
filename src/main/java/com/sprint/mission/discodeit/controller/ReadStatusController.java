@@ -35,8 +35,6 @@ public class ReadStatusController implements ReadStatusApi {
         ReadStatusDto readStatusDto =
                 readStatusService.createReadStatus(request);
 
-        log.debug("읽음 상태 생성 응답 - readStatusId={}", readStatusDto.id());
-
         return ResponseEntity.status(HttpStatus.CREATED).body(readStatusDto);
     }
 
@@ -51,8 +49,6 @@ public class ReadStatusController implements ReadStatusApi {
         ReadStatusDto readStatusDto =
                 readStatusService.updateReadStatus(readStatusId, request);
 
-        log.debug("읽음 상태 수정 응답 - readStatusId={}", readStatusDto.id());
-
         return ResponseEntity.ok(readStatusDto);
     }
 
@@ -65,9 +61,6 @@ public class ReadStatusController implements ReadStatusApi {
 
         List<ReadStatusDto> readStatusDtos =
                 readStatusService.findAllReadStatusesByUserId(userId);
-
-        log.debug("사용자 읽음 상태 목록 조회 응답 - userId={}, count={}",
-                userId, readStatusDtos.size());
 
         return ResponseEntity.ok(readStatusDtos);
     }

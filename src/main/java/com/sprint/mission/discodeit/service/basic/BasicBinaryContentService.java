@@ -34,7 +34,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         BinaryContentDto binaryContentDto =
                 binaryContentMapper.binaryContentToBinaryContentDto(binaryContent);
 
-        log.info("파일 정보 조회 성공 - binaryContentId={}", binaryContentDto.id());
+        log.debug("파일 정보 조회 성공 - binaryContentId={}", binaryContentDto.id());
 
         return binaryContentDto;
     }
@@ -48,7 +48,7 @@ public class BasicBinaryContentService implements BinaryContentService {
         List<BinaryContentDto> binaryContentDtos =
                 binaryContentMapper.binaryContentsToBinaryContentDtos(binaryContents);
 
-        log.info("파일 목록 조회 성공 - requestedCount={}, foundCount={}",
+        log.debug("파일 목록 조회 성공 - requestedCount={}, foundCount={}",
                 binaryContentIds.size(), binaryContentDtos.size());
 
         return binaryContentDtos;
