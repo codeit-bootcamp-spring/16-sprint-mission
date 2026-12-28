@@ -30,6 +30,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     String fileName = request.fileName();
     byte[] bytes = request.bytes();
     String contentType = request.contentType();
+    log.debug("파일 생성 시작: fileName={}", request.fileName());
     BinaryContent binaryContent = new BinaryContent(
         fileName,
         (long) bytes.length,
@@ -37,6 +38,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     );
     binaryContentRepository.save(binaryContent);
     binaryContentStorage.put(binaryContent.getId(), bytes);
+    log.info("파일 생성 완료: binaryContentId={}", binaryContent.getId());
 
     return binaryContentMapper.toDto(binaryContent);
   }
@@ -59,9 +61,12 @@ public class BasicBinaryContentService implements BinaryContentService {
   @Transactional
   @Override
   public void delete(UUID binaryContentId) {
+    log.debug("파일 삭제 시작: binaryContentId={}", binaryContentId);
     if (!binaryContentRepository.existsById(binaryContentId)) {
+      log.warn("파일 삭제 실패 - 존재하지 않는 파일: binaryContentId={}", binaryContentId);
       throw new NoSuchElementException("BinaryContent with id " + binaryContentId + " not found");
     }
     binaryContentRepository.deleteById(binaryContentId);
+    log.info("파일 삭제 완료: binaryContentId={}", binaryContentId);
   }
 }

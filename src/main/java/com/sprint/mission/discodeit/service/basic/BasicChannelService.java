@@ -38,8 +38,9 @@ public class BasicChannelService implements ChannelService {
   public ChannelDto create(PublicChannelCreateRequest request) {
     String name = request.name();
     String description = request.description();
+    log.debug("공개 채널 생성 시작: channelName={}", name);
     Channel channel = new Channel(ChannelType.PUBLIC, name, description);
-
+    log.info("공개 채널 생성 완료: channelId={}", channel.getId());
     channelRepository.save(channel);
     return channelMapper.toDto(channel);
   }
@@ -47,7 +48,9 @@ public class BasicChannelService implements ChannelService {
   @Transactional
   @Override
   public ChannelDto create(PrivateChannelCreateRequest request) {
+    log.debug("비공개 채널 생성 시작: participantCount={}", request.participantIds().size());
     Channel channel = new Channel(ChannelType.PRIVATE, null, null);
+    log.info("비공개 채널 생성 완료: channelId={}", channel.getId());
     channelRepository.save(channel);
 
     List<ReadStatus> readStatuses = userRepository.findAllById(request.participantIds()).stream()
@@ -86,20 +89,28 @@ public class BasicChannelService implements ChannelService {
   public ChannelDto update(UUID channelId, PublicChannelUpdateRequest request) {
     String newName = request.newName();
     String newDescription = request.newDescription();
+    log.debug("채널 수정 시작: chanelName={}", newName);
     Channel channel = channelRepository.findById(channelId)
         .orElseThrow(
-            () -> new NoSuchElementException("Channel with id " + channelId + " not found"));
+            () -> {
+              log.warn("채널 수정 실패 - 존재하지 않는 채널 channelId={}", channelId);
+              return new NoSuchElementException("Channel with id " + channelId + " not found");
+            });
     if (channel.getType().equals(ChannelType.PRIVATE)) {
+      log.warn("채널 수정 실패 - 비공개 채널은 수정 불가: channelId={}", channelId);
       throw new IllegalArgumentException("Private channel cannot be updated");
     }
     channel.update(newName, newDescription);
+    log.info("채널 수정 완료: channelId={}", channelId);
     return channelMapper.toDto(channel);
   }
 
   @Transactional
   @Override
   public void delete(UUID channelId) {
+    log.debug("채널 삭제 시작: channelId={}", channelId);
     if (!channelRepository.existsById(channelId)) {
+      log.warn("채널 삭제 실패 - 존재하지 않는 채널: channelId={}", channelId);
       throw new NoSuchElementException("Channel with id " + channelId + " not found");
     }
 
@@ -107,5 +118,6 @@ public class BasicChannelService implements ChannelService {
     readStatusRepository.deleteAllByChannelId(channelId);
 
     channelRepository.deleteById(channelId);
+    log.info("채널 삭제 성공: channelId={}", channelId);
   }
 }
