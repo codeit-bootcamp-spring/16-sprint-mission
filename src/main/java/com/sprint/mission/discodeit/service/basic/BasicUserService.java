@@ -139,7 +139,7 @@ public class BasicUserService implements UserService {
   @Override
   public void delete(UUID userId) {
       log.debug("사용자 삭제 시작: userId={}", userId);
-    if (userRepository.existsById(userId)) {
+    if (!userRepository.existsById(userId)) {
         log.warn("사용자 삭제 실패 - 존재하지 않는 사용자 ");
       throw new UserNotFoundException(userId);
     }
