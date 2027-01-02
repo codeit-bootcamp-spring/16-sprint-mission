@@ -114,6 +114,24 @@ class UserControllerTest {
     }
 
     @Test
+    @DisplayName("사용자 생성 실패 테스트 - 이름 중복 409")
+    void createUserFailByDuplicateUsername() throws Exception {
+        // given
+        MockMultipartFile request = jsonPart("userCreateRequest", """
+                {"username": "tester", "email": "test@test.com", "password": "password123"}
+                """);
+        when(userService.create(any(UserCreateRequest.class), any()))
+                .thenThrow(new UserAlreadyExistsException("username", "tester"));
+
+        // when, then
+        mockMvc.perform(multipart("/api/users").file(request))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_USER"))
+                .andExpect(jsonPath("$.exceptionType").value("UserAlreadyExistsException"))
+                .andExpect(jsonPath("$.details.username").value("tester"));
+    }
+
+    @Test
     @DisplayName("사용자 수정 성공 테스트 - 200")
     void updateUserSuccess() throws Exception {
         // given
